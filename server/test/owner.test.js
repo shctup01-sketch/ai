@@ -28,7 +28,7 @@ test('nothing set: the tables of the game are the very same, and nothing but the
   assert.ok(!V.some(i => /^(c_|pet_|cmp_)/.test(i.id)), 'nothing of the cash shop');
   const D = t.own.K.drop.view(); for (const m of D.mobs) for (const l of m.L) { assert.equal(l[3], 0); assert.ok(D.items[l[0]], l[0]); assert.deepEqual(l[6], l[7]); assert.ok(!(MT[m.k].ani && l[0] === '$')); }
   /* whatever the tables hold can be chosen, and every thing stands under a kind */
-  for (const k in GD.DROP) for (const r of GD.DROP[k][2]) if (r && r[0]) assert.ok(D.items[r[0]], r[0]); for (const i in D.items) assert.match(D.items[i].c[0], /^(wpn|arm|acc|book|mat|pot|scr|etc|pool)$/, i); assert.ok(D.mobs.some(m => m.ani));
+  for (const k in GD.DROP) for (const r of GD.DROP[k][2]) if (r && r[0]) assert.ok(D.items[r[0]], r[0]); for (const i in D.items) assert.match(D.items[i].c[0], /^(wpn|arm|acc|arr|book|mat|pot|scr|etc|pool)$/, i); assert.ok(D.mobs.some(m => m.ani));
 });
 
 test('a line of a monster: as often as set, that monster alone, kept after a restart, back to the first value', () => {
@@ -141,6 +141,13 @@ test('the control room: a viewer looks, the owner sets; a warning has to be answ
 
 test('how many of one kind are felled in an hour: by the HP it has in the game, also of the big ones', () => {
   const { perHour } = require('../src/owndrop'), { MT } = require('../src/econ'); for (const k of ['w23', 'w13', 'w24']) { const T = MT[k]; assert.equal(perHour(T), perHour({ hp: T.hp, lv: T.lv }), k); }
+});
+
+test('a kind of gear set by hand gives a piece on every hit, also where the place of a piece not given out yet is empty', () => {
+  const t = boot(), D = E.GD.DPOOL, gap = Object.keys(D).filter(p => D[p].some(i => !IT[i])), type = 'w10'; assert.ok(gap.length > 5);
+  for (const p of gap) { if (!t.own.K.drop.has(type + '|@' + p)) continue; assert.equal(t.own.set('drop', [{ key: type + '|@' + p, v: { one: 1 } }], 'o').ok, 1, p); const S = new Set(D[p]), R = seeded(5);
+    for (let i = 0; i < 800; i++) assert.ok(E.loot({ type, lv: 10 }, { lv: 10, ch: i % 2 ? 'knight_m' : 'mage_f' }, 1, R, wkOf(t))[0].some(x => S.has(x[0])), p); t.own.resetAll(['drop'], 'o'); }
+  assert.equal(snap(), FIRST);
 });
 
 test('a skill book: any monster may be given it, as rarely as set; the grade of its skill no longer counts for that line, kept after a restart, and a boss that stands nowhere takes it as well', () => {

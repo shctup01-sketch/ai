@@ -14,6 +14,9 @@
 const GD = require('../shared/gamedata.json');
 const ELEM = require('../shared/element.js');   /* 속성: a copy of the page's rpg/element.js, byte for byte (test/files.test.js) - the machine the server runs on gets only server/ and the ground of the world */
 ELEM.lay(GD.MT); for (const id in GD.GR || {}) if (GD.IT[id] && GD.IT[id].k === 'wpn') GD.IT[id].sil = ELEM.silver(GD.GR[id].mat);
+/* each way to make a thing has a name (k: what it makes, and .2, .3 when there are more ways) and how many come out at a time (n): as the page gives them. rcSig: what it asks, in one line, so that a page that shows an older one is told so */
+const rcMark = (r, k, n) => { Object.defineProperty(r, 'k', { value: k, writable: true, configurable: true }); Object.defineProperty(r, 'n', { value: n, writable: true, configurable: true }); return r; }, rcSig = r => [r[0], r[2], r.n, r[3], ...r.slice(4).map(m => m[0] + ':' + m[1])].join('|');
+{ const c = {}; for (const r of GD.RCP) { const i = c[r[2]] = (c[r[2]] || 0) + 1, k = r[2] + (i > 1 ? '.' + i : ''); rcMark(r, k, (GD.RCN || {})[k] || 1); } }
 const { IT, MT, DROP, BOSSDROP, DPOOL, XDROP, CNT, NEED, PNEED, SKD, SKG, KIT, RCP, SHOP_USE, CSP, CBOX, CDIA, CBL, BAGX, GOLDR, GOLDMAX, GPERK, GSHOP } = GD;
 
 // the dungeon a place belongs to ([key, name, first floor, last floor]), or null (as the client: dunOf)
@@ -214,7 +217,8 @@ function loot(m, d, drm, R, wk) {
     const n = r[2] ? r[2] + Math.floor(R() * (r[3] - r[2] + 1)) : 1, k = r[0];
     if (k === '$') jack += n; else if (k === '@s') add(pick(['tp_home', 'tp_rand'], R), 1); else if (k === '@z') add(pick(['bless', 'holy'], R), 1); else if (k === '@e') add(R() < 0.4 ? 'scrW' : 'scrA', 1);
     else if (k === '@b') for (let i = 0; i < n; i++) add(pick(['pc', 'ph', 'pw'], R), 1);
-    else if (k[0] === '@') { let G = DPOOL[k.slice(1)] || []; const mine = mineOf(G); if (mine.length && R() < 0.6) G = mine; if (G.length) add(pick(G, R), 1); }
+    else if (k[0] === '@') { let G = DPOOL[k.slice(1)] || []; if (r[6]) G = G.filter(id => IT[id]);   /* the place of a piece not given out yet stays empty, so that the others do not come more often; on a line the owner set every hit gives something */
+      const mine = mineOf(G); if (mine.length && R() < 0.6) G = mine; if (G.length) add(pick(G, R), 1); }
     else add(k, n); }
   for (const [id, c, n] of O ? O.X : XDROP[m.type] || []) if (R() < c) add(id, n || 1);
   if (wk && wk.auto) { const id = wk.auto(m.type, R, !!B); if (id && !(O && O.M.has(id))) add(id, 1); }   /* 드랍표에 자리가 없는 드랍 전용 스킬북 */
@@ -228,6 +232,7 @@ function fresh(data, ch) {
   for (const k of ['nm', 'ch', 'acc', 'srv', 'ct', 'st']) if (data[k] !== undefined) d[k] = data[k];
   d.eq = {}; for (const s in KIT[kit] || {}) d.eq[s] = { id: KIT[kit][s], en: 0 }; d.kit = { [kit]: 1 }; d.eqc = cls; d.bag = []; delete d.en; delete d.off;
   d.skl = {}; d.lv = 1; d.job = jobOf(ch, null); baseLearn(d); d._sv = { gs: 0 };
+  if (kit === 'archer') { d.bag.push({ id: 'arw', n: GD.ARW0 }); d._sv.ar = 1; }   /* the arrows a ranger begins with; ar: had them (legacy.js) */
   d.bag.push({ id: 'pixie', n: 1 });   /* 빛나는 픽시요정 한 마리: a new one, not yet let out */
   return d;
 }
@@ -238,4 +243,4 @@ function spOf(d) { let wis = 0, sp = 0, add = 0; const sets = {}, put = o => { i
   for (const s in sets) { const S = (GD.SETS || {})[s]; if (S && sets[s] >= S.n) put(S.o); } for (const id in d.bss || {}) if (d.bss[id] > 0 && IT[id]) put(IT[id].op);
   return Math.max(0, Math.floor((Math.min(40, Math.min(18, int((d.st || {}).wis) || 18) + wis) - 18) / 2)) + add + sp; }
 
-module.exports = { ELEM, holds, spOf, dunOf, baseLearn, GD, IT, MT, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, IMB, imbOk, tidyItem, tidySave, guard, gainExp, cbm, expMul, goldRoll, loot, OWN, GEARK, canWear, ITX, swordOnly, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };
+module.exports = { ELEM, rcMark, rcSig, holds, spOf, dunOf, baseLearn, GD, IT, MT, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, IMB, imbOk, tidyItem, tidySave, guard, gainExp, cbm, expMul, goldRoll, loot, OWN, GEARK, canWear, ITX, swordOnly, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };

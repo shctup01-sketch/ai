@@ -26,7 +26,7 @@ test('a new character starts from the server state, not the one sent', async () 
   const T = await boot();
   try { const d = await T.get(); assert.equal(d.lv, 1); assert.equal(d.gold, 300); assert.deepEqual(d.bag, [{ id: 'pixie', n: 1 }]); assert.equal(d.eq.wpn.id, 'sw_app'); assert.ok(d.skl.s1);
     assert.equal(E.have(d, 'hp1'), 100); assert.equal(E.have(d, 'ps'), 10); assert.deepEqual(d.bp, { c: 0, h: 0, w: 0, s: 10 });   /* what everyone begins with */
-    for (const ch of ['mage_f', 'archer_m', 'druid_m']) { const o = E.fresh({ pot: 5000, bp: { s: 900 } }, ch); assert.equal(E.have(o, 'hp1'), 100, ch); assert.equal(E.have(o, 'ps'), 10, ch); assert.deepEqual(o.bag, [{ id: 'pixie', n: 1 }], ch); } }
+    for (const ch of ['mage_f', 'archer_m', 'druid_m']) { const o = E.fresh({ pot: 5000, bp: { s: 900 } }, ch); assert.equal(E.have(o, 'hp1'), 100, ch); assert.equal(E.have(o, 'ps'), 10, ch); assert.deepEqual(o.bag, ch === 'archer_m' ? [{ id: 'arw', n: E.GD.ARW0 }, { id: 'pixie', n: 1 }] : [{ id: 'pixie', n: 1 }], ch); } }
   finally { T.stop(); }
 });
 
