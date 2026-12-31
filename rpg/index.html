@@ -354,7 +354,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
-.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=409) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=410) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: min(42px, 100%); height: min(42px, 100%); object-fit: contain; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
 .cell .pxl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: rgba(0,0,0,.75); border-radius: 2px; overflow: hidden; pointer-events: none; } .cell .pxl u { display: block; height: 100%; background: #8ff0d2; } .cell .pxt { position: absolute; right: 2px; bottom: 6px; font: 700 9px/1 var(--nf); color: #d8fff2; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell .mid u { background: #f2c14e; } .cell .pxt.mid { color: #ffd98a; } .cell .low u { background: #ff5a3c; } .cell .pxt.low { color: #ff9a86; animation: pxlow 1s ease-in-out infinite; } @keyframes pxlow { 50% { opacity: .45; } }
 .bufs i.bi.px { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(143,240,210,.75); } .bufs i.bi.px.low { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff5a3c; animation: pxlow 1s ease-in-out infinite; }
@@ -1191,7 +1191,7 @@ var DGC = { s: 0, f: [], see: null, put: function (on) { document.documentElemen
   then: function (f) { if (DGC.s === 1) f(); else if (!DGC.s) DGC.f.push(f); }, ok: function () { DGC.s = 1; DGC.f.splice(0).forEach(function (f) { f(); }); },
   no: function (e, n) { var u = e.href; e.remove(); if (!n) DGC.put(false); if (n > 6) { DGC.s = -1; DGC.f = []; return; }
     setTimeout(function () { var k = document.createElement('link'); k.rel = 'stylesheet'; k.onload = DGC.ok; k.onerror = function () { DGC.no(k, n + 1); }; k.href = u; document.head.appendChild(k); }, Math.min(6000, 500 * Math.pow(2, n))); } };
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=409" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=410" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -1328,8 +1328,8 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=409"></script>
-<script src="element.js?v=409"></script>
+<script src="audio.js?v=410"></script>
+<script src="element.js?v=410"></script>
 <script>
 (() => {
 'use strict';
@@ -1338,7 +1338,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 409;
+const CELL = 80, AX = 40, AY = 60, V = 410;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2305,7 +2305,7 @@ function useItem(id) { if (id === 'pixie' || id === 'pixie1') return pxUse(); co
     if (it.cls !== CID) { toast(`${CLS[it.cls].name}만 읽을 수 있는 ${SKBOOK[it.cls]}입니다`); return; }
     if (sk.job && sk.job !== S.job) { toast(`${JOBS[sk.job]}만 배울 수 있는 스킬입니다`); return; }
     if (S.skl[it.sk]) { toast(`이미 배운 스킬입니다: ${sk.n}`); return; }
-    take(id, 1); S.skl[it.sk] = 1; if (!sk.pas && !S.qs.includes(it.sk)) { const f = S.qs.indexOf(null); if (f >= 0) S.qs[f] = it.sk; }   /* onto the first free slot */ addFx({ t: 'heal', x: P.x, z: P.z, life: 0.9, nos: 1 }); SND.play('gulp0', P.x, P.z); SND.play('focus'); log(`「${sk.n}」을(를) 배웠습니다.`); toast(`「${sk.n}」을(를) 배웠습니다`); if ($('modal').classList.contains('on') && /^(skills|bag|menu|char)$/.test(dlgKind)) openDlg(dlgKind); }
+    take(id, 1); S.skl[it.sk] = 1; let nof = 0; if (!sk.pas && !S.qs.includes(it.sk)) { const f = S.qs.indexOf(null); if (f >= 0) S.qs[f] = it.sk; else nof = 1; }   /* onto the first free slot */ addFx({ t: 'heal', x: P.x, z: P.z, life: 0.9, nos: 1 }); SND.play('gulp0', P.x, P.z); SND.play('focus'); log(`「${sk.n}」을(를) 배웠습니다.`); toast(`「${sk.n}」을(를) 배웠습니다`); if (nof) { log('단축칸이 다 차 있습니다. 스킬 창에서 넣어 주세요.'); setTimeout(() => toast('단축칸이 다 차 있습니다. 스킬 창에서 넣어 주세요', 2600), 1700); } if ($('modal').classList.contains('on') && /^(skills|bag|menu|char)$/.test(dlgKind)) openDlg(dlgKind); }
   else return; save(); }
 // ---- 착용: 양손 무기와 방패는 함께 못 든다, 반지는 2칸
 // what is worn is part of the HP the server counts: the save goes up at once instead of a few seconds later (several changes in a row: once)
@@ -7446,7 +7446,7 @@ if (!S.ar || typeof S.ar !== 'object') S.ar = {}; const arOk = e => { if (!e) re
 function arToggle(i) { const e = S.qs[qI(i)]; if (!arOk(e)) return; S.ar = S.ar || {}; if (S.ar[e]) delete S.ar[e]; else S.ar[e] = 1; save(); qPaint(); toast(`${SKI[e] ? SKI[e].n : IT[e.slice(2)].n}: 재사용 ${S.ar[e] ? '켬' : '끔'}`); }
 // the same mark on the auto-buff bar (S.abx: entry -> 1 = switched off; a buff put on the bar starts switched on)
 if (!S.abx || typeof S.abx !== 'object') S.abx = {};
-function abToggle(i) { const e = S.ab[S.abp * AB_N + i]; if (!abOk(e)) return; if (S.abx[e]) delete S.abx[e]; else S.abx[e] = 1; save(); qPaint(); toast(`${SKI[e] ? SKI[e].n : IT[e.slice(2)].n}: 자동 사용 ${S.abx[e] ? '끔' : '켬'}`); }
+function abToggle(i) { const e = S.ab[S.abp * AB_N + i]; if (!abOk(e)) return; if (S.abx[e]) delete S.abx[e]; else S.abx[e] = 1; save(); qPaint(); toast(`${SKI[e] ? SKI[e].n : IT[e.slice(2)].n}: ${SKI[e] ? '재사용' : '자동 사용'} ${S.abx[e] ? '끔' : '켬'}`); }
 // ---- quick slots (S.qs): 's1' 's2' 's3' = the class skills, 'pot' = the best HP potion in the bag, 'i:<item id>' = any usable consumable
 // quick bar: 4 rows of 10 (S.qp = the row shown); the old single row of 8 becomes the start of row 1
 const QN = 10, QR = 4, QP = 10, QT = 40; if (!Array.isArray(S.qs)) { S.qs = [...new Set([...(DRU ? ['n_thorn', 'n_root', 'n_heal', 'n_wolf'] : ['s1']), ...SKL.filter(s => !s.pas).map(s => s.id)])].filter(known); if (NOATK() && S.qs[0]) S.ar[S.qs[0]] = 1; }   /* a new mage or druid has no plain blow, so its first spell starts with the reuse mark on */ if (S.qs.length !== QT) S.qs = [...S.qs.slice(0, QT), ...Array(QT).fill(null)].slice(0, QT);
@@ -7472,7 +7472,7 @@ S.qs = S.qs.map(e => e && SKI[e] && !known(e) ? null : e);
 /* calling companions again was a setting of its own (up to version 397): it is the reuse mark on their spells now */
 if (S.au && S.au.sum != null) { if (S.au.sum) for (const e of S.qs) if (e && SKI[e] && SKI[e].k === '소환') S.ar[e] = 1; delete S.au.sum; }
 const slotEl = (b, k, i) => ({ k, i, b, cv: b.querySelector('canvas'), qi: b.querySelector('.qi'), cd: b.querySelector('.cd'), ct: b.querySelector('.cdt'), cn: b.querySelector('.cnt'), ar: b.querySelector('.ar') });
-for (const b of [...[...Array(QP * 2)].map((_, i) => $('q' + i)), $('qM')]) b.insertAdjacentHTML('beforeend', '<span class="ar" title="자동 사용 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M19.6 9.2A8 8 0 0 0 5.4 7"/><path d="M4.4 14.8A8 8 0 0 0 18.6 17"/><path d="M4.8 3.2v4.3h4.3"/><path d="M19.2 20.8v-4.3h-4.3"/></svg></span>');   // the recycle mark: auto use of the skill in that slot
+for (const b of [...[...Array(QP * 2)].map((_, i) => $('q' + i)), $('qM')]) b.insertAdjacentHTML('beforeend', '<span class="ar" title="재사용 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M19.6 9.2A8 8 0 0 0 5.4 7"/><path d="M4.4 14.8A8 8 0 0 0 18.6 17"/><path d="M4.8 3.2v4.3h4.3"/><path d="M19.2 20.8v-4.3h-4.3"/></svg></span>');   // the recycle mark: auto use of the skill in that slot
 /* qM: the first cell once more, large in the corner of a phone, for a hero without a plain blow */ const QB = [...[...Array(QP * 2)].map((_, i) => slotEl($('q' + i), 'q', i)), slotEl($('qM'), 'q', 0)], HB = slotEl($('qHp'), 'h', 0), AB = [], ALLS = [...QB, HB];
 const sGet = (k, i) => k === 'q' ? S.qs[qI(i)] : k === 'Q' ? S.qs[i] : k === 'h' ? S.hq : k === 'A' ? S.ab[i] : S.ab[S.abp * AB_N + i];   // 'a': the visible auto-buff slot i, 'A': auto-buff entry i on any row
 const sSet = (k, i, v) => { if (k === 'q') S.qs[qI(i)] = v; else if (k === 'Q') S.qs[i] = v; else if (k === 'h') S.hq = v; else if (k === 'A') S.ab[i] = v; else S.ab[S.abp * AB_N + i] = v; };
@@ -7891,7 +7891,7 @@ if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm 
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
   // ui/dragon.js begins when its style sheet is here, and sets the class dg itself. One that fails is asked for again with the waits of loadScript; until it comes the older interface stands whole: never the new sheet without its bars
   let was = document.documentElement.classList.contains('dg'); DGC.see = () => { const on = document.documentElement.classList.contains('dg'); if (on === was) return; was = on; resize(); invFit(); };
-  const go = n => loadScript('ui/dragon.js?v=409', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
+  const go = n => loadScript('ui/dragon.js?v=410', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
   DGC.then(() => setTimeout(go, 0, 0)); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 $('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = startAt(); else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
