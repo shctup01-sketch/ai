@@ -11,7 +11,7 @@
 // kept               hp_look: hour, class, cause, how often, how much together, the largest; how often it settled by itself. No names. DAYS days
 const E = require('./econ'), { GD, IT } = E;
 const ROOM = 0.15, ROOM_S = 40, WAIT_S = 8, WAIT_MAX = 20, DAYS = 7, HOUR = 3600e3;
-const UD = new Set(GD.UD || []), RGL = GD.RGL || [3], HPL = GD.HPL || {}, BOLT_M = 14;
+const { ELEM, MT } = E, RGL = GD.RGL || [3], HPL = GD.HPL || {}, BOLT_M = 14;
 const SK = (() => { const o = {}; for (const c in GD.SKD || {}) for (const s of GD.SKD[c]) o[s.id] = s; return o; })(), cdOf = id => (SK[id] || {}).cd || 0, sbOf = id => (SK[id] || {}).sb || 0;
 const PART = { k_wall: 0.4, k_will: 1, m_stop: 1 };   /* how much of a blow each takes away while it lasts */
 const WHY = { max: '최대 체력', potion: '물약', skill: '치유 기술', up: '일어서기', other: '그 밖' };
@@ -19,6 +19,11 @@ const WHY = { max: '최대 체력', potion: '물약', skill: '치유 기술', up
 // the numbers of a report as they are counted: b from 0 to the sum sent to this player (undefined: none told), the three of q from 0 to TOP_N
 const TOP_N = 1e9, TOP_V = 1e6, cnt = (v, top) => Number.isFinite(v) ? Math.max(0, Math.min(top, v)) : 0;
 const sumOf = (p, b) => Number.isFinite(b) ? cnt(b, p.bs || 0) : undefined, endsOf = q => Array.isArray(q) ? [cnt(q[0], TOP_N), cnt(q[1], TOP_N), cnt(q[2], TOP_N)] : undefined;
+
+// 속성 방어: the steps worn against [무, 불, 물, 바람, 땅], two at the most of each, from the saved character
+function guard(d) { const o = [0, 0, 0, 0, 0], sets = {}, put = q => { if (q) for (let i = 1; i < 5; i++) o[i] += +q[ELEM.DEF[i]] || 0; };
+  for (const s in d.eq || {}) { const e = d.eq[s], it = e && IT[e.id]; if (!it) continue; put(it.op); if (it.set) sets[it.set] = (sets[it.set] || 0) + 1; }
+  for (const s in sets) { const S = (GD.SETS || {})[s]; if (S && sets[s] >= S.n) put(S.o); } return o.map(n => Math.max(0, Math.min(ELEM.TOP, n))); }
 
 // what a saved character's HP goes by. cls: knight · archer · mage, job 'd' for a druid
 function facts(d, cls, job, lv) {
@@ -80,7 +85,7 @@ class Vital {
   // a blow was sent to this player: v is what the server took off. mob: who struck, null for a player
   blow(p, v, kind, mob, now) { const g = p.g; if (!g || !(v > 0)) return; if (g.H != null) g.H -= v; const V = p.V; let part = 0; for (const id in PART) if (g.un[id] > now && PART[id] > part) part = PART[id];
     if (part < 0.4 && p.jobS === 'd' && p.skl && p.skl.has('n_bform') && /m/.test(p.ap && p.ap.su || '')) part = 0.4;
-    let c = v * part; if (V && V.udr && mob && UD.has(mob.type)) c += Math.ceil(v * V.udr / 100); if (c > 0) this.give(g, c + 1, now + 6);
+    let c = v * part; if (V && V.udr && mob && (MT[mob.type] || {}).sil) c += Math.ceil(v * V.udr / 100); if (c > 0) this.give(g, c + 1, now + 6);
     if (kind === 'arrow' || kind === 'fire') { g.as += v; const L = g.L; while (L.length && now - L[0][0] > 9) L.shift(); L.push([now, v, mob ? mob.x : 0, mob ? mob.z : 0]); if (V && V.block) { g.bkM = Math.max(g.bkM * 0.98, v * 5); g.bk = Math.min(g.bkM, (g.bk || g.bkM) + v * 0.35); } } }
   // healed by another: the report that crosses it still shows the HP from before
   given(p, v, now) { const g = p.g; if (!g || !(v > 0)) return; if (g.H != null) g.H = Math.min(p.V.max, g.H + v); this.give(g, v, now + 5); }
@@ -127,4 +132,4 @@ class Vital {
     if (g.dead === 1) { g.dead = 0; if (!this.live.nearTown(p.x / 100, p.z / 100)) { g.dead = 2; g.H = 0; } }
     const o = this.see(p, g.H, Math.max(0, Math.min(hm, h)), hm, now, b, q); g.H = o.H; if (g.lN) { g.H = Math.min(h, hm) - o.way; g.lT = 0; g.lV = 0; g.lN = 0; g.dead = 0; } }   /* noted: the count goes on from the client's word */
 }
-module.exports = { Vital, facts, sumOf, endsOf, WHY, WAIT_S, WAIT_MAX, ROOM, DAYS };
+module.exports = { guard, Vital, facts, sumOf, endsOf, WHY, WAIT_S, WAIT_MAX, ROOM, DAYS };

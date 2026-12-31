@@ -20,7 +20,7 @@ const { Quaff } = require('./quaff');
 const { Party } = require('./party');
 const { Support, petCut } = require('./support');
 const { Duel } = require('./duel');
-const { Vital, facts, sumOf, endsOf } = require('./vital');
+const { Vital, facts, guard, sumOf, endsOf } = require('./vital');
 const E = require('./econ');
 const PX = require('./pixie');
 const R = require('../shared/rules');
@@ -147,8 +147,8 @@ class Live {
     const F = E.GD.MORF || {}, mor = typeof d.mor === 'string' && d.cb && d.cb.look > 0 && F[d.mor] && lv >= F[d.mor][1] ? d.mor : '';   /* the shape this character really wears: saved by the server, book owned, level reached */
     const job = E.jobOf(row.ch, d.job), wi = w && E.IT[w.id] || null, sp = job === 'd' ? E.spOf(d) : 0;
     const pc = wi && Array.isArray(wi.prc) && PROC[wi.prc[1]] ? Object.assign({ c: +wi.prc[0] || 0 }, PROC[wi.prc[1]](+wi.prc[2] || 0)) : null;
-    return { d, px: PX.isOn(d), lv, skl, mor, sp, pc, cls: E.clsOf(row.ch), job, book: d.cb && d.cb.look > 0 ? 1 : 0, al: PVP.clampAl((d._sv || {}).al), cap: Math.round((60 + lv * 6 + en * 12 + (E.ITX.v ? E.ITX.v.dmg * 2 : 0)) * (mage ? 1.5 : 1) * (E.ITX.v ? 1 + E.ITX.v.sp / 10 : 1) * 4) }; }
-  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; if (p.lvS && c.lv > p.lvS && p.hm) p.hb = hpTop(c.lv) * 1.5;   /* a new level fills the HP */ p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.spS = c.sp; p.prS = c.pc; if (p.g) this.vt.load(p, c.d, facts(c.d, c.cls, c.job, c.lv)); if (!!p.px !== c.px) this.pxOf(p, c.d); if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } this.alSet(p, c.al); return c; }
+    return { d, ed: guard(d), ws: wi && wi.sil ? 1 : 0, px: PX.isOn(d), lv, skl, mor, sp, pc, cls: E.clsOf(row.ch), job, book: d.cb && d.cb.look > 0 ? 1 : 0, al: PVP.clampAl((d._sv || {}).al), cap: Math.round((60 + lv * 6 + en * 12 + (E.ITX.v ? E.ITX.v.dmg * 2 : 0)) * (mage ? 1.5 : 1) * (E.ITX.v ? 1 + E.ITX.v.sp / 10 : 1) * 4) }; }
+  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; p.ed = c.ed; p.wsS = c.ws; if (p.lvS && c.lv > p.lvS && p.hm) p.hb = hpTop(c.lv) * 1.5;   /* a new level fills the HP */ p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.spS = c.sp; p.prS = c.pc; if (p.g) this.vt.load(p, c.d, facts(c.d, c.cls, c.job, c.lv)); if (!!p.px !== c.px) this.pxOf(p, c.d); if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } this.alSet(p, c.al); return c; }
 
   // ---- 빛나는 픽시요정 (pixie.js). p.px = { l: life left (ms), t: when that was counted }, only while she is out and this character is connected.
   // Every operation and save counts what has passed (api.js); one who does neither is counted once a minute, at the end of her life, and on leaving
@@ -295,7 +295,7 @@ class Live {
       let v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0))), chill = 0, ic = -1, pull = null;
       /* all the damage one player (summons included) may deal in a second: a quarter of the one-hit bound, with ten seconds' worth banked for a burst over many monsters.
          A fair weapon deals about a tenth of this on one target; hits past it count for what is left, then nothing */
-      { const R = (p.cap || 0) * DMG_RATE * fastOf(p.lvS); if (p.dmB == null) { p.dmB = R * DMG_BANK; p.dmT = now; } p.dmB = Math.min(R * DMG_BANK, p.dmB + (now - p.dmT) * R); p.dmT = now; const B = (p.cap || 0) / 4, O = mob.pb || (mob.pb = new Map()); let o = O.get(p.cid); if (!o) { onePrune(O, now); O.set(p.cid, o = [B * ONE_BANK, now]); } o[0] = Math.min(B * ONE_BANK, o[0] + (now - o[1]) * B * ONE_RATE * fastOf(p.lvS)); o[1] = now;
+      { const R = (p.cap || 0) * DMG_RATE * fastOf(p.lvS); if (p.dmB == null) { p.dmB = R * DMG_BANK; p.dmT = now; } p.dmB = Math.min(R * DMG_BANK, p.dmB + (now - p.dmT) * R); p.dmT = now; const B = (p.cap || 0) / 4 * E.ELEM.most(E.MT[mob.type], p.clsS === 'mage' || p.jobS === 'd', p.wsS), O = mob.pb || (mob.pb = new Map()); let o = O.get(p.cid); if (!o) { onePrune(O, now); O.set(p.cid, o = [B * ONE_BANK, now]); } o[0] = Math.min(B * ONE_BANK, o[0] + (now - o[1]) * B * ONE_RATE * fastOf(p.lvS)); o[1] = now;
         const room = Math.min(p.dmB, o[0]); if (v > room) { v = Math.max(0, Math.floor(room)); p.dmCut = (p.dmCut || 0) + 1; } p.dmB -= v; o[0] -= v; }
       if (!pet && +h[6] > 0) {   /* frost arrow: whether it takes is rolled here, by the monster's MR and the levels (the client's magHit) - dodged altogether, or hit and frozen. The caster is told which */
         const ok = this.ticket(p, 'a_ice', now) && Math.random() < Math.max(0.05, Math.min(0.95, 0.92 + ((p.lvS || 1) - mob.T.lv) * 0.02 - (mob.T.mr || 0) * 0.006));
@@ -388,13 +388,14 @@ class Live {
     if (!D && this.gidOf) { const g = this.gidOf(p.cid); if (g && g === this.gidOf(q.cid)) return 'guild'; }
     if (this.party.side(p.cid) === this.party.side(q.cid)) return 'party';
     if (this.terrain && this.terrain.clearLine && !this.terrain.clearLine(px, pz, qx, qz, 0.2)) return 'wall'; return null; }
-  // ph {L: [[player id, damage], ...]}: each blow names its target. The damage is bounded as a blow on a monster is (the one-hit bound of the saved
+  // ph {L: [[player id, damage, spell], ...]}: each blow names its target. The damage is bounded as a blow on a monster is (the one-hit bound of the saved
   // weapon and level, the same budget a second), then the defender's dodge and damage reduction as the server holds them. HP is the server's count (hpE)
   pvpHit(p, m, now) { if (!Array.isArray(m.L)) return; const S = this.pvp;
     for (const h of m.L.slice(0, 4)) { if (!Array.isArray(h) || !p.hits.take(now)) continue; const q = p.realm.ps.get(h[0] | 0), no = this.pvpNo(p, q, now);
       if (no) { if (now - (p.pvNoT || 0) > 1) { p.pvNoT = now; this.send(p, { t: 'pn', c: no, id: h[0] | 0 }); } continue; }
       let v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0)));
       { const R = (p.cap || 0) * DMG_RATE * fastOf(p.lvS); if (p.dmB == null) { p.dmB = R * DMG_BANK; p.dmT = now; } p.dmB = Math.min(R * DMG_BANK, p.dmB + (now - p.dmT) * R); p.dmT = now; if (v > p.dmB) { v = Math.max(0, Math.floor(p.dmB)); p.dmCut = (p.dmCut || 0) + 1; } p.dmB -= v; }
+      v = Math.round(v * E.ELEM.cut(E.ELEM.spell(p.jobS === 'd' ? 'druid' : p.clsS, h[2]), q.ed));   /* magic of an element: what the one struck wears against it. Which element a spell has is written in element.js */
       /* who started it (PVP.Fights): a blow on one who is neither 카오틱 nor 보라 and did not begin this fight turns the striker's name purple - also when that one has struck back since */
       const D = this.duel.both(p, q); if (!D) { this.pvMark(p, now); this.pvMark(q, now); }   /* a duel leaves no mark on either: no purple name, no fight begun, no healing cut */
       const fair = D ? true : this.fights.strike(p.cid, q.cid, PVP.status(q.al || 0, this.pur.get(q.cid) || 0, now) !== 0, now); if (D) this.duel.struck(q, D, now); else this.duel.other(q);

@@ -7,6 +7,8 @@ COPY server/package.json server/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY server/shared ./shared
 COPY server/src ./src
+# 속성: one table for the page and the server
+COPY rpg/element.js /app/rpg/
 COPY rpg/town/town.json rpg/town/grid.png /app/rpg/town/
 # the world's ground for the server's monsters and wall checks (world.json + 321 block PNGs, about 4 MB)
 COPY rpg/world/world.json rpg/world/d_*.png /app/rpg/world/
