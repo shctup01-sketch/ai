@@ -5781,7 +5781,7 @@ addEventListener('appinstalled', () => { INST.ev = null; INST.app = true; INST.h
 if (HW.__SH) { window.__inst = e => { INST.ev = e; if (e) INST.card(); else { INST.app = true; INST.hide(1); toast('설치했습니다. 홈 화면의 DRAEN 아이콘으로 열어 주세요'); } }; if (HW.__SH.ev) window.__inst(HW.__SH.ev); }
 if (INST.ios) setTimeout(() => INST.card(), 1500);
 // atlas pages not needed for a while are let go (each decoded page is 16 MB); they come back from the cache when the hero returns
-const imDrop = im => { im.gone = 1; if (im.bm) { im.bm.close(); im.bm = null; } if (im.ou) { URL.revokeObjectURL(im.ou); im.ou = null; im.onload = null; im.removeAttribute('src'); } im.blob = null; };
+const imDrop = im => { im.gone = 1; if (im.bm) { im.bm.close(); im.bm = null; } if (im.ou) { URL.revokeObjectURL(im.ou); im.ou = null; im.onload = null; im.src = ''; } im.blob = null; };   /* emptied, not taken off: Chrome never lets go of a picture whose src has been taken off (six pieces of page each, thousands of them in an hour's walk) */
 // a jump far away: the unpacked pictures of the place left behind go at once, behind the fade, instead of 8 to 30 s later beside those of the new place (the packed files stay, so coming back only unpacks them)
 function farGone(keep) { for (const L of [PG, Object.values(TILES)]) for (const im of L) if (im && im.bm) { im.bm.close(); im.bm = null; } if (!keep) for (const k in MIM) mimDrop(k); flOld(); gkOff(); chAll(); }   /* and the painted ground of that place (1.2 MB a piece, 70 pieces) */
 const bmOld = (im, t = UI.pc ? 8 : 2) => { if (im.bm && clock - im.bu > t) { im.bm.close(); im.bm = null; } };
