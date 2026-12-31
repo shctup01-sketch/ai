@@ -38,7 +38,7 @@ async function kneel(g,B){const u=await L('/ai/tools/charsprite/c2/ual.glb'),UB=
 
 const setCam=rk=>{const rad=1.42*rk,d=rad/Math.tan(cam.fov*Math.PI/360)*1.05,p=.5,cy=.92;cam.position.set(0,cy+d*Math.sin(p),d*Math.cos(p));cam.lookAt(0,cy-.071,0);cam.updateMatrixWorld(true)};
 
-/* bows: the models have no string (the bone bow's stiff one is taken out), so one is drawn from tip to tip, pulled to the fingers while the
+/* bows: the models have no string (the bone bow's stiff one is taken out), so one is drawn from tip to tip (round the back of limbs that curl forward: rpg/sel3d/nock.js), pulled to the fingers while the
    arrow is on it. The arrow comes out of the quiver, turns onto the string and is gone at the loose (the game's own arrow flies on).
    SHOT = the clip's moments: hand at the quiver, arrow on the string, last moment before the loose */
 let SHOT=[.2,.33,.69];const NOP=0,BOW={},UP=V(0,1,0),cyl=(a,b,c)=>new THREE.Mesh(new THREE.CylinderGeometry(a,a,1,6),new THREE.MeshStandardMaterial({color:b,roughness:c||.7})),
@@ -50,11 +50,14 @@ function bow(o,sc,w,r){sc.updateMatrixWorld(true);const inv=o.matrixWorld.clone(
  const T=w==='bw-bone'?[V(-.13,-.5,0),V(-.11,.555,0)]:[tip(v=>v.y<lo+h*.05),tip(v=>v.y>hi-h*.05)];
  const g=new THREE.Group(),s1=cyl(.0045,0xd9cfb4),s2=cyl(.0045,0xd9cfb4),ar=new THREE.Group(),sh=cyl(.0085,0x8a6236);sh.scale.y=.84;sh.position.y=.42;const hd=new THREE.Mesh(new THREE.ConeGeometry(.02,.09,4),new THREE.MeshStandardMaterial({color:0xb9c0c8,metalness:.7,roughness:.35}));hd.position.y=.88;ar.add(sh,hd);
  for(let i=0;i<3;i++){const f=new THREE.Mesh(new THREE.PlaneGeometry(.035,.13),new THREE.MeshStandardMaterial({color:0xe6e0d2,side:2,roughness:.9})),q=new THREE.Group();f.position.set(.02,.1,0);q.rotation.y=i*2.094;q.add(f);ar.add(q)}
- g.add(s1,s2,ar);g.traverse(n=>{if(n.isMesh)n.castShadow=true});g.visible=false;r.add(g);return{g,s1,s2,ar,T,o,sc}}
+ g.add(s1,s2,ar);g.traverse(n=>{if(n.isMesh)n.castShadow=true});g.visible=false;r.add(g);
+ let L=null;const SG=[];if(NOCK.CURL.includes(w)){const q=[],ix=[];sc.traverse(n=>{if(!n.isMesh)return;const p=n.geometry.attributes.position,I=n.geometry.index,k=q.length;for(let i=0;i<p.count;i++)q.push([p.getX(i),p.getY(i),p.getZ(i)]);for(let i=0;i<(I?I.count:p.count);i++)ix.push(k+(I?I.getX(i):i))});
+  const e=sc.matrixWorld.elements;L=NOCK.limbs(q,ix,.0045/Math.hypot(e[4],e[5],e[6]));s1.visible=s2.visible=false;for(let i=0;i<24;i++){const c=cyl(.0045,0xd9cfb4);c.castShadow=true;g.add(c);SG.push(c)}}
+ return{g,s1,s2,ar,T,o,sc,L,SG}}
 const string=(k,clip,u,B)=>{const b=BOW[k],W2=b.sc.matrixWorld,a=b.T[0].clone().applyMatrix4(W2),c=b.T[1].clone().applyMatrix4(W2),rh=WP(B.mixamorig_RightHandMiddle1).lerp(WP(B.mixamorig_RightHandIndex2||B.mixamorig_RightHandMiddle2),.4),lh=WP(B.mixamorig_LeftHandMiddle1);
- const on=SHOT&&u>=SHOT[1]&&u<SHOT[2],has=SHOT&&u>=SHOT[0]&&u<SHOT[2],m=on?rh:a.clone().lerp(c,.5);span(b.s1,a,m);span(b.s2,m,c);b.ar.visible=!!has;
+ const on=SHOT&&u>=SHOT[1]&&u<SHOT[2],has=SHOT&&u>=SHOT[0]&&u<SHOT[2],m=on?rh:a.clone().lerp(c,.5);if(b.L){const C=NOCK.path(b.L,on?rh.clone().applyMatrix4(W2.clone().invert()).toArray():null).map(p=>V(...p).applyMatrix4(W2));if(C.length>b.SG.length+1)throw Error('string: '+C.length);b.SG.forEach((q,i)=>{q.visible=i<C.length-1;if(q.visible)span(q,C[i],C[i+1])})}else{span(b.s1,a,m);span(b.s2,m,c)}b.ar.visible=!!has;
  if(has){const to=lh.clone().add(V(0,.035,0)).sub(rh).normalize(),q=new THREE.Quaternion().setFromUnitVectors(UP,to),t=sm(SHOT[0],SHOT[1],u);if(t<1){const e=WP(B.mixamorig_Hips).add(V(0,.1,-.25)).sub(rh).normalize();q.copy(new THREE.Quaternion().setFromUnitVectors(UP,e).slerp(q,t))}b.ar.position.copy(rh);b.ar.quaternion.copy(q);b.ar.scale.setScalar(Q.get('al')||1)}};
-window.bake=(async()=>{const id=Q.get('id'),gr=(await (await fetch(K+'grips.json')).json())[Q.get('set')][id.replace(/-(bow|spear)$/,'')],g=await L(K+id+'.glb'),r=new THREE.Group();r.add(g.scene);S.add(r);const B={},body=[];
+let NOCK=null;window.bake=(async()=>{if(Q.get('straight'))NOCK={CURL:[]};else NOCK=await import('/ai/rpg/sel3d/nock.js');const id=Q.get('id'),gr=(await (await fetch(K+'grips.json')).json())[Q.get('set')][id.replace(/-(bow|spear)$/,'')],g=await L(K+id+'.glb'),r=new THREE.Group();r.add(g.scene);S.add(r);const B={},body=[];
  g.scene.traverse(n=>{B[n.name]=n;if(n.isMesh){n.material=n.material.clone();n.castShadow=n.receiveShadow=true;n.frustumCulled=false;if(ST){n.material.envMapIntensity=+(Q.get('ei')||1.5);steel(n.material)}else if(Q.get('dk'))n.material.color.multiplyScalar(+Q.get('dk'));body.push(n)}});
 
  body.forEach(n=>{if(!n.isSkinnedMesh)return;const a=n.geometry.attributes,h=n.skeleton.bones.findIndex(b=>/Head$/.test(b.name)),J=new Uint16Array(a.skinIndex.count*4),w=new Float32Array(a.skinWeight.count*4);for(let i=0;i<a.skinWeight.count;i++){J[i*4]=a.skinIndex.getX(i);J[i*4+1]=a.skinIndex.getY(i);J[i*4+2]=a.skinIndex.getZ(i);J[i*4+3]=a.skinIndex.getW(i);w[i*4]=a.skinWeight.getX(i);w[i*4+1]=a.skinWeight.getY(i);w[i*4+2]=a.skinWeight.getZ(i);w[i*4+3]=a.skinWeight.getW(i)}
