@@ -8,7 +8,7 @@ function page() {
   const X = { console, performance, URL, URLSearchParams, TextDecoder, TextEncoder, atob, btoa, Blob, setTimeout: () => 0, clearTimeout: no, setInterval: () => 0, clearInterval: no, requestAnimationFrame: () => 0, cancelAnimationFrame: no, fetch: () => never, createImageBitmap: () => never, document: doc, addEventListener: no, removeEventListener: no, getComputedStyle: nothing, matchMedia: () => ({ matches: false, addEventListener: no, addListener: no }), innerWidth: 1360, innerHeight: 900, devicePixelRatio: 1,
     navigator: { userAgent: 'x', maxTouchPoints: 0, hardwareConcurrency: 4 }, location: { href: 'http://x/', search: '', hash: '', hostname: 'x', protocol: 'http:', host: 'x', pathname: '/', origin: 'http://x' }, screen: { width: 1360, height: 900 }, history: any, crypto: globalThis.crypto };
   for (const k of ['localStorage', 'sessionStorage']) X[k] = { getItem: () => null, setItem: no, removeItem: no }; for (const k of ['Image', 'Audio', 'Worker', 'AudioContext', 'OffscreenCanvas', 'Path2D', 'DOMMatrix', 'MutationObserver', 'ResizeObserver', 'IntersectionObserver', 'WebSocket', 'ImageData']) X[k] = any; X.window = X.self = X;
-  vm.createContext(X); vm.runInContext(fs.readFileSync(RPG + 'audio.js', 'utf8'), X); vm.runInContext(js.slice(0, end) + 'window.__ev = s => eval(s);\n' + js.slice(end), X, { filename: 'index.js' });
+  vm.createContext(X); for (const f of ['audio.js', 'element.js']) vm.runInContext(fs.readFileSync(RPG + f, 'utf8'), X); vm.runInContext(js.slice(0, end) + 'window.__ev = s => eval(s);\n' + js.slice(end), X, { filename: 'index.js' });
   return { X, ev: X.__ev, file: f => fs.readFileSync(RPG + f, 'utf8') };
 }
 module.exports = { page };

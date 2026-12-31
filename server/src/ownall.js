@@ -1,6 +1,6 @@
 'use strict';
 // every kind of thing the owner sets himself, put together (owner.js: how they are kept)
-const { Owner } = require('./owner'), { OwnDrop } = require('./owndrop'), { OwnShop } = require('./ownshop'), { OwnItem } = require('./ownitem'), { OwnName } = require('./ownname'), { OwnMob, OwnMobName } = require('./ownmob'), { OwnRegen } = require('./ownregen');
+const { Owner } = require('./owner'), { OwnDrop } = require('./owndrop'), { OwnShop } = require('./ownshop'), { OwnItem } = require('./ownitem'), { OwnName } = require('./ownname'), { OwnMob, OwnMobName, OwnElem } = require('./ownmob'), { OwnRegen } = require('./ownregen');
 function ownAll({ db, now, audit, tune, skc, stats, live, weekly } = {}) {
   const own = new Owner({ db, now, audit });
   const world = () => live && live.terrain ? live.terrain.world : null;
@@ -10,6 +10,7 @@ function ownAll({ db, now, audit, tune, skc, stats, live, weekly } = {}) {
   own.add('iname', new OwnName());
   own.add('mob', new OwnMob({ skc, world, stats, now }));
   own.add('mname', new OwnMobName({ world }));
+  own.add('elem', new OwnElem());
   own.add('regen', new OwnRegen({ tune, weekly, skc, now, world }));
   if (skc) skc.world = world;   /* which bosses stand there: skillcfg.js places */
   if (skc) skc.onSet = () => own.again();   /* a skill set on its own page: the price of its book is the same one */

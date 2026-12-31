@@ -5,7 +5,7 @@
 // Players' hits are bounded here (reach, rate, size) and take the monster's HP; when it dies, the player who did the most
 // damage gets a kill ticket that the kill op turns into EXP and drops.
 // Only sites near players are awake: they spawn as someone comes near and a calm monster left alone long enough goes away.
-const { GD } = require('./econ');
+const { GD, ELEM } = require('./econ');
 const { bossAt } = require('./bosstime'), RG = require('./regen'), TC = require('./tech');
 const MT = GD.MT, MIX = GD.SPAWN_MIX || {}, BR = GD.BOSS_RULE || { on: 1, cave: 25, field: 40, mend: 0.1, of: {} };   // BR: on: whether bosses keep to their lairs at all (far 0: this one does not); how far from its lair a boss goes (metres; of: one boss's own), and what part of its health it gets back a second on the way home
 const CROWD_R = 40, CROWD_ACT = 30, MORE = { young: 'young', wolves: 'boar', grey: 'gspider' };   /* the first hunting grounds: one more of these at every hearth of their ground (ten people start there at once) */
@@ -168,7 +168,8 @@ class Wild {
   // a debuff spell (poison / curse / slow) goes with the monster's attack, once in DB_CD seconds: returns which one took, or null
   debuff(m, p, now) { const L = MDB[m.type]; if (!L || now < (m.dbT || 0)) return null; m.dbT = now + DB_CD; const f = p.def || {}; return this.R() < dbChance(m.lv, f.lv || 1, f.mr) ? L[Math.floor(this.R() * L.length)] : null; }
   petBite(m) { if (this.R() > 0.8) return 0; const D = m.T.dmg; return Math.max(1, Math.round((dice(D[0], D[1], this.R) + D[2]) * m.dm)); }
-  spell(m, p) { const R = this.R, f = p.def || {}; if (R() > chance(0.9 + (m.lv - (f.lv || 1)) * 0.02 - mrEv(f.mr))) return 0; const D = m.T.dmg; return Math.max(1, Math.round((dice(D[0], D[1], R) + D[2]) * m.dm * 0.75)); }
+  // a caster's spell has the element of the caster: what is worn against it takes its part (p.ed, live.js capSet)
+  spell(m, p) { const R = this.R, f = p.def || {}; if (R() > chance(0.9 + (m.lv - (f.lv || 1)) * 0.02 - mrEv(f.mr))) return 0; const D = m.T.dmg; return Math.max(1, Math.round((dice(D[0], D[1], R) + D[2]) * m.dm * 0.75 * ELEM.cut((MT[m.type] || {}).elt, p.ed))); }
   // Stunned, held by the feet or frozen stiff a monster gets at nobody. HOLD[0] seconds of that in all are the most, however many hunters add to it and also with gaps between (one frozen, HOLD[1]); after that nothing holds it for
   // HOLD[2] times as long. The seconds are forgotten once it has been loose that long, so a hunter alone loses nothing. A boss: HOLDB. Counted on the monster's own clock (tm), as the stun is: a server that beats late must not
   // give the old endless hold back. Without this three archers who took turns, or ten round a boss, were never once struck. A slow is no hold
