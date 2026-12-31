@@ -354,7 +354,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
-.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=414) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=415) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: min(42px, 100%); height: min(42px, 100%); object-fit: contain; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
 .cell .pxl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: rgba(0,0,0,.75); border-radius: 2px; overflow: hidden; pointer-events: none; } .cell .pxl u { display: block; height: 100%; background: #8ff0d2; } .cell .pxt { position: absolute; right: 2px; bottom: 6px; font: 700 9px/1 var(--nf); color: #d8fff2; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell .mid u { background: #f2c14e; } .cell .pxt.mid { color: #ffd98a; } .cell .low u { background: #ff5a3c; } .cell .pxt.low { color: #ff9a86; animation: pxlow 1s ease-in-out infinite; } @keyframes pxlow { 50% { opacity: .45; } }
 .bufs i.bi.px { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(143,240,210,.75); } .bufs i.bi.px.low { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff5a3c; animation: pxlow 1s ease-in-out infinite; }
@@ -1191,7 +1191,7 @@ var DGC = { s: 0, f: [], see: null, put: function (on) { document.documentElemen
   then: function (f) { if (DGC.s === 1) f(); else if (!DGC.s) DGC.f.push(f); }, ok: function () { DGC.s = 1; DGC.f.splice(0).forEach(function (f) { f(); }); },
   no: function (e, n) { var u = e.href; e.remove(); if (!n) DGC.put(false); if (n > 6) { DGC.s = -1; DGC.f = []; return; }
     setTimeout(function () { var k = document.createElement('link'); k.rel = 'stylesheet'; k.onload = DGC.ok; k.onerror = function () { DGC.no(k, n + 1); }; k.href = u; document.head.appendChild(k); }, Math.min(6000, 500 * Math.pow(2, n))); } };
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=414" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=415" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -1329,8 +1329,8 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=414"></script>
-<script src="element.js?v=414"></script>
+<script src="audio.js?v=415"></script>
+<script src="element.js?v=415"></script>
 <script>
 (() => {
 'use strict';
@@ -1339,7 +1339,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 414;
+const CELL = 80, AX = 40, AY = 60, V = 415;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2350,8 +2350,6 @@ function landFit() { if (LAND.w === WORLD && LAND.M) return; LAND.w = WORLD; con
   if (WORLD) for (const [d, n] of DUNG) if (WORLD.zones.some(z => !z.lk && z.k === 4 && z.n.startsWith(n))) I.add('cp_' + d); }
 function canGet(id) { landFit(); if (LAND.I.has(id) || IT[id] && IT[id].pr) return true; if (LAND.S.has(id)) return LAND.S.get(id); LAND.S.set(id, false); const ok = RCP.some(r => r[0] !== 'off' && r[2] === id && r.slice(4).every(([m]) => canGet(m))); LAND.S.set(id, ok); return ok; }
 const FARLAND = '아직 열리지 않은 땅에서 나옵니다';
-/* what is handed over by neither a monster, a shop nor a craft: what a new character wears, the guild's shop, the cash shop (codex.js hasWay) */
-window.cdxGift = id => [KIT, GSHOP, CBOX, Object.values(CSP).map(p => p.got)].some(L => JSON.stringify(L || '').includes(`"${id}"`));
 const sellP = it => it.sv != null ? it.sv : it.pr ? Math.floor(it.pr * 0.4) : it.k === 'wpn' ? (it.ws[1] + it.wl[1]) * 25 + it.add * 100 : it.ac != null ? 200 + it.ac * 250 : it.acc ? 600 : 0;   // 상점에서 팔지 않는 장비는 설계서에 되파는 값이 없어 임시 값
 function shopHtml() { const tn = townN(), tab = SHOP.tab, row = (ic, name, d, btns) => `<div class="item">${ic}<div><b>${name}</b>${d}</div>${btns}</div>`;
   let h = `<h3>${esc(tn)} 상인</h3><p class="sm">병은 흔들지 말고 받으십시오. 마개가 헐겁습니다.</p><p class="sm">보유 루엔 ${fmt(S.gold)} · 무게 ${Math.floor(WT.r * 100)}% · 가방 ${bagUsed()}/${bagN()}</p><div class="tabs2">${[['use', '소모품'], ['wpn', '무기'], ['arm', '방어구'], ['acc', '장신구'], ['bk', '스킬북'], ['sell', '판매']].map(([k, t]) => `<button class="btn${k === tab ? ' pri' : ''}" data-a="st_${k}">${t}</button>`).join('')}</div><div class="list">`;
@@ -3248,7 +3246,7 @@ function ntm(s) { if (!s || !Object.keys(OWN.mname).length) return s; const M = 
 /* what is worn and may no longer be goes to the bag, a full one too */
 function ownWear(say) { if (NET || !WOK) return; const off = [], sh = S.eq.wpn; for (const k of SLOTS) { const e = eqOf(k); if (e && (!canWear(IT[e.id]) || wearLv(IT[e.id]))) { delete S.eq[k]; S.bag.push(e); off.push(iname(e)); } }
   ST = stats(); P.hp = Math.min(P.hp, ST.maxHp); P.mp = Math.min(P.mp, ST.maxMp); wUpd(); gearUp(); if (off.length) { log(`장비의 착용 조건이 바뀌어 가방으로 옮겼습니다: ${off.join(', ')}`); toast('장비의 착용 조건이 바뀌어 가방으로 옮겼습니다'); save(); if (S.eq.wpn !== sh || !S.eq.shield) heroComp(); } else if (say) toast('장비의 능력치가 바뀌었습니다'); }
-function ownSet(o) { if (!o || !o.shop || !o.drop) return; const nm = o.iname || {}, nc = JSON.stringify(nm) !== JSON.stringify(OWN.iname), im = o.item || {}, ic = JSON.stringify(im) !== JSON.stringify(OWN.item), mb = o.mob || {}, mn = o.mname || {}, em = o.elem || { m: {} }, mc = JSON.stringify([mb, mn, em]) !== JSON.stringify([OWN.mob, OWN.mname, OWN.elem]), was = JSON.stringify([OWN.shop, OWN.drop]); if (mc) { ELEM.set(em.n); ownMobs(mb, mn, em.m); OWN.mob = mb; OWN.mname = mn; OWN.elem = em; } if (nc) { ownNames(nm); OWN.iname = nm; } if (!ic && !nc && !mc && JSON.stringify([o.shop, o.drop]) === was) { if (!OWN.r) OWN.r = o.r || 1; return; } if (ic) ownItems(im);
+function ownSet(o) { if (!o || !o.shop || !o.drop) return; { const l = Array.isArray(o.codex) ? o.codex : [], c = JSON.stringify(l) !== JSON.stringify(OWN.codex || []); OWN.codex = l; if (c && dlgKind === 'codex' && $('modal').classList.contains('on') && window.cdxHtml && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).nodeName)) openDlg('codex'); } const nm = o.iname || {}, nc = JSON.stringify(nm) !== JSON.stringify(OWN.iname), im = o.item || {}, ic = JSON.stringify(im) !== JSON.stringify(OWN.item), mb = o.mob || {}, mn = o.mname || {}, em = o.elem || { m: {} }, mc = JSON.stringify([mb, mn, em]) !== JSON.stringify([OWN.mob, OWN.mname, OWN.elem]), was = JSON.stringify([OWN.shop, OWN.drop]); if (mc) { ELEM.set(em.n); ownMobs(mb, mn, em.m); OWN.mob = mb; OWN.mname = mn; OWN.elem = em; } if (nc) { ownNames(nm); OWN.iname = nm; } if (!ic && !nc && !mc && JSON.stringify([o.shop, o.drop]) === was) { if (!OWN.r) OWN.r = o.r || 1; return; } if (ic) ownItems(im);
   const B = OWN.base || (OWN.base = { it: {}, use: SHOP_USE.slice(), d: {}, b: {}, x: {} });
   for (const id in B.it) [IT[id].pr, IT[id].sv] = B.it[id]; for (const [T, K] of [[DROP, 'd'], [BOSSDROP, 'b'], [XDROP, 'x']]) for (const t in B[K]) if (B[K][t]) T[t] = B[K][t]; else delete T[t];
   B.d = {}; B.b = {}; B.x = {}; const S0 = new Set(B.use), S = new Set(B.use);
@@ -7850,7 +7848,7 @@ function bagOut(cid, n, sell) { let id, b = null, max; if (cid[0] === 'c') { id 
   if (b) { if (b.n > n) b.n -= n; else S.bag.splice(S.bag.indexOf(b), 1); } else cAdd(id, -n);
   if (sell) { const g = sellP(it) * n; S.gold += g; log(`${it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 팔았습니다. (+${fmt(g)} 루엔)`); } else log(`${b ? iname(b) : it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 버렸습니다.`); wUpd(); save(); }
 // 백과사전은 처음 열 때 codex.js를 불러온다 (게임 첫 로딩에 무게를 더하지 않게)
-function cdxLoad() { if (cdxLoad.on) return; cdxLoad.on = 1; const e = document.createElement('script'); e.src = AV('codex.js'); e.onload = () => { if (!window.CDX_MAKE) return; CDX_MAKE({ ELEM, elIcon, skEl, mobMag, nt, ntm, LVSP, skTx, skSpk, ptRu: () => PTY.ru, raidOf, zLock, bossLk, SKGR, SHOP_USE, MDB, DBF, BOSSDROP, GLVM, BOSS_HR, RCP, DUNG, CPART, MARKP, markDrop, TWN, townOf, canGet, bossIn, FARLAND, get OLDT() { return OLDT; }, AV, MT, DROP, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg, get WORLD() { return WORLD; }, get CID() { return CID; }, DRU, PETCAP: PCAP, get UI() { return UI; } }); window.CDX_MAKE = null; if (dlgKind === 'codex' && $('modal').classList.contains('on')) openDlg('codex'); }; e.onerror = () => { cdxLoad.on = 0; toast('백과사전을 불러오지 못했습니다'); }; document.body.appendChild(e); }
+function cdxLoad() { if (cdxLoad.on) return; cdxLoad.on = 1; const e = document.createElement('script'); e.src = AV('codex.js'); e.onload = () => { if (!window.CDX_MAKE) return; CDX_MAKE({ ELEM, elIcon, skEl, mobMag, nt, ntm, LVSP, skTx, skSpk, ptRu: () => PTY.ru, raidOf, zLock, bossLk, SKGR, SHOP_USE, MDB, DBF, BOSSDROP, GLVM, BOSS_HR, RCP, DUNG, CPART, MARKP, markDrop, TWN, townOf, canGet, bossIn, FARLAND, get OLDT() { return OLDT; }, AV, MT, DROP, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg, get WORLD() { return WORLD; }, get BOOK() { return OWN.codex || []; }, get CID() { return CID; }, DRU, PETCAP: PCAP, get UI() { return UI; } }); window.CDX_MAKE = null; if (dlgKind === 'codex' && $('modal').classList.contains('on')) openDlg('codex'); }; e.onerror = () => { cdxLoad.on = 0; toast('백과사전을 불러오지 못했습니다'); }; document.body.appendChild(e); }
 const closeDlg = () => { $('modal').classList.remove('on'); INV.sel = ''; INV.drop = ''; INV.ct = 0; invFit(); };
 /* the item info window goes away on a click anywhere that is not the window itself or a button (a bag cell opens another one) */
 document.addEventListener('click', e => { if (!INV.sel || !e.target || !e.target.closest || e.target.closest('.ipop') || e.target.closest('[data-a]')) return; INV.sel = ''; INV.drop = ''; INV.ct = 0; if ($('modal').classList.contains('on') && /^(menu|bag|char)$/.test(dlgKind)) openDlg(dlgKind); });
@@ -7938,7 +7936,7 @@ if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm 
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
   // ui/dragon.js begins when its style sheet is here, and sets the class dg itself. One that fails is asked for again with the waits of loadScript; until it comes the older interface stands whole: never the new sheet without its bars
   let was = document.documentElement.classList.contains('dg'); DGC.see = () => { const on = document.documentElement.classList.contains('dg'); if (on === was) return; was = on; resize(); invFit(); };
-  const go = n => loadScript('ui/dragon.js?v=414', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
+  const go = n => loadScript('ui/dragon.js?v=415', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
   DGC.then(() => setTimeout(go, 0, 0)); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 $('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = startAt(); else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
