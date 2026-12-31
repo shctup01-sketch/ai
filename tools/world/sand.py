@@ -1,5 +1,5 @@
 # The sand of the coast on a finished world (after finish.sh), once:  python sand.py <rpg/world> <folder of the shell pictures>
-# Its colour, light and unevenness follow the sand measured in Diablo II Resurrected (three screens: hue 35, 36 and 41; ours was 35 and is 38 to 39 now; theirs is less even than ours was); towards the sea it gets damp and darker, so that it reads as a beach and not as a desert.
+# Its colour, light and unevenness follow the sand measured in Diablo II Resurrected (three screens: hue 35, 36 and 41; ours was 35 and is 38 to 39 now). It is not made brighter as a whole, or the monsters would sink into it: only the bleached spots are, by a tenth; towards the sea it gets damp and darker, so that it reads as a beach and not as a desert.
 # 1. The two sand floors, the strips of the shore and the dunes are turned by the same angle: nothing shows a seam where they meet.
 # 2. Damp stains, bleached spots and the wet belt above the water go into the tint of the blocks (t_*.webp). One field of noise over the whole coast: no edge between blocks, no stain twice.
 # 3. A few shells and some weed the tide left lie near the water: seldom, the same picture never twice on one screen.
@@ -7,7 +7,7 @@ import json, os, sys
 import numpy as np
 from PIL import Image
 from fray import blur
-HUE, SAT, LIGHT = float(os.environ.get('HUE', 4.8)), 1.0, float(os.environ.get('LIGHT', 1.05)); LW = np.array([.3, .59, .11])
+HUE, SAT, LIGHT = float(os.environ.get('HUE', 4.8)), 1.0, float(os.environ.get('LIGHT', 1.0)); LW = np.array([.3, .59, .11])
 
 
 def soft(a, sd):
@@ -39,6 +39,21 @@ def turn(a, dh, light=1., near=False):
     g *= (y / np.maximum(g @ LW, 1e-3))[..., None] * (1 + (light - 1) * w[..., None]); return np.clip(g + .5, 0, 255).astype(np.uint8)
 
 
+def knit(W, w, reach=24):
+    """neighbouring blocks have the same tint along the edge they share: half the difference goes to each side and dies away within reach metres"""
+    B = {tuple(map(int, k.split('_'))): k for k in w['blocks'] if os.path.exists(f'{W}/t_{k}.webp')}; T = {k: np.asarray(Image.open(f'{W}/t_{b}.webp').convert('RGB')).astype(float) for k, b in B.items()}; old = {k: v.copy() for k, v in T.items()}
+    for ax in (1, 0):
+        for (i, j), a in T.items():
+            q = T.get((i + ax, j + 1 - ax))
+            if q is None or q.shape != a.shape: continue
+            d = np.take(q, 0, ax) - np.take(a, -1, ax); n = a.shape[ax]; f = np.clip(1 - np.arange(n) * 256 / (n - 1) / reach, 0, 1); f = f * f * (3 - 2 * f) / 2; f = f.reshape((-1, 1, 1) if ax == 0 else (1, -1, 1)); d = np.expand_dims(d, ax)
+            q -= d * f; a += d * np.flip(f, ax)
+    n = 0
+    for k, v in T.items():
+        if np.abs(v - old[k]).max() >= .5: Image.fromarray(np.clip(v, 0, 255).round().astype(np.uint8)).save(f'{W}/t_{B[k]}.webp', 'WEBP', lossless=True, method=6); n += 1
+    print('tints knit together', n)
+
+
 def main(W, SH):
     w = json.load(open(W + '/world.json', encoding='utf8')); raw = open(W + '/props.json', encoding='utf8').read(); PJ = json.loads(raw); P = PJ['props']; F = w['floors']; assert 'shell_0' not in P, 'the sand of this world is done already'
     fid = {f['im']: i for i, f in reversed(list(enumerate(F)))}; S, WS = fid['f_sand.webp'], fid['f_wetsand.webp']; r = np.random.default_rng(31)
@@ -57,20 +72,22 @@ def main(W, SH):
         I[y:y + b, x:x + a] = s; busy[y - 2:y + b + 2, x - 2:x + a + 2] = True; T = np.pad(np.cumsum(np.cumsum(busy.astype(np.int64), 0), 1), ((1, 0), (1, 0))); P[f'shell_{n}'] = {**P['litter_laid2_10'], 'b': f'shell_{n}', 's': [q, x, y, a, b, *e['push']]}
     if J: Image.fromarray(I).save(f'{W}/p{q}.webp', 'WEBP', quality=95, method=6, exact=True)
     N = list(P); B = [k for k, v in w['blocks'].items() if len(v) > 2 and isinstance(v[2], dict) and S in v[2].get('fl', [])]; ij = np.array([list(map(int, b.split('_'))) for b in B]); i0, j0 = ij.min(0); nx, nz = (ij.max(0) - [i0, j0] + 1) * 256 + 1
-    sand, wet, sea = (np.zeros((nz, nx), np.float32) for _ in range(3)); solid = np.zeros((nz, nx), bool); at = {}
-    amb = np.array([(z.get('light') or {}).get('amb') or [1, 1, 1] for z in w['zones']], float); home = np.array(next(z['light']['amb'] for z in w['zones'] if z['n'] == '해안 모래밭')); cast = home / amb; cast /= (cast @ LW)[:, None]; cast = np.r_[[[1, 1, 1]], 1 + (cast - 1) * .66]; warm = np.ones((nz, nx, 3), np.float32)   # the green light of the grass lands made the sand of their shores olive: two thirds of the difference are taken out
+    sand, wet, sea = (np.zeros((nz, nx), np.float32) for _ in range(3)); solid = np.zeros((nz, nx), bool); hill = solid.copy(); at = {}
+    amb = np.array([(z.get('light') or {}).get('amb') or [1, 1, 1] for z in w['zones']], float); home = np.array(next(z['light']['amb'] for z in w['zones'] if z['n'] == '해안 모래밭')); cast = home / amb; cast /= (cast @ LW)[:, None]; cast = np.r_[[[1, 1, 1]], 1 + (cast - 1) * .9]; warm = np.ones((nz, nx, 3), np.float32)   # the green light of the grass lands made the sand of their shores olive: most of the difference is taken out
     for b, (i, j) in zip(B, ij):
         fl = w['blocks'][b][2]['fl']; X = np.asarray(Image.open(f'{W}/x_{b}.webp').convert('RGB')); at[b] = u = (slice((j - j0) * 256, (j - j0) * 256 + 257), slice((i - i0) * 256, (i - i0) * 256 + 257))
         L = lambda n: X[257 * ((fl.index(n) - 1) // 3):][:257, :, (fl.index(n) - 1) % 3] / 255. if n in fl and fl.index(n) else np.zeros((257, 257))
         for A, n in ((sand, S), (wet, WS), (sea, 19)): A[u] = np.maximum(A[u], L(n))
+        o = np.fromfile(f'{W}/o_{b}.bin', '<i2').reshape(-1, 3); o = o[[N[k].startswith('island_hill') for k in o[:, 0]]]; hill[u[0].start + np.clip(o[:, 2] // 16, 0, 256), u[1].start + np.clip(o[:, 1] // 16, 0, 256)] = True   # the dunes are pictures and take no tint: on a stain they would look laid on
         dd = np.asarray(Image.open(f'{W}/d_{b}.png').convert('RGB')); warm[u[0].start:u[0].start + 256, u[1].start:u[1].start + 256] = cast[np.minimum(dd[::2, ::2, 1], len(amb))]; d = dd[..., 0] & 1; v = d[:512, :512].reshape(256, 2, 256, 2).max((1, 3)) > 0; solid[u[0].start:u[0].start + 256, u[1].start:u[1].start + 256] |= v
     D = far(sea >= .5); s = np.clip(blur(sand, 2) * 1.25 - .25, 0, 1) * (1 - np.clip(blur(wet, 2) * 2, 0, 1)); g = lambda m: (lambda a: a / a.std())(np.asarray(Image.fromarray(r.standard_normal((int(nz / m) + 4, int(nx / m) + 4)).astype(np.float32)).resize((nx, nz), Image.BICUBIC)))
-    a = .55 * g(26) + .45 * g(11) + .3 * g(5); damp = np.clip((a - .45) / .8, 0, 1); pale = np.clip((-a - .35) / 1.1, 0, 1); belt = np.clip(1 - (D - 5 - 3.5 * g(17) - 1.2 * g(6)) / 11, 0, 1) ** 1.4   # the belt ends in tongues, not along a line
-    m = 1 - np.maximum(.37 * damp, .34 * belt)[..., None] * np.array([1, 1., .94]) + (.16 * pale * (1 - belt))[..., None] * np.array([1., .97, .86]); m *= np.stack([soft(warm[..., c], 6.) for c in range(3)], -1); m = 1 + (m - 1) * s[..., None]
+    a = .55 * g(26) + .45 * g(11) + .3 * g(5); damp = np.clip((a - .45) / .8, 0, 1) * np.clip((far(hill) - 5) / 7, 0, 1); pale = np.clip((-a - .35) / 1.1, 0, 1); belt = np.clip(1 - (D - 5 - 3.5 * g(17) - 1.2 * g(6)) / 11, 0, 1) ** 1.4   # the belt ends in tongues, not along a line
+    m = 1 - np.maximum(.17 * damp, .34 * belt)[..., None] * np.array([1, 1., .94]) + (.10 * pale * (1 - belt))[..., None] * np.array([1., .97, .86]); m *= np.stack([soft(warm[..., c], 6.) for c in range(3)], -1); m = 1 + (m - 1) * s[..., None]
     for b in B:
         if s[at[b]].max() < .05: continue
         t = np.asarray(Image.open(f'{W}/t_{b}.webp').convert('RGB')).astype(float); h, l = t.shape[:2]; fit = lambda A: A[at[b]][np.linspace(0, 256, h).round().astype(int)][:, np.linspace(0, 256, l).round().astype(int)]
         e = fit(soft(s, 1.))[..., None]; y = (t @ LW)[..., None]; t += (y * np.array([1.01, 1, .98]) - t) * e * .85; t *= fit(np.stack([soft(m[..., c], 1.) for c in range(3)], -1)); Image.fromarray(np.clip(t, 0, 255).round().astype(np.uint8)).save(f'{W}/t_{b}.webp', 'WEBP', lossless=True, method=6)
+    knit(W, w)
     # what lies there. Old crumbs that read as gravel stay; anything new keeps clear of walls
     clear = far(solid) > 1.5; put = {}; done = []
     def lay(kinds, lo, hi, every, apart):
