@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python tools/icons/app_icon_head.py <outdir> (needs opencv)  -> head.png : the dragon of the game's own title picture (rpg/loading.webp) cut out and coiled over the forged D (run app_icon.py d first: d.png, d_mask.png)"""
+"""python tools/icons/app_icon_head.py <outdir> (needs opencv)  -> head.png : the dragon of the game's own title picture (rpg/loading.webp as it was up to version 416: git show 27ea0db8:rpg/loading.webp) cut out and coiled over the forged D (run app_icon.py d first: d.png, d_mask.png)"""
 import sys, os
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFilter

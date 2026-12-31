@@ -355,7 +355,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
-.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=417) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=418) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: min(42px, 100%); height: min(42px, 100%); object-fit: contain; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
 .cell .pxl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: rgba(0,0,0,.75); border-radius: 2px; overflow: hidden; pointer-events: none; } .cell .pxl u { display: block; height: 100%; background: #8ff0d2; } .cell .pxt { position: absolute; right: 2px; bottom: 6px; font: 700 9px/1 var(--nf); color: #d8fff2; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell .mid u { background: #f2c14e; } .cell .pxt.mid { color: #ffd98a; } .cell .low u { background: #ff5a3c; } .cell .pxt.low { color: #ff9a86; animation: pxlow 1s ease-in-out infinite; } @keyframes pxlow { 50% { opacity: .45; } }
 .bufs i.bi.px { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(143,240,210,.75); } .bufs i.bi.px.low { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff5a3c; animation: pxlow 1s ease-in-out infinite; }
@@ -769,7 +769,12 @@ body.pc #hud .act #qgrid button::after { font-size: 9px; top: -8px; }
 /* ===== 입장(계정·서버·캐릭터 선택): 키아트 → 로그인 → 서버 → 캐릭터 선택/생성 ===== */
 #gate { --k: 1; position: fixed; inset: 0; z-index: 30; display: none; overflow: hidden; background: #040302; color: var(--bone); font-family: "Nanum Myeongjo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
 #gate.on { display: block; }
-#gate .gbg { position: absolute; inset: -5%; background: url(loading.webp?v=2) center 24% / cover no-repeat; transform-origin: 52% 30%; animation: gkb 46s ease-in-out infinite alternate; transition: filter 1.4s ease, transform 1.4s ease; will-change: transform; }
+#gate .gbg { position: absolute; inset: -5%; background: url(loading.webp?v=3) center 62% / cover no-repeat #040302; transform-origin: 52% 30%; animation: gkb 46s ease-in-out infinite alternate; transition: filter 1.4s ease, transform 1.4s ease; will-change: transform; }
+#gate .gbg video, #gate .gbg i { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 62%; opacity: 0; } #gate .gbg video.on { opacity: 1; }
+#gate .gbg i { transition: opacity .9s ease; } #gate.after .gbg i { opacity: 1; background: url(login.webp?v=1) center 62% / cover no-repeat; }
+#gate .glogo { position: absolute; left: 50%; top: 4.5%; width: min(42vw, 74vh); aspect-ratio: 144 / 62; transform: translateX(-50%); background: url(logo.webp?v=1) center / contain no-repeat; pointer-events: none; transition: opacity .8s ease; } #gate.dim .glogo { opacity: 0; }
+#gate.film .glogo, #gate.film .gtap, #gate.film #gClosed, #gate.film .gfoot, #gate.film .glegal { opacity: 0 !important; animation: none !important; pointer-events: none; transition: opacity .45s ease; } #gate.film .gvig { opacity: .35; } #gate.film ~ #inst { opacity: 0; pointer-events: none; }
+#gate .gskip { position: absolute; right: 2.6%; bottom: 3.4%; font-size: calc(11px * var(--k, 1)); letter-spacing: .08em; color: rgba(226,214,190,.62); text-shadow: 0 1px 3px #000; opacity: 0; pointer-events: none; transition: opacity .3s; } #gate.film .gskip { opacity: 1; transition: opacity .8s ease 1s; }
 @keyframes gkb { from { transform: scale(1.0) translate3d(0, 0, 0); } to { transform: scale(1.09) translate3d(-1.6%, .8%, 0); } }
 #gate.dim .gbg { filter: blur(calc(8px * var(--k))) brightness(.26) saturate(.5) sepia(.35); }
 #gate .gvig { position: absolute; inset: 0; pointer-events: none; transition: opacity 1.2s; background: radial-gradient(ellipse 80% 70% at 50% 38%, rgba(0,0,0,0) 45%, rgba(0,0,0,.78) 100%), linear-gradient(to top, rgba(5,3,2,.95) 0, rgba(5,3,2,.55) 16%, rgba(5,3,2,0) 42%); }
@@ -842,11 +847,6 @@ body.pc #hud .act #qgrid button::after { font-size: 9px; top: -8px; }
 /* 로그인: 문장(紋章)을 얹은 계정 패널 */
 #gTitle::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .9s ease; background: radial-gradient(ellipse 34% 62% at 84% 54%, rgba(5,3,2,.72), rgba(5,3,2,.4) 55%, rgba(5,3,2,0) 100%); }
 #gTitle.form::before { opacity: 1; }
-#gate .gray { position: absolute; inset: -10%; pointer-events: none; mix-blend-mode: screen; opacity: .8; transform-origin: 92% 24%; animation: gray 13s ease-in-out infinite alternate; transition: opacity 1.2s;
-  background: conic-gradient(from 196deg at 92% 24%, transparent 0deg, rgba(255,196,120,.13) 5deg, transparent 11deg, rgba(255,210,150,.09) 17deg, transparent 24deg, rgba(255,190,110,.12) 31deg, transparent 39deg, rgba(255,214,160,.07) 46deg, transparent 54deg, rgba(255,196,120,.1) 61deg, transparent 70deg, transparent 360deg);
-  -webkit-mask-image: radial-gradient(circle at 92% 24%, #000 0, rgba(0,0,0,.55) 30%, transparent 62%); mask-image: radial-gradient(circle at 92% 24%, #000 0, rgba(0,0,0,.55) 30%, transparent 62%); }
-@keyframes gray { from { transform: rotate(-2.2deg); opacity: .55; } to { transform: rotate(2.2deg); opacity: .95; } }
-#gate.dim .gray { opacity: 0; animation: none; }
 #gTitle .glog { background: linear-gradient(180deg, rgba(34,26,18,.95) 0, rgba(16,12,9,.96) 38%, rgba(8,6,5,.97) 100%); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 #gTitle .glog > .gk { background: radial-gradient(ellipse 70% 34% at 50% 0, rgba(214,150,70,.2), transparent 70%); box-shadow: inset 0 0 0 calc(5px * var(--k)) rgba(0,0,0,0), inset 0 0 0 calc(6px * var(--k)) rgba(201,165,101,.16); }
 .gcrest { position: absolute; left: 50%; top: 0; width: calc(74px * var(--k)); height: calc(74px * var(--k)); transform: translate(-50%, -54%); background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='b' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbe9b4'/><stop offset='.45' stop-color='%23c8974a'/><stop offset='1' stop-color='%235e3f17'/></linearGradient><radialGradient id='e' cx='.5' cy='.36' r='.7'><stop offset='0' stop-color='%237a1c14'/><stop offset='.6' stop-color='%233a0b08'/><stop offset='1' stop-color='%23120403'/></radialGradient><linearGradient id='s' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='%23f4f6f8'/><stop offset='.5' stop-color='%23c3c9d0'/><stop offset='.5' stop-color='%237f8791'/><stop offset='1' stop-color='%23b4bac2'/></linearGradient></defs><circle cx='50' cy='50' r='48' fill='%23080605'/><circle cx='50' cy='50' r='46.5' fill='url(%23b)'/><circle cx='50' cy='50' r='44.6' fill='none' stroke='%232a1a08' stroke-width='1.6' stroke-dasharray='1.2 2.69'/><circle cx='50' cy='50' r='42' fill='%230c0806'/><circle cx='50' cy='50' r='40' fill='url(%23e)'/><circle cx='50' cy='50' r='40' fill='none' stroke='url(%23b)' stroke-width='1'/><circle cx='50' cy='50' r='37.4' fill='none' stroke='%23e6c482' stroke-opacity='.28' stroke-width='.5'/><path d='M0 5.6C-2.7 2.4-2.7-2.4 0-6.6 2.7-2.4 2.7 2.4 0 5.6Z' transform='translate(30.6 25.2) rotate(34)' fill='url(%23b)' stroke='%23301c08' stroke-width='.5'/><path d='M0 5.6C-2.7 2.4-2.7-2.4 0-6.6 2.7-2.4 2.7 2.4 0 5.6Z' transform='translate(25.3 32.4) rotate(-16)' fill='url(%23b)' stroke='%23301c08' stroke-width='.5'/><path d='M0 5.6C-2.7 2.4-2.7-2.4 0-6.6 2.7-2.4 2.7 2.4 0 5.6Z' transform='translate(20.2 39.7) rotate(1)' fill='url(%23b)' stroke='%23301c08' stroke-width='.5'/><path d='M0 5.6C-2.7 2.4-2.7-2.4 0-6.6 2.7-2.4 2.7 2.4 0 5.6Z' transform='translate(19.7 48.7) rotate(-50)' fill='url(%23b)' stroke='%23301c08' stroke-width='.5'/><path d='M0 5.6C-2.7 2.4-2.7-2.4 0-6.6 2.7-2.4 2.7 2.4 0 5.6Z' transform='translate(19.4 57.6) rotate(-32)' fill='url(%23b)' stroke='%23301c08' stroke-width='.5'/><path d='M0 5.6C-2.7 2.4-2.7-2.4 0-6.6 2.7-2.4 2.7 2.4 0 5.6Z' transform='translate(23.9 65.4) rotate(-82)' fill='url(%23b)' stroke='%23301c08' stroke-width='.5'/><path d='M0 5.6C-2.7 2.4-2.7-2.4 0-6.6 2.7-2.4 2.7 2.4 0 5.6Z' transform='translate(28.5 73.0) rotate(-65)' fill='url(%23b)' stroke='%23301c08' stroke-width='.5'/><path d='M0 5.6C-2.7 2.4-2.7-2.4 0-6.6 2.7-2.4 2.7 2.4 0 5.6Z' transform='translate(36.5 77.1) rotate(-116)' fill='url(%23b)' stroke='%23301c08' stroke-width='.5'/><path d='M0 5.6C-2.7 2.4-2.7-2.4 0-6.6 2.7-2.4 2.7 2.4 0 5.6Z' transform='translate(69.4 25.2) rotate(-34)' fill='url(%23b)' stroke='%23301c08' stroke-width='.5'/><path d='M0 5.6C-2.7 2.4-2.7-2.4 0-6.6 2.7-2.4 2.7 2.4 0 5.6Z' transform='translate(74.7 32.4) rotate(16)' fill='url(%23b)' stroke='%23301c08' stroke-width='.5'/><path d='M0 5.6C-2.7 2.4-2.7-2.4 0-6.6 2.7-2.4 2.7 2.4 0 5.6Z' transform='translate(79.8 39.7) rotate(-1)' fill='url(%23b)' stroke='%23301c08' stroke-width='.5'/><path d='M0 5.6C-2.7 2.4-2.7-2.4 0-6.6 2.7-2.4 2.7 2.4 0 5.6Z' transform='translate(80.3 48.7) rotate(50)' fill='url(%23b)' stroke='%23301c08' stroke-width='.5'/><path d='M0 5.6C-2.7 2.4-2.7-2.4 0-6.6 2.7-2.4 2.7 2.4 0 5.6Z' transform='translate(80.6 57.6) rotate(32)' fill='url(%23b)' stroke='%23301c08' stroke-width='.5'/><path d='M0 5.6C-2.7 2.4-2.7-2.4 0-6.6 2.7-2.4 2.7 2.4 0 5.6Z' transform='translate(76.1 65.4) rotate(82)' fill='url(%23b)' stroke='%23301c08' stroke-width='.5'/><path d='M0 5.6C-2.7 2.4-2.7-2.4 0-6.6 2.7-2.4 2.7 2.4 0 5.6Z' transform='translate(71.5 73.0) rotate(65)' fill='url(%23b)' stroke='%23301c08' stroke-width='.5'/><path d='M0 5.6C-2.7 2.4-2.7-2.4 0-6.6 2.7-2.4 2.7 2.4 0 5.6Z' transform='translate(63.5 77.1) rotate(116)' fill='url(%23b)' stroke='%23301c08' stroke-width='.5'/><path d='M46.500 84.500C48.500 86.500 51.500 86.500 53.500 84.500' fill='none' stroke='url(%23b)' stroke-width='1.6' stroke-linecap='round'/><path d='M50 13 53.3 21 52.6 60H47.400L46.700 21Z' fill='url(%23s)' stroke='%2315181c' stroke-width='.7'/><path d='M50 19V58' stroke='%2315181c' stroke-opacity='.45' stroke-width='.6'/><path d='M36 58.500C41 61 45 60 50 59.500 55 60 59 61 64 58.500 63.500 63.500 58 64.500 50 64 42 64.500 36.500 63.500 36 58.500Z' fill='url(%23b)' stroke='%23301c08' stroke-width='.7'/><path d='M47.800 64H52.200L51.600 76H48.400Z' fill='%234a1d12' stroke='%23301c08' stroke-width='.6'/><path d='M47.900 67H52.100M48.100 70H51.900M48.300 73H51.700' stroke='%23c8974a' stroke-width='.7'/><circle cx='50' cy='79.300' r='3.700' fill='url(%23b)' stroke='%23301c08' stroke-width='.7'/><circle cx='50' cy='61.700' r='1.900' fill='%23e23a28' stroke='%23301c08' stroke-width='.5'/><circle cx='49.400' cy='61.100' r='.6' fill='%23ffd0c0'/><path d='M14 24A44 44 0 0 1 50 4' fill='none' stroke='%23fff4d0' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/></svg>") center / contain no-repeat; filter: drop-shadow(0 calc(4px * var(--k)) calc(8px * var(--k)) rgba(0,0,0,.85)) drop-shadow(0 0 calc(12px * var(--k)) rgba(230,150,60,.35)); pointer-events: none; }
@@ -1092,7 +1092,8 @@ body.pc #hud .act #qgrid button::after { font-size: 9px; top: -8px; }
   .gfoot { display: none; }
 }
 #load { position: fixed; inset: 0; display: grid; place-items: center; align-content: end; gap: 9px; padding-bottom: max(26px, 5vh); box-sizing: border-box;
-  background: linear-gradient(to top, rgba(5,4,3,.94) 0, rgba(5,4,3,.72) 14%, rgba(5,4,3,0) 40%), radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.5) 100%), url(loading.webp?v=2) center 24% / cover no-repeat #050403; z-index: 9; font-size: 13px; color: var(--dim); font-family: "Nanum Myeongjo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+  background: #050403; z-index: 9; font-size: 13px; color: var(--dim); font-family: "Nanum Myeongjo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+#load::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(5,4,3,.94) 0, rgba(5,4,3,.72) 14%, rgba(5,4,3,0) 40%), radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.5) 100%), url(logo.webp?v=1) center 4.5% / min(42vw, 74vh) auto no-repeat, url(loading.webp?v=3) center 62% / cover no-repeat; opacity: 0; transition: opacity .45s ease; } #load.pic::before { opacity: 1; }   /* the picture comes up whole, not strip by strip while it is still arriving */
 #load b, #load i { display: none !important; }
 #load span { font-size: clamp(13px, 1.05vw, 19px); color: #e6dcc6; text-shadow: 0 1px 3px #000, 0 0 8px #000; letter-spacing: .04em; }
 #load b { font-size: 26px; color: var(--brass2); letter-spacing: .18em; font-weight: 800; text-shadow: 0 0 20px rgba(200,60,20,.35); }
@@ -1192,7 +1193,7 @@ var DGC = { s: 0, f: [], see: null, put: function (on) { document.documentElemen
   then: function (f) { if (DGC.s === 1) f(); else if (!DGC.s) DGC.f.push(f); }, ok: function () { DGC.s = 1; DGC.f.splice(0).forEach(function (f) { f(); }); },
   no: function (e, n) { var u = e.href; e.remove(); if (!n) DGC.put(false); if (n > 6) { DGC.s = -1; DGC.f = []; return; }
     setTimeout(function () { var k = document.createElement('link'); k.rel = 'stylesheet'; k.onload = DGC.ok; k.onerror = function () { DGC.no(k, n + 1); }; k.href = u; document.head.appendChild(k); }, Math.min(6000, 500 * Math.pow(2, n))); } };
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=417" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=418" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -1276,7 +1277,7 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
 </div>
 <div class="modal" id="modal"><div class="dlg" id="dlg"></div></div>
 <div class="toast num stroke" id="toast"></div><div class="zban" id="zban"><b></b><i></i><u></u></div><div class="dps" id="dps"></div>
-<div id="gate"><div class="gbg"></div><div class="gvig"></div><div class="gvig2"></div><div class="gfog"></div><div class="gray"></div><canvas id="gfx"></canvas>
+<div id="gate"><div class="gbg"><video id="gFilm" playsinline preload="none" disablepictureinpicture></video><i></i></div><div class="gvig"></div><div class="glogo"></div><div class="gskip">화면을 누르면 넘어갑니다</div><div class="gvig2"></div><div class="gfog"></div><canvas id="gfx"></canvas>
 <section class="gs" id="gTitle"><div id="gClosed" hidden><b>시험용 게임물 (베타 테스트)</b><small id="gClosedT">진행 내용은 정식 오픈 때 초기화됩니다</small><button class="gbtn" type="button" data-g="note">시험 안내</button></div><div class="gtap"><span>화면을 눌러 시작하세요</span></div>
  <form class="gpanel glog gin-up" id="gLogin" autocomplete="on"><i class="gk"></i><div class="gcrest"></div><div class="glh"><h4>로그인</h4></div>
   <label class="gin iu"><span>아이디</span><input id="gId" name="username" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off" enterkeyhint="next" placeholder="영문·숫자 4~16자"></label>
@@ -1318,6 +1319,7 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
  <label class="gin"><span>아이디</span><input id="ovLI" maxlength="16" spellcheck="false" autocapitalize="off" autocomplete="off"></label><label class="gin"><span>비밀번호</span><input id="ovLP" type="password" maxlength="64" autocomplete="off"></label><label class="gin"><span>확인</span><input id="ovLC" maxlength="8" spellcheck="false" autocomplete="off" placeholder="「탈퇴」라고 적어 주세요"></label>
  <p class="gmsg" id="ovLM" role="alert"></p><div class="grow"><button class="gbtn" type="button" id="ovLX">취소</button><button class="gbtn pri" type="submit" id="ovLB">탈퇴하기</button></div></form></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>하르벤 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
+<script>(function () { var L = document.getElementById('load'), n = 2, f = function () { if (!--n) L.classList.add('pic'); }; ['loading.webp?v=3', 'logo.webp?v=1'].forEach(function (u) { var i = new Image(); i.onload = i.onerror = f; i.src = u; }); })();</script>
 <script>
 /* An error goes to the console. The test team reads it on the screen with ?err (or ?perf) in the address; on this very machine (localhost) it is always shown. A player is told one thing, once, and only when the picture
    stands still: __bootStop(), called when no frame comes through any more (frame) or when the loading stops for 15 seconds after an error */
@@ -1330,8 +1332,8 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=417"></script>
-<script src="element.js?v=417"></script>
+<script src="audio.js?v=418"></script>
+<script src="element.js?v=418"></script>
 <script>
 (() => {
 'use strict';
@@ -1340,7 +1342,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 417;
+const CELL = 80, AX = 40, AY = 60, V = 418;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -7973,7 +7975,7 @@ if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm 
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
   // ui/dragon.js begins when its style sheet is here, and sets the class dg itself. One that fails is asked for again with the waits of loadScript; until it comes the older interface stands whole: never the new sheet without its bars
   let was = document.documentElement.classList.contains('dg'); DGC.see = () => { const on = document.documentElement.classList.contains('dg'); if (on === was) return; was = on; resize(); invFit(); };
-  const go = n => loadScript('ui/dragon.js?v=417', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
+  const go = n => loadScript('ui/dragon.js?v=418', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
   DGC.then(() => setTimeout(go, 0, 0)); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 $('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = startAt(); else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
@@ -8930,7 +8932,7 @@ let gpuGT = 0; function gpuGround() { clearTimeout(gpuGT); gpuGT = setTimeout(()
 function gpuSoon() { clearTimeout(GPR.t); GPR.t = setTimeout(gpuAgain, 200); }
 document.addEventListener('contextrestored', gpuSoon, true);   /* of any canvas on the page: before the game the world's own is not in use yet and says nothing */
 // ================= 입장 화면: 타이틀 → 로그인·계정 생성 → 서버 선택 → 캐릭터 선택·생성 → (새로고침) 게임 =================
-// 배경은 키아트(loading.webp), 위에 불씨 입자(#gfx). 캐릭터는 게임과 같은 시트(대기 동작 + 기본/착용 무기 레이어)를 룬 제단 위에 그린다.
+// 배경은 지하 묘실 그림(loading.webp), 화면을 누르면 그 그림이 움직여(film.mp4) 로그인 배경(login.webp)으로 이어진다, 위에 불씨 입자(#gfx). 캐릭터는 게임과 같은 시트(대기 동작 + 기본/착용 무기 레이어)를 룬 제단 위에 그린다.
 const GATE = { L: null, s: null, list: [], slot: 0, mk: { cls: 'knight', sex: 'm' }, scr: '', fails: 0, lockT: 0, srvSel: null, imp: 0 };
 const CLSD = { knight: { role: ['근거리', '전열', '방어'], hard: 1, desc: '방패를 들고 맨 앞에 선다. 맞으면서 버티고, 달아나는 적은 사슬을 던져 도로 끌어온다.' },
   archer: { role: ['원거리', '연사', '기동'], hard: 2, desc: '활 하나로 먹고살던 사냥꾼이다. 덫을 놓고, 적이 붙으면 뒤로 굴러 거리를 벌린다.' },
@@ -9178,7 +9180,7 @@ function gShow(id) { if (id !== 'gMake' && id !== 'gSel') { if (G3.api) G3.api.p
 /* the login forms while the game is not open: said there, asked again every 10 s, and taken away once it is */
 function gMaint() { clearTimeout(GATE.mtT); if (!ONL || !ONL.mt) return; const on = () => gq('gate').classList.contains('on') && gq('gTitle').classList.contains('form'), put = t => { for (const k of ['gMsg', 'gRMsg']) { const e = gq(k); if (t ? !e.textContent : e.textContent === TRI.err.maint) gMsg(k, t); } }; put(TRI.err.maint);
   GATE.mtT = setTimeout(async () => { if (!on()) return; await TRI.ask().catch(() => null); if (ONL.mt) return gMaint(); put(''); }, 10000); }
-function gForm(reg) { gq('gLogin').style.display = reg ? 'none' : ''; gq('gReg').style.display = reg ? '' : 'none'; gq('gTitle').classList.add('form'); gMaint(); const f = gq(reg ? 'gRId' : (gq('gId').value ? 'gPw' : 'gId')); if (UI.pc) setTimeout(() => f.focus(), 60); }
+function gForm(reg) { gq('gLogin').style.display = reg ? 'none' : ''; gq('gReg').style.display = reg ? '' : 'none'; gq('gTitle').classList.add('form'); gq('gate').classList.add('after'); gMaint(); const f = gq(reg ? 'gRId' : (gq('gId').value ? 'gPw' : 'gId')); if (UI.pc) setTimeout(() => f.focus(), 60); }
 function gAfterLogin() { const u = ACC.db().u[GATE.s.id]; if (GATE.s.srv && ACC.SRV.some(v => v.id === GATE.s.srv)) gSel(); else { GATE.s.srv = u.srv || null; gSrv(); } }
 function gImport() {   // saves made on this device before accounts existed (one per character kind) move into the first account that logs in
   if (ONL) return; try { if (localStorage.getItem('draen-legacy')) return; } catch (e) { return; }
@@ -9341,15 +9343,36 @@ const gNetErr = r => r.s === 0 ? '서버에 연결할 수 없습니다. 잠시 �
   : r.j.err === 'maint' ? TRI.err.maint : r.j.err === 'locked' ? `비밀번호를 여러 번 틀려 잠시 잠겼습니다. ${r.j.wait || 60}초 뒤에 다시 해 주세요.` : '서버에 문제가 생겼습니다. 잠시 뒤 다시 해 주세요.';
 function gLogout() { if (ONL) ONL.logout(); ACC.setSess(null); ACC.setAuto(null); GATE.s = null; gq('gPw').value = ''; gHide(); gMsg('gMsg', ''); gShow('gTitle'); gForm(false); }
 function gHide() { document.querySelectorAll('#gate [data-eye]').forEach(b => { if (b.getAttribute('aria-pressed') === 'true') b.click(); }); }
+// ----- the five seconds between the title and the login form -----
+/* The title picture comes alive: film.mp4 begins with that very picture and ends on login.webp, which stays behind the form. It is fetched once the title stands, and not on a saving or a slow line.
+   Not there in time, refused by the browser, stuck, or touched again: straight on to the form. */
+const FILM = { st: 0, url: '', end: null };
+/* The yard of the character select is set up in some seconds of heavy work, and a film that plays at the same time stands still in it. So while the title is up its larger files are only fetched, and it is built when the film has ended, or when no one has touched the title for a while */
+const G3W = 'e/modular_fort_01.glb e/large_castle_door.glb e/gothic_statue.glb e/wooden_barrels_01.glb e/grass_medium_01.glb e/periwinkle_plant.glb e/rock_moss_set_02.glb e/treasure_chest.glb e/shrub_02.glb e/boulder_01.glb e/tree_stump_01.glb e/nettle_plant.glb e/dry_branches_medium_01.glb e/rock_moss_set_01.glb e/root_cluster_01.glb e/kite_shield.glb e/wooden_lantern_01.glb e/dead_tree_trunk.glb t/soil_n.webp t/soil_d.webp t/cob_n.webp t/cob_d.webp t/sky.webp t/soil_arm.webp t/cob_arm.webp t/far_clouds.webp'.split(' ');
+function g3Warm() { if (G3.wm || G3.st !== 0 || (navigator.connection || {}).saveData) return; G3.wm = 1; let i = 0; const next = () => { if (i < G3W.length && G3.st === 0) fetch('sel3d/' + G3W[i++], { priority: 'low' }).then(r => r.blob()).catch(() => {}).then(next); }; next(); next(); next(); }
+function g3Soon(ms) { clearTimeout(G3.tq); G3.tq = setTimeout(() => { if (FILM.st !== 3) g3Load(); }, ms); }
+function filmGet() { const c = navigator.connection || {}; if (FILM.st || c.saveData || /2g|3g/.test(c.effectiveType || '') || window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return; FILM.st = 1; const v = gq('gFilm'); FILM.im = new Image(); FILM.im.src = 'login.webp?v=1';
+  if (!v.canPlayType || !v.canPlayType('video/mp4; codecs="avc1.640028"')) { FILM.st = 4; g3Warm(); return; }
+  fetch(AV(UI.pc ? 'film.mp4' : 'film_m.mp4')).then(r => r.ok ? r.blob() : Promise.reject(r.status)).then(b => { if (FILM.st !== 1) return; FILM.url = URL.createObjectURL(b); v.onloadedmetadata = () => { if (FILM.st === 1) FILM.st = 2; g3Warm(); }; v.preload = 'auto'; v.src = FILM.url; v.load(); }).catch(() => { FILM.st = 4; g3Warm(); }); }
+function filmDrop() { const v = gq('gFilm'), im = FILM.im; if (im && !im.complete && (FILM.w = (FILM.w || 0) + 1) < 40) return setTimeout(filmDrop, 250); if (FILM.url) { URL.revokeObjectURL(FILM.url); FILM.url = ''; v.classList.remove('on'); v.removeAttribute('src'); v.load(); } FILM.st = 4; }
+/* go(): what the touch on the title was for */
+function filmPlay(go) { const gate = gq('gate'), v = gq('gFilm'); if (FILM.end) return FILM.end();
+  /* still on its way: the title fades, as it does before the film, and there is a moment and a half for the rest to come. Another touch goes on at once */
+  if (FILM.st === 1 && !FILM.wt) { gate.classList.add('film'); const t0 = performance.now(), q = setInterval(() => { if (FILM.st !== 1 || performance.now() - t0 > 1500) FILM.end(); }, 50); FILM.wt = 1; FILM.end = () => { clearInterval(q); FILM.end = null; gate.classList.remove('film'); filmPlay(go); }; return; }
+  const ready = FILM.st === 2; if (!ready) { gate.classList.add('after'); go(); g3Soon(300); return setTimeout(filmDrop, 1000); }
+  let done = 0, T = 0, last = -1, still = 0; FILM.st = 3; FILM.end = () => { if (done) return; done = 1; FILM.end = null; clearInterval(T); gate.classList.add('after'); gate.classList.remove('film'); const g0 = v.volume; let k = 0; const q = setInterval(() => { v.volume = Math.max(0, g0 * (1 - ++k / 10)); if (k >= 10) { clearInterval(q); v.pause(); } }, 60); go(); setTimeout(() => { filmDrop(); g3Load(); }, 1100); };
+  let lv = 2; try { lv = (JSON.parse(localStorage.getItem('rpg-audio') || '{}')).sfx; if (lv == null) lv = 2; } catch (e) {} v.muted = !lv; v.volume = Math.min(1, .3 * lv);
+  gate.classList.add('film'); v.currentTime = 0; v.onended = FILM.end; const on = () => v.classList.add('on'), p = v.play(); if (p && p.then) p.then(on).catch(() => { v.muted = true; return v.play().then(on); }).catch(() => FILM.end && FILM.end());
+  T = setInterval(() => { if (v.currentTime >= 4.7) return FILM.end && FILM.end(); if (v.currentTime === last) { if (++still > 12) FILM.end && FILM.end(); } else { still = 0; last = v.currentTime; } }, 100); }
 function gK() { gq('gate').style.setProperty('--k', Math.max(1, Math.min(1.7, innerHeight / 600, innerWidth / 1150)).toFixed(3)); }
 function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); addEventListener('resize', gK); gq('gFoot').textContent = '드라엔  ·  버전 ' + V + (ONL ? '' : '  ·  연습용'); SND.mood('title');
-  gStage('sel', gq('gStageS')); gStage('make', gq('gStageM')); g3Touch(); setTimeout(() => g3Load(), 900);
+  gStage('sel', gq('gStageS')); gStage('make', gq('gStageM')); g3Touch(); setTimeout(() => { if (!gq('gTitle').classList.contains('form')) filmGet(); g3Soon(FILM.st ? 9000 : 650); }, 250);
   try { const sid = localStorage.getItem('draen-saveid'); if (sid) { gq('gId').value = sid; gq('gSaveId').checked = true; } gq('gAuto').checked = !!localStorage.getItem(ACC.sk); } catch (e) {}
   /* came by an invitation link: the code stands in the form already, and somebody without an account on this device begins at the form */
   if (ONL) try { const iv = localStorage.getItem('draen-inv'); if (iv) { gq('gRCode').value = iv; if (!ACC.sess() && !localStorage.getItem('draen-saveid')) gForm(true); } } catch (e) {}
   gate.addEventListener('keydown', e => e.stopPropagation()); gate.addEventListener('keyup', e => e.stopPropagation());
   gate.addEventListener('click', e => { const b = e.target.closest('[data-g],[data-srv],[data-slot],[data-cls],[data-sex]'); const tl = gq('gTitle');
-    if (!b) { if (GATE.scr === 'gTitle' && !tl.classList.contains('form')) { GATE.s = ACC.sess(); if (GATE.s) gResume(); else gForm(false); } return; }
+    if (!b) { if (GATE.scr === 'gTitle' && !tl.classList.contains('form')) filmPlay(() => { GATE.s = ACC.sess(); if (GATE.s) gResume(); else gForm(false); }); return; }
     if (b.dataset.srv) { if (GATE.srvSel === b.dataset.srv) return gSrvGo(b.dataset.srv); GATE.srvSel = b.dataset.srv; document.querySelectorAll('#gSrvL .gsv').forEach(e => e.classList.toggle('sel', e === b)); return; }
     if (b.dataset.slot != null) { if (GATE.slot === +b.dataset.slot && e.detail > 1) return gGo(); return gSelPick(+b.dataset.slot); }
     if (b.dataset.cls) { GATE.mk.cls = b.dataset.cls; return gMakeUpd(); } if (b.dataset.sex) { GATE.mk.sex = b.dataset.sex; return gMakeUpd(); }
