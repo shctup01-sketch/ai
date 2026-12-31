@@ -11,7 +11,7 @@ const twice = (S, at) => { const by = new Map(); for (const k of S) { const T = 
 
 test('no two monsters or animals on the map share a model', () => {
   const S = placed(W); assert.ok(S.size > 15, 'monsters on the map: ' + S.size); assert.deepEqual(twice(S, of), []);
-  for (const k of S) { const s = of(k).spr; assert.ok(SHEETS[s], k + ' ' + s); for (const f of ['0', '1', '2', '3', '4', 'full', 'port']) if (!SHEETS[s].split || /[a-z]/.test(f)) assert.ok(fs.existsSync(path.join(RPG, SHEETS[s].dir, f + '.webp')), s + '/' + f); }
+  for (const k of S) { const s = of(k).spr; assert.ok(SHEETS[s], k + ' ' + s); for (const f of ['0', '1', '2', '3', '4', 'full', 'port']) if (!SHEETS[s].split || /[a-z]/.test(f)) assert.ok(fs.existsSync(path.join(RPG, SHEETS[s].dir, f + (SHEETS[s].cut && SHEETS[s].cut[f] ? 's' : '') + '.webp')), s + '/' + f); }
 });
 
 test('the animals that live beside the grounds are never what a ground is hunted for', () => {

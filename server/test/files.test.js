@@ -21,7 +21,7 @@ test('files: the people of the villages and the sellers of the market', () => {
   assert.ok(L.length > 20, 'names ' + L.length); assert.deepStrictEqual(gone(L), [], say(gone(L)));
 });
 test('files: every monster: its five sheets, its small face and its whole figure; and every monster that lives here has a body', () => {
-  const M = J('mobs/mobs.json'), L = []; for (const [k, v] of Object.entries(M)) if (v && v.dir) for (const f of k === 'draen' ? ['port', 'full'] /* the dragon has sheets of its own */ : /^(pet|df)_/.test(k) ? ['0', '1', '2', '3', '4', 'port'] /* never on a card */ : ['0', '1', '2', '3', '4', 'port', 'full']) L.push(`${v.dir}${f}.webp`);
+  const M = J('mobs/mobs.json'), L = []; for (const [k, v] of Object.entries(M)) if (v && v.dir) for (const f of k === 'draen' ? ['port', 'full'] /* the dragon has sheets of its own */ : /^(pet|df)_/.test(k) ? ['0', '1', '2', '3', '4', 'port'] /* never on a card */ : ['0', '1', '2', '3', '4', 'port', 'full']) L.push(`${v.dir}${f}${v.cut && v.cut[f] ? 's' : ''}.webp`);   /* a sheet cut into its directions: <n>s.webp */
   assert.ok(L.length > 500, 'names ' + L.length); assert.deepStrictEqual(gone(L), [], say(gone(L)));
   const MT = require('../src/econ').GD.MT, live = new Set(W.zones.flatMap(z => z.m || [])); assert.deepStrictEqual([...live].filter(k => !MT[k] || !(M[k] || M[(W.mt[k] || {}).spr] || new RegExp(`\\b${k}: \\{[^\\n]*spr: '`).test(page))), []);
 });
