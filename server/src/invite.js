@@ -2,10 +2,10 @@
 // Invitation codes for a closed test: with INVITE_ONLY on, a new account is made only with a code that is on, not past its date and not used up.
 // Accounts that already exist log in as before. The control room hands codes out, sees who used each, and switches a code off - with or without
 // shutting out the accounts that were made with it. The server decides all of it; the game only sends what the player typed.
-//   GET  invites                              (operator and up)   {on, rows: [{code, max, used, expires, on, block, note, created, by, users: [{acc, t}]}]}
+//   GET  invites                              (operator and up)   {on, game, rows: [{code, max, used, expires, on, block, note, created, by, users: [{acc, t}]}]}
 //   POST invites {max, days, note, n}         (owner)             n new codes, each for `max` accounts, good for `days` days (0 = no end)
 //   POST invites/state {code, on, block}      (owner)             on 0/1; block 1 = accounts made with it cannot log in while it is off
-const crypto = require('crypto');
+const crypto = require('crypto'), { view } = require('./pics');
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L
 const norm = s => typeof s === 'string' ? s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24) : '';
 const make = () => { const b = crypto.randomBytes(10); let s = ''; for (let i = 0; i < 10; i++) s += ABC[b[i] % ABC.length]; return s; };
@@ -38,7 +38,7 @@ class Invite {
   back(code) { this.q.back.run(code); }
   used(code, acc) { this.q.use.run(acc, code, this.now()); }
   page() { const by = {}; for (const u of this.q.users.all()) (by[u.code] = by[u.code] || []).push({ acc: u.acc, t: u.t });
-    return { on: this.only ? 1 : 0, now: this.now(), rows: this.q.list.all().map(r => ({ code: show(r.code), max: r.max, used: r.used, expires: r.expires, on: r.on, block: r.block, note: r.note, created: r.created, by: r.by, users: by[r.code] || [] })) }; }
+    return { on: this.only ? 1 : 0, now: this.now(), game: view(this.cfg).base, rows: this.q.list.all().map(r => ({ code: show(r.code), max: r.max, used: r.used, expires: r.expires, on: r.on, block: r.block, note: r.note, created: r.created, by: r.by, users: by[r.code] || [] })) }; }
   create(a, b) { const v = (x, d) => x == null || x === '' ? d : Math.floor(+x), max = v(b.max, 1), days = v(b.days, 0), n = v(b.n, 1), note = String(b.note || '').slice(0, 40);
     if (!(max >= 1 && max <= 1000) || !(days >= 0 && days <= 365) || !(n >= 1 && n <= 50)) return { code: 400, err: 'bad_input' };
     const t = this.now(), out = []; for (let i = 0; i < n; i++) { const c = make(); try { this.q.add.run(c, max, days ? t + days * 86400e3 : 0, note, t, a.id); out.push(show(c)); } catch (x) { i--; } }

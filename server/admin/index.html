@@ -5,15 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>드라엔 운영실</title>
+<link rel="manifest" href="app.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="icon192.png"><link rel="apple-touch-icon" href="icon180.png">
+<meta name="theme-color" content="#111111"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="드라엔 운영실">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <div id="login" hidden>
-  <form class="login" id="lf" autocomplete="off">
+  <form class="login" id="lf">
     <h1>드라엔 운영실</h1>
     <p class="why">정해진 관리자만 들어올 수 있어요. 30분 동안 쓰지 않으면 저절로 나가져요.</p>
-    <label>관리자 아이디<input id="lid" name="id" autocapitalize="none" spellcheck="false" required></label>
-    <label>비밀번호<input id="lpw" name="pw" type="password" required></label>
+    <label>관리자 아이디<input id="lid" name="id" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label>비밀번호<input id="lpw" name="pw" type="password" autocomplete="current-password" required></label>
     <div id="enroll" hidden class="card">
       <h3>처음 한 번: 휴대폰 인증 앱 연결</h3>
       <ol>
@@ -27,6 +29,7 @@
     <label id="lcl" hidden>인증 앱 숫자 6자리<input id="lcode" name="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code"></label>
     <p class="err" id="lerr" role="alert"></p>
     <button class="main" type="submit">들어가기</button>
+    <div id="inst" hidden><button type="button" id="instgo">휴대폰에 어플로 설치하기</button><p class="sample" id="insth" hidden></p></div>
   </form>
 </div>
 
@@ -198,18 +201,18 @@
 
 <section id="invite" class="band" hidden><div class="wrap">
   <h2>초대 코드</h2>
-  <p class="why">왜 보나요: 지금은 비공개 개발 테스트라서, 초대 코드를 받은 사람만 새로 가입할 수 있어요. 이미 가입한 사람은 그대로 들어와요.</p>
+  <p class="why">왜 보나요: 지금은 비공개 개발 테스트라서, 초대 코드를 받은 사람만 새로 가입할 수 있어요. 링크를 보내면 코드가 가입 칸에 저절로 들어가요. 이미 가입한 사람은 그대로 들어와요.</p>
   <div id="invstate"></div>
-  <form class="card" id="invf" autocomplete="off"><h3>새 코드 만들기</h3>
+  <form class="card" id="invf" autocomplete="off"><h3>지인에게 보낼 초대 만들기</h3>
     <div class="grid3">
-      <label>코드 하나로 가입할 수 있는 사람 수<input id="invmax" type="number" min="1" max="1000" value="1" required></label>
+      <label>링크 하나로 가입할 수 있는 사람 수<input id="invmax" type="number" min="1" max="1000" value="1" required></label>
       <label>며칠 동안 쓸 수 있나요 (0 = 기한 없음)<input id="invdays" type="number" min="0" max="365" value="7" required></label>
       <label>만들 개수<input id="invn" type="number" min="1" max="50" value="1" required></label>
     </div>
     <label>메모 (누구에게 줄 코드인지, 40자까지)<input id="invnote" maxlength="40"></label>
     <p class="err" id="inverr" role="alert"></p>
-    <div class="btns"><button class="main" type="submit">코드 만들기</button></div>
-    <div id="invnew"></div>
+    <div class="btns"><button class="main" type="submit">초대 링크 만들기</button></div>
+    <div id="invnew" class="top"></div>
   </form>
   <div class="card scroll"><h3>코드 목록</h3><div id="invlist"></div></div>
 </div></section>
