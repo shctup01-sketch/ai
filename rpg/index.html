@@ -349,7 +349,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
-.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=395) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=399) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: min(42px, 100%); height: min(42px, 100%); object-fit: contain; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
 .cell .pxl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: rgba(0,0,0,.75); border-radius: 2px; overflow: hidden; pointer-events: none; } .cell .pxl u { display: block; height: 100%; background: #8ff0d2; } .cell .pxt { position: absolute; right: 2px; bottom: 6px; font: 700 9px/1 var(--nf); color: #d8fff2; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell .mid u { background: #f2c14e; } .cell .pxt.mid { color: #ffd98a; } .cell .low u { background: #ff5a3c; } .cell .pxt.low { color: #ff9a86; animation: pxlow 1s ease-in-out infinite; } @keyframes pxlow { 50% { opacity: .45; } }
 .bufs i.bi.px { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(143,240,210,.75); } .bufs i.bi.px.low { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff5a3c; animation: pxlow 1s ease-in-out infinite; }
@@ -1180,7 +1180,7 @@ body.pc #game { cursor: default; }
 #gate .gslot.sel, #gate .gsv.sel { border-image-source: url(sel3d/ui/edge_on.webp); }
 </style>
 <script>var UI_DRAGON = 1;   /* 1: the interface "흑룡의 비늘" (ui/dragon.css, ui/dragon.js), 0: the interface of the style sheet above */
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=395">'); }</script>
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=399">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -1316,7 +1316,7 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=395"></script>
+<script src="audio.js?v=399"></script>
 <script>
 (() => {
 'use strict';
@@ -1325,7 +1325,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 395;
+const CELL = 80, AX = 40, AY = 60, V = 399;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2290,7 +2290,7 @@ function useItem(id) { if (id === 'pixie' || id === 'pixie1') return pxUse(); co
     if (it.cls !== CID) { toast(`${CLS[it.cls].name}만 읽을 수 있는 ${SKBOOK[it.cls]}입니다`); return; }
     if (sk.job && sk.job !== S.job) { toast(`${JOBS[sk.job]}만 배울 수 있는 스킬입니다`); return; }
     if (S.skl[it.sk]) { toast(`이미 배운 스킬입니다: ${sk.n}`); return; }
-    take(id, 1); S.skl[it.sk] = 1; addFx({ t: 'heal', x: P.x, z: P.z, life: 0.9, nos: 1 }); SND.play('gulp0', P.x, P.z); SND.play('focus'); log(`「${sk.n}」을(를) 배웠습니다.`); toast(`「${sk.n}」을(를) 배웠습니다`); if ($('modal').classList.contains('on') && /^(skills|bag|menu|char)$/.test(dlgKind)) openDlg(dlgKind); }
+    take(id, 1); S.skl[it.sk] = 1; if (!sk.pas && !S.qs.includes(it.sk)) { const f = S.qs.indexOf(null); if (f >= 0) S.qs[f] = it.sk; }   /* onto the first free slot */ addFx({ t: 'heal', x: P.x, z: P.z, life: 0.9, nos: 1 }); SND.play('gulp0', P.x, P.z); SND.play('focus'); log(`「${sk.n}」을(를) 배웠습니다.`); toast(`「${sk.n}」을(를) 배웠습니다`); if ($('modal').classList.contains('on') && /^(skills|bag|menu|char)$/.test(dlgKind)) openDlg(dlgKind); }
   else return; save(); }
 // ---- 착용: 양손 무기와 방패는 함께 못 든다, 반지는 2칸
 // what is worn is part of the HP the server counts: the save goes up at once instead of a few seconds later (several changes in a row: once)
@@ -3115,8 +3115,8 @@ const SKD = {
     { id: 'a_mark', job: 'r', lv: 50, n: '헌터즈 마크', k: '약화', mp0: 30, cd: 20, d: '대상이 15초간 받는 피해 +12%' },
     { id: 'a_wind', job: 'r', lv: 60, n: '윈드 워크', k: '강화', mp0: 60, cd: 30, sb: 20, d: '20초간 공격 속도 +20%, 이동 속도 +20%' },
     { id: 'a_reaper', job: 'r', lv: 70, n: '스틸 애로우', k: '강화', mp0: 0, cd: 5, sb: 300, hp: 50, ic: 'skill_a_steal', d: 'HP 50을 바친다. 300초간 기본 공격 대미지의 20%만큼 MP를 빨아들인다 (스킬 공격은 제외)' },
-    { id: 'n_thorn', job: 'd', lv: 1, gift: 1, mpx: 2, n: '쏜 랜스', k: '단일 공격', mp0: 2, cd: 2, d: '굵은 가시 창을 날려 꿰뚫는다. 땅 대미지 2d6 + 4 + L/25. 자동 사냥 중에는 저절로 쓴다' },
-    { id: 'n_root', job: 'd', lv: 10, gift: 1, mpx: 10, n: '루트 스파이크', k: '단일 공격', mp0: 10, cd: 8, d: '땅에서 솟은 뿌리가 적을 꿰어 2초 동안 묶는다 (우두머리는 잠깐만). 땅 대미지 3d6 + 2 + L/12. 자동 사냥 중에는 저절로 쓴다' },
+    { id: 'n_thorn', job: 'd', lv: 1, gift: 1, mpx: 2, n: '쏜 랜스', k: '단일 공격', mp0: 2, cd: 2, d: '굵은 가시 창을 날려 꿰뚫는다. 땅 대미지 2d6 + 4 + L/25. 단축 칸의 재사용 표시를 켜 두면 알아서 다시 쓴다' },
+    { id: 'n_root', job: 'd', lv: 10, gift: 1, mpx: 10, n: '루트 스파이크', k: '단일 공격', mp0: 10, cd: 8, d: '땅에서 솟은 뿌리가 적을 꿰어 2초 동안 묶는다 (우두머리는 잠깐만). 땅 대미지 3d6 + 2 + L/12. 단축 칸의 재사용 표시를 켜 두면 알아서 다시 쓴다' },
     { id: 'n_heal', job: 'd', lv: 1, gift: 1, mpx: 20, n: '네이처 힐', k: '치유', mp0: 20, cd: 2, d: '고른 아군의 HP를 3d8 + L×2 회복시킨다. 파티원, 혈맹원, 다른 모험가, 소환수를 고를 수 있고, 고르지 않으면 자신에게 쓴다' },
     { id: 'n_wolf', job: 'd', lv: 5, gift: 1, n: '늑대 소환', k: '소환', mp0: 40, cd: 5, d: '늑대를 부른다. 처음에는 아기 늑대고, 싸우면서 자란다 (다시 쓰면 돌려보낸다)' },
     { id: 'n_wform', job: 'd', lv: 15, n: '늑대인간 소환', k: '소환', mp0: 40, cd: 5, ic: 'skill_n_wform', d: '늑대인간을 부른다. 양 발톱으로 쉬지 않고 할퀸다' },
@@ -3133,7 +3133,7 @@ const SKD = {
     { id: 'n_breath', job: 'd', lv: 70, n: '대지의 숨결', k: '생존', mp0: 100, cd: 120, d: '반경 8m 안의 자신 · 소환수 · 파티원 · 혈맹원의 HP를 60% 회복시킨다. 쓰러진 소환수는 그 자리에서 다시 일어선다' },
     { id: 'n_ward', job: 'd', lv: 70, mpx: 200, n: '세계수의 가호', k: '방어', mp0: 200, cd: 0, sb: 30, d: '30초간 고른 아군 한 명이 받는 피해 −50% (재사용 대기 없음 · 겹쳐 쓰면 시간만 새로 센다 · 다른 피해 감소와 합쳐 70%까지)' } ],
   mage: [
-    { id: 's1', lv: 1, n: '파이어볼', k: '단일 공격', mp0: 2, mpx: 2, cd: 1.5, ic: 'skill_fireball', d: '불덩이를 던진다. 불 대미지 2d6 + 2 + L/8' },
+    { id: 's1', lv: 1, n: '파이어볼', k: '단일 공격', mp0: 2, mpx: 2, cd: 1.5, ic: 'skill_fireball', d: '불덩이를 던진다. 불 대미지 2d6 + 2 + L/8. 단축 칸의 재사용 표시를 켜 두면 알아서 다시 쓴다' },
     { id: 'm_mshield', lv: 5, n: '마나 실드', k: '방어', mp0: 30, cd: 30, sb: 15, d: '마나로 몸을 감싼다. 15초간 피해를 20 + L×3까지 막는다' },
     { id: 'm_frost', lv: 10, n: '프로스트 볼트', k: '제어', mp0: 18, cd: 4, d: '얼음 조각을 쏜다. 물 대미지 2d5 + 1 + L/8, 맞은 적은 3초 동안 느려진다' },
     { id: 'm_chain', lv: 15, n: '체인 라이트닝', k: '연쇄', mp0: 35, cd: 6, d: '번개가 12m 안의 다음 적으로 옮겨 가며 여덟까지 때린다. 바람 대미지 2d6 + L/10' },
@@ -3231,7 +3231,6 @@ function ownSet(o) { if (!o || !o.shop || !o.drop) return; const nm = o.iname ||
   const shop = JSON.stringify(OWN.shop) !== JSON.stringify(o.shop), first = !OWN.r; OWN.r = o.r || 1; OWN.shop = o.shop; OWN.drop = o.drop; OWN.item = im; if (ic) ownWear(!first); for (const k in MKB) delete MKB[k]; MKPOOL = null; LAND.M = null; if (window.cdxAgain) window.cdxAgain();
   if (!$('modal').classList.contains('on')) return; const inS = !NET && /^(merchant|shop|peddler)$/.test(dlgKind); if (inS && shop && !first) { OWN.hold = performance.now() + 900; toast('상점 값이 바뀌었습니다'); } if (inS || dlgKind === 'codex' || (ic || nc) && /^(bag|char)$/.test(dlgKind) || nc && (CRAFT_AS[dlgKind] || /^(trade|vend|auto|mark)$/.test(dlgKind)) && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).nodeName)) openDlg(dlgKind); }
 function allwBooks() { if (ALLW && S.ch) { S.allwK = 1; for (const s of SKL) if (s.bk && !S.skl[s.id] && !S.bag.some(b => b.id === s.bk)) S.bag.push({ id: s.bk, n: 1, tw: 1 }); } } allwBooks();   // 시험용 링크: 내 직업 책을 전부 준다 (레벨 제한 없이 읽힘)
-const AUTO1 = ['m_frost', 's1'], AUTOD = ['n_root', 'n_thorn'];   // the single-target spells auto battle may cast by itself: the mage's, the druid's
 const known = id => id === 'pot' || !!(S.skl && S.skl[id]) && (!SKI[id] || jobOk(SKI[id])) || NET && !DRU && /^s[123]$/.test(id) && (SKI[id] || {}).src === 'base';
 const skMp = s => CID === 'mage' && P.sb && P.sb.s3 > 0 && s.id !== 's3' ? Math.ceil(s.mp * 0.5) : s.mp;
 const skPow = () => spNow();   // 주문력 (예전 이름 주력)
@@ -4303,9 +4302,9 @@ function updatePlayer(dt) {
   // quick-bar auto use (S.ar): a buff is recast when it has run out and a monster is near; any other skill fires whenever the current target is in reach
   // auto-use: skills with the longest cooldown go first, so one with no cooldown only fills the gaps (otherwise it takes every turn)
   if (!P.dead && P.anim !== 'skill' && !P.dash && !P.aim && !P.wantSkill && !sbOn('m_stop') && (P.arT = (P.arT || 0) - dt) <= 0) { P.arT = 0.25;
-    let T = null, near = null; for (const e of Object.keys(S.ar).sort((a, b) => ((SK[b] && SK[b].cd) || 0) - ((SK[a] && SK[a].cd) || 0))) { if (!S.ar[e] || !SKI[e] || !arOk(e) || !S.qs.includes(e) || SK[e].t > 0 || P.mp < skMp(SKI[e]) || (P.auto && P.mp < ST.maxMp * au('mp') / 100)) continue; const s = SKI[e];
+    let T = null, near = null; for (const e of Object.keys(S.ar).sort((a, b) => ((SK[b] && SK[b].cd) || 0) - ((SK[a] && SK[a].cd) || 0))) { if (!S.ar[e] || !SKI[e] || !arOk(e) || !S.qs.includes(e) || SK[e].t > 0 || P.mp < skMp(SKI[e]) || P.mp < ST.maxMp * au('mp') / 100) continue; const s = SKI[e];
       if (T === null) { T = P.target && !P.target.dead && P.target.kind === 'wolf' && Math.hypot(P.target.x - P.x, P.target.z - P.z) < (CC.range || 2) + 8 ? P.target : 0; near = T || nearestMob(10, true) || 0; }
-      if (s.sb ? P.sb[e] > 0 : !T || ZN.safe) continue;   /* a buff is cast again whenever it has run out, anywhere; an attack only at a target in reach and never in a town */ if (NET && !/^s[123]$/.test(e)) continue;
+      if (s.k === '소환' ? ZN.safe || !sumGone(e) : s.sb ? P.sb[e] > 0 : !T || ZN.safe) continue;   /* a buff is cast again whenever it has run out, anywhere; an attack only at a target in reach and never in a town */ if (NET && !/^s[123]$/.test(e)) continue;
       AUTOQ = 1; try { if (/^s[123]$/.test(e)) useSkill(e); else castSk(e); } finally { AUTOQ = 0; } if (SK[e].t > 0 || P.wantSkill || P.anim === 'skill') break; } }
   // auto battle: pick targets, fire skills, drink when low
   if (P.auto && P.target && P.target.kind === 'pc' && (DU.in || !pvFoe(P.target))) { P.target = null; P.engage = false; P.wantSkill = null; }   /* auto battle never strikes a person in a duel, nor waits on one who may not be fought */
@@ -4314,13 +4313,11 @@ function updatePlayer(dt) {
     /* between fights auto battle bends for Ruen lying within 9 m (items stay a hand job: the Z button / clicking them). The golden fox, when out, fetches it instead */
     if (!P.pick && (!P.target || P.target.dead)) { let g = null, gd = 9; for (const d of drops) { if (d.t < DPOP || d.no || d.wt > clock || !auWant(d)) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < gd) { gd = k; g = d; } } if (g && g.id !== 'gold' && bagUsed() >= bagN() && !cGet(g.id)) g = auFull(g); if (g) { P.target = null; startPick(g, 0); } }
     if (!P.pick && (!P.target || P.target.dead)) { if (!P.ahome && !(ZN && ZN.safe)) P.ahome = P.ahl = [P.x, P.z]; if (P.ahome && (!WORLD || inOld(P.x, P.z, 0) || wZone(P.x, P.z) === wZone(P.ahome[0], P.ahome[1]))) { P.ahl = [P.x, P.z]; P.ahN = 0; }   /* the last place it stood at on the hunt's own ground */ P.target = (au('tg') === 'aggro' && auAggro()) || nearestMob(1e9, true, true); /* TEMP (auto-hunt still under consideration): any monster on screen, was nearestMob(16, true) */ if (P.target) { P.engage = true; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } else roamStep(dt); }
-    if (P.target && P.engage) { const ctr = CC.range ? P.target : P; let near = 0; for (const m of mobs) if (!m.dead && Math.hypot(m.x - ctr.x, m.z - ctr.z) < 3) near++; /* auto battle is plain attacks only; a mage also fires the single-target spells it has on the quick bar (fireball whenever its MP is there, frost bolt with 40 % of the MP or more) */
-      if (CID === 'mage' && !P.wantSkill && P.anim !== 'skill' && (P.aqT = (P.aqT || 0) - dt) <= 0) { P.aqT = 0.3; for (const id of AUTO1) { const s = SKI[id]; if (!s || !known(id) || !S.qs.includes(id) || SK[id].t > 0 || P.mp < skMp(s) || P.mp < ST.maxMp * Math.max(id === 's1' ? 0 : 0.4, au('mp') / 100)) continue; if (id === 's1') { P.wantSkill = 's1'; break; } AUTOQ = 1; let ok = false; try { ok = castSk(id); } finally { AUTOQ = 0; } if (ok) break; } }
-      if (DRU && !P.wantSkill && P.anim !== 'skill' && (P.aqT = (P.aqT || 0) - dt) <= 0) { P.aqT = 0.3; for (const id of AUTOD) { if (!known(id) || !S.qs.includes(id) || SK[id].t > 0 || P.mp < skMp(SKI[id]) + ST.maxMp * Math.max(0.2, au('mp') / 100)) continue; AUTOQ = 1; let ok = false; try { ok = castSk(id); } finally { AUTOQ = 0; } if (ok) break; } } }   /* the druid's two spells; a fifth of the MP is kept for a heal */
+    /* auto battle itself only strikes plain blows. Every spell, in auto battle and out of it alike, goes by the reuse mark on its slot (the loop above) */
   }
   if (P.auto && !P.dead && potN() <= 0 && au('out') !== 'go') potOut();   /* no health potion left: auto battle ends, by a return scroll when one is held */
   if (P.auto && !P.dead && au('flee') && P.hp < ST.maxHp * au('flee') / 100 && !ZN.safe && have('tp_home') > 0) auHome('HP가 낮아 마을로 귀환합니다.');
-  if (P.auto && !P.dead && CID === 'archer' && DRU && au('sum')) auSum(dt);
+  if (P.auto && !P.dead && arNone()) auStop(ARNO + ' 자동 사냥을 멈춥니다.');
   if (P.auto && !P.dead && P.hp < ST.maxHp * au('hp') / 100 && SK.pot.t <= 0) hqUse();   // the HP slot's potion
   if (P.auto && !P.dead && P.target && P.engage) { const k = { knight: 'c', archer: 'h', mage: 'w' }[CID]; if (au('bp') && S.bf[k] <= 0 && S.bp[k] > 0 && bpOk(k)) drink(k); }
   const j = joy.on ? [joy.dx, joy.dy] : keyVec(), manual = Math.hypot(j[0], j[1]) > 0.15 && !P.dead && !P.dash && !P.aim && !sbOn('m_stop');
@@ -5186,7 +5183,7 @@ function* wGroundG(x, ci, cj, wx0, wy0, wx1, wy1) { let ok = true; const gx0 = w
    lies there. That alone would give soft blots: where one floor gives way to the next, the light and dark of its own picture decide, point by point, so grass ends in tufts and earth shows between them.
    "v": 1 - this floor is seen through (water): its amount is how thickly it covers, and no heights are asked. "o": [x, z] metres its picture is shifted by: the same picture twice, so that no repeat shows */
 const flAt = n => Math.floor((n - 1) / 3) * 264196 + (n - 1) % 3;   /* where the amount of a block's n-th floor stands: three to a picture, the pictures one under the other (ten floors at most) */
-const FHW = 256, FHH = 128; let FLUT = null, FMC = null;
+const FHW = 256, FHH = 128; let FLUT = null, FLUS = null, FMC = null;
 function flImg(i) { const F = WORLD.floors[i], k = 'f' + F.im, u = 'world/' + F.im; let im = TILES[k]; if (!im) im = TILES[k] = getImg(u, 1); else if (!im.rdy && !AHEAD) hurry(u); im.u = clock; const q = im.rdy ? bmOf(im) : null; if (!q || F.h) return q; if (!F.hw) flWork(F, q); return null; }
 /* the heights of a floor seen for the first time, a few ms at a time: all at once they cost a phone a stall of 0.13 s in the middle of a walk. Until they are there the floor counts as not in yet */
 function flWork(F, im) { F.hw = 1; const G = flHigh(F, im), go = () => { const t = performance.now(); do if (G.next().done) { ARR++; return; } while (performance.now() - t < 3); setTimeout(go, 0); }; go(); }
@@ -5199,7 +5196,7 @@ function* flHigh(F, im) { const N = FHW * FHH, w = FHW / 8, h = FHH / 8, c = doc
       const m = (B[a + p] * (1 - fu) + B[a + q] * fu) * (1 - fv) + (B[b + p] * (1 - fu) + B[b + q] * fu) * fv; H[V[k] = Math.max(0, Math.min(4095, (L[k] - m) * 8 + 2048 | 0))]++; /* | 0: without it the count goes to H[2048.4], which is no place at all, and every height is 0 */ } }
   const C = new Uint8Array(4096); let n = 0; for (let v = 0; v < 4096; v++) { C[v] = Math.min(255, (n + H[v] / 2) / N * 256); n += H[v]; } const q = new Uint8Array(N); for (let k = 0; k < N; k++) q[k] = C[V[k]]; F.h = q; }
 // FLUT[amount * 256 + height] = how thickly the floor covers that point
-function flLut() { FLUT = new Uint8Array(65536); for (let a = 0; a < 256; a++) for (let h = 0; h < 256; h++) { const w = a / 255, t = Math.max(0, Math.min(1, (w + 0.85 * (h / 255 - 0.5) * Math.min(1, 4 * w * (1 - w)) - 0.43) / 0.14)); FLUT[a * 256 + h] = Math.round(t * t * (3 - 2 * t) * 255); } }
+function flLut() { const lut = (m, q) => { const L = new Uint8Array(65536); for (let a = 0; a < 256; a++) for (let h = 0; h < 256; h++) { const w = a / 255, t = Math.max(0, Math.min(1, (w + q * (h / 255 - 0.5) * Math.min(1, 4 * w * (1 - w)) - 0.5) / m + 0.5)); L[a * 256 + h] = Math.round(t * t * (3 - 2 * t) * 255); } return L; }; FLUT = lut(0.14, 0.85); FLUS = lut(0.72, 0.55); }   /* FLUS: sand lies thin over the earth before it covers it */
 // a block's map, its wide tint if it has one, and a small picture of it in mean colours (the small map shows this, and so does the ground until its floors are in)
 function flGet(b, k2, I) { const pix = (f, w, h) => new Promise(ok => { const im = new Image(), done = im => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); ok([c, x.getImageData(0, 0, w, h).data]); if (im.close) im.close(); }; mapGet(im, f, done, () => ok(null)); });
   return Promise.all([b.fl.length > 1 ? pix(`world/x_${k2}.webp`, 257, 257 * Math.ceil((b.fl.length - 1) / 3)) : null, I.t ? pix(`world/t_${k2}.webp`, 129, 65) : null]).then(([m, t]) => { b.X = m && m[1]; b.tint = t && t[0];
@@ -5213,9 +5210,9 @@ function* flGround(x, b, ci, cj, rx0, ry0, rx1, ry1, e) { const S2 = CS + PAD * 
     /* what lies here at all: a floor with nothing in this piece is passed over, and nothing is worked out under one that covers all of it */
     const vy = w => cl((w / PPM - TOP) / SP - b.bj * WB), v0 = Math.floor(vy(Math.max(ry0 - e - D / K, (D / 2 - PAD + cj * CS) / K))), v1 = Math.min(256, Math.floor(vy(Math.min(ry1 + e + D / K, ((N - 0.5) * D - PAD + cj * CS) / K))) + 1), LO = [], HI = []; let n0 = 1;
     for (let n = fl.length - 1; n > 0; n--) { let lo = 255, hi = 0; if (a1 >= 0) for (let j = v0; j <= v1; j++) for (let k = (j * 257 + U[a0]) * 4 + flAt(n), z = (j * 257 + U[a1] + 1) * 4 + flAt(n); k <= z; k += 4) { const a = X[k]; if (a < lo) lo = a; if (a > hi) hi = a; } LO[n] = lo; HI[n] = hi; if (hi && lo === 255) { base = n; n0 = n + 1; break; } }
-    for (let n = n0; n < fl.length; n++) { if (!HI[n] || HI[n] < 48 && !WORLD.floors[fl[n]].v) continue; /* so thin that no point of it shows (FLUT gives 0 below a fifth) */ const F = WORLD.floors[fl[n]], H = F.h, hw = F.m[0] * PPM, hh = F.m[1] * PPM * SP, ox = F.o ? F.o[0] / F.m[0] : 0, oy = F.o ? F.o[1] / F.m[1] : 0, thin = F.v, A = new Uint32Array(N * N), HX = new Int32Array(N); let any = 0, all = 255, j0 = N, j1 = 0, i0 = N, i1 = 0; for (let i = 0; i < N; i++) { const q = WX[i] / hw - ox; HX[i] = Math.min(FHW - 1, (q - Math.floor(q)) * FHW | 0); }
+    for (let n = n0; n < fl.length; n++) { const LEAST = WORLD.floors[fl[n]].v ? 1 : WORLD.floors[fl[n]].e != null ? 20 : 48; if (HI[n] < LEAST) continue; /* so thin that no point of it shows (FLUT gives 0 below 47, FLUS below 21) */ const F = WORLD.floors[fl[n]], E = F.e != null && fl.includes(F.e) && WORLD.floors[F.e].h ? WORLD.floors[F.e] : F, H = E.h, LU = E === F ? FLUT : FLUS, /* "e": sand has no blades of its own to end in: it covers the bare places of that floor first, and the grass stands out of it */ hw = E.m[0] * PPM, hh = E.m[1] * PPM * SP, ox = E.o ? E.o[0] / E.m[0] : 0, oy = E.o ? E.o[1] / E.m[1] : 0, thin = F.v, A = new Uint32Array(N * N), HX = new Int32Array(N); let any = 0, all = 255, j0 = N, j1 = 0, i0 = N, i1 = 0; for (let i = 0; i < N; i++) { const q = WX[i] / hw - ox; HX[i] = Math.min(FHW - 1, (q - Math.floor(q)) * FHW | 0); }
       for (let j = 0; j < N; j++) { const wy = ((j + 0.5) * D - PAD + cj * CS) / K; if (wy < ry0 - e - D / K || wy > ry1 + e + D / K) continue; const v = cl((wy / PPM - TOP) / SP - b.bj * WB), v0 = Math.min(255, v | 0), fv = v - v0, q = wy / hh - oy, hy = Math.min(FHH - 1, (q - Math.floor(q)) * FHH | 0) * FHW, r0 = v0 * 257 * 4 + flAt(n), r1 = r0 + 1028, was = any; any = 0;
-        for (let i = a0; i <= a1; i++) { const u = U[i] * 4, p = X[r0 + u], s = X[r1 + u], p2 = X[r0 + u + 4], s2 = X[r1 + u + 4]; if ((p | s | p2 | s2) < (thin ? 1 : 48)) { all = 0; continue; } const f = FU[i], w = p + (p2 - p) * f, w2 = s + (s2 - s) * f, n8 = (w + (w2 - w) * fv + 0.5) | 0, a = thin ? n8 : FLUT[n8 * 256 + H[hy + HX[i]]]; any |= a; all &= a; if (a) { if (i < i0) i0 = i; if (i >= i1) i1 = i + 1; } A[j * N + i] = a << 24; } if (any) { j0 = Math.min(j0, j); j1 = j + 1; } any |= was; }
+        for (let i = a0; i <= a1; i++) { const u = U[i] * 4, p = X[r0 + u], s = X[r1 + u], p2 = X[r0 + u + 4], s2 = X[r1 + u + 4]; if ((p | s | p2 | s2) < LEAST) { all = 0; continue; } const f = FU[i], w = p + (p2 - p) * f, w2 = s + (s2 - s) * f, n8 = (w + (w2 - w) * fv + 0.5) | 0, a = thin ? n8 : LU[n8 * 256 + H[hy + HX[i]]]; any |= a; all &= a; if (a) { if (i < i0) i0 = i; if (i >= i1) i1 = i + 1; } A[j * N + i] = a << 24; } if (any) { j0 = Math.min(j0, j); j1 = j + 1; } any |= was; }
       if (all === 255 && any) { base = n; M.length = 0; } else if (any) M.push(n, A, j0, j1, i0, i1); yield; } }
   fill(x, P[base], -1e9, 1e9); CBIG++; yield;
   for (let q = 0; q < M.length; q += 6) { const j0 = Math.max(0, M[q + 2] - 1) * D, jh = Math.min(N, M[q + 3] + 1) * D - j0, i0 = Math.max(0, M[q + 4] - 1) * D, iw = Math.min(N, M[q + 5] + 1) * D - i0;   /* the box it reaches: nothing is painted outside it (the painting is what costs, not the sums) */ if (!FMC) { FMC = document.createElement('canvas'); FMC.width = FMC.height = N; } const f = FMC.getContext('2d'), I = f.createImageData(N, N); new Uint32Array(I.data.buffer).set(M[q + 1]); f.putImageData(I, 0, 0);
@@ -7397,7 +7394,7 @@ if (!S.abx || typeof S.abx !== 'object') S.abx = {};
 function abToggle(i) { const e = S.ab[S.abp * AB_N + i]; if (!abOk(e)) return; if (S.abx[e]) delete S.abx[e]; else S.abx[e] = 1; save(); qPaint(); toast(`${SKI[e] ? SKI[e].n : IT[e.slice(2)].n}: 자동 사용 ${S.abx[e] ? '끔' : '켬'}`); }
 // ---- quick slots (S.qs): 's1' 's2' 's3' = the class skills, 'pot' = the best HP potion in the bag, 'i:<item id>' = any usable consumable
 // quick bar: 4 rows of 10 (S.qp = the row shown); the old single row of 8 becomes the start of row 1
-const QN = 10, QR = 4, QP = 10, QT = 40; if (!Array.isArray(S.qs)) S.qs = DRU ? ['n_thorn', 'n_root', 'n_heal', 'n_wolf'] : ['s1', 's2', 's3']; if (S.qs.length !== QT) S.qs = [...S.qs.slice(0, QT), ...Array(QT).fill(null)].slice(0, QT);
+const QN = 10, QR = 4, QP = 10, QT = 40; if (!Array.isArray(S.qs)) S.qs = [...new Set([...(DRU ? ['n_thorn', 'n_root', 'n_heal', 'n_wolf'] : ['s1']), ...SKL.filter(s => !s.pas).map(s => s.id)])].filter(known); if (S.qs.length !== QT) S.qs = [...S.qs.slice(0, QT), ...Array(QT).fill(null)].slice(0, QT);
 // PC shows two rows of ten at once (S.qc = which set of 20), the phone a row of ten (S.qp); both read the same 40 entries, so a PC row is a phone row
 if (!(S.qc >= 0 && S.qc < 2)) S.qc = 0; const qI = i => UI.pc ? S.qc * QP * 2 + i : S.qp * QN + i, qV = () => UI.pc ? QP * 2 : QN;
 // PC keys of the 20 slots on screen (S.kb: slot -> key, 'S+' = with Shift, '-' = none): 1-0 the upper row, F1-F10 the lower, until the player chooses others
@@ -7415,6 +7412,10 @@ if (!Array.isArray(S.ab) || S.ab.length !== AB_N * AB_P) { const old = Array.isA
 delete S.aq; if (!(S.abp >= 0 && S.abp < AB_P)) S.abp = 0;
 /* the auto-buff bar is gone: what stood on it moves onto free quick slots, with reuse switched on where it was on there */
 { for (const e of S.ab) { if (!e) continue; if (!S.qs.includes(e)) { const f = S.qs.indexOf(null); if (f < 0) continue; S.qs[f] = e; } if (!S.abx[e]) S.ar[e] = 1; } S.ab = []; S.abx = {}; }
+/* only spells the character has learned stand on the bar: up to version 398 a new one had the first three of its class there, learned or not */
+S.qs = S.qs.map(e => e && SKI[e] && !known(e) ? null : e);
+/* calling companions again was a setting of its own (up to version 397): it is the reuse mark on their spells now */
+if (S.au && S.au.sum != null) { if (S.au.sum) for (const e of S.qs) if (e && SKI[e] && SKI[e].k === '소환') S.ar[e] = 1; delete S.au.sum; }
 const slotEl = (b, k, i) => ({ k, i, b, cv: b.querySelector('canvas'), qi: b.querySelector('.qi'), cd: b.querySelector('.cd'), ct: b.querySelector('.cdt'), cn: b.querySelector('.cnt'), ar: b.querySelector('.ar') });
 for (const b of [...Array(QP * 2)].map((_, i) => $('q' + i))) b.insertAdjacentHTML('beforeend', '<span class="ar" title="자동 사용 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M19.6 9.2A8 8 0 0 0 5.4 7"/><path d="M4.4 14.8A8 8 0 0 0 18.6 17"/><path d="M4.8 3.2v4.3h4.3"/><path d="M19.2 20.8v-4.3h-4.3"/></svg></span>');   // the recycle mark: auto use of the skill in that slot
 const QB = [...Array(QP * 2)].map((_, i) => slotEl($('q' + i), 'q', i)), HB = slotEl($('qHp'), 'h', 0), AB = [], ALLS = [...QB, HB];
@@ -7425,7 +7426,7 @@ const abAct = id => [];   /* the auto-buff bar is gone: buff potions and scrolls
 function abReg(id) { const e = 'i:' + id; if (!abOk(e)) return; const at = S.ab.indexOf(e); if (at >= 0) { S.ab[at] = null; delete S.abx[e]; toast(`${IT[id].n}: 자동 버프에서 뺐습니다`); } else { let f = -1; for (let i = 0; i < AB_N && f < 0; i++) if (!S.ab[S.abp * AB_N + i]) f = S.abp * AB_N + i; if (f < 0) f = S.ab.indexOf(null); if (f < 0) { toast('자동 버프 칸이 가득 찼습니다'); return; } S.ab[f] = e; if (Math.floor(f / AB_N) !== S.abp) S.abp = Math.floor(f / AB_N); toast(`자동 버프 ${f + 1}: ${IT[id].n}`); } save(); qPaint(); }
 const sName = (k, i) => k === 'q' || k === 'Q' ? qLab(k === 'q' ? qI(i) : i) : k === 'h' ? '체력 물약 칸' : `자동 버프 ${(k === 'A' ? i : S.abp * AB_N + i) + 1}`;
 // what a slot takes: the quick bar any skill or usable item, the HP slot a healing potion, the auto-buff bar a buff
-const sOk = (k, e) => !e ? true : k === 'a' || k === 'A' ? abOk(e) : k === 'h' ? e === 'pot' || (e.startsWith('i:') && !!IT[e.slice(2)] && !!IT[e.slice(2)].heal) : e === 'pot' || (!!SKI[e] && !SKI[e].pas) || (e.startsWith('i:') && qOk(e.slice(2)));
+const sOk = (k, e) => !e ? true : k === 'a' || k === 'A' ? abOk(e) : k === 'h' ? e === 'pot' || (e.startsWith('i:') && !!IT[e.slice(2)] && !!IT[e.slice(2)].heal) : e === 'pot' || (!!SKI[e] && !SKI[e].pas && known(e)) || (e.startsWith('i:') && qOk(e.slice(2)));
 function hqUse() { const e = S.hq; if (!e) return; if (e === 'pot') { useSkill('pot'); return; } const id = e.slice(2); if (have(id)) useItem(id); else if (potN() > 0) useSkill('pot'); }
 const QSD = { slot: -1, item: null };
 const qName = e => !e ? '' : e === 'pot' ? '체력 물약 (자동)' : SKI[e] ? SKI[e].n : IT[e.slice(2)] ? IT[e.slice(2)].n : '';
@@ -7467,7 +7468,7 @@ function qHtml() { const tile = (i, a) => { const e = S.qs[i]; return `<button c
   if (QSD.item || QSD.sk) return `<h3>단축 칸 등록</h3><p>${esc(QSD.sk ? SKI[QSD.sk].n : IT[QSD.item].n)}${josa(QSD.sk ? SKI[QSD.sk].n : IT[QSD.item].n, '을')} 넣을 칸을 고르세요.</p><div class="qgrid">${[...Array(qV())].map((_, i) => tile(qI(i), 'qput_' + qI(i))).join('')}</div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   const i = QSD.slot, cur = S.qs[i], ids = new Set(); for (const id in CNT) if (cGet(id) > 0 && qOk(id)) ids.add(id); for (const b of S.bag) if (IT[b.id] && qOk(b.id)) ids.add(b.id);
   const opt = (code, icon, name, sub) => `<div class="item${cur === code ? ' on' : ''}">${icon}<div><b>${esc(name)}</b>${sub}</div><button class="btn${cur === code ? ' off' : ''}" data-a="qset_${code}">${cur === code ? '등록됨' : '등록'}</button></div>`;
-  return `<h3>${qLab(i)}${UI.pc && kbLab(kbGet(i % (QP * 2))) ? ` <small>(키 ${kbLab(kbGet(i % (QP * 2)))})</small>` : ''}</h3><p class="hint">스킬, 소모품, 장비를 넣습니다. 칸 모서리의 재사용 표시를 켜 두면 자동 사냥 중이 아니어도 알아서 다시 씁니다. 칸을 길게 누르면${UI.pc ? '(또는 우클릭)' : ''} 바꿀 수 있습니다.</p><div class="list qlist">`
+  return `<h3>${qLab(i)}${UI.pc && kbLab(kbGet(i % (QP * 2))) ? ` <small>(키 ${kbLab(kbGet(i % (QP * 2)))})</small>` : ''}</h3><p class="hint">스킬, 소모품, 장비를 넣습니다. 칸 모서리의 재사용 표시를 켠 것만 알아서 다시 씁니다. 자동 사냥 중이든 아니든 같습니다. 칸을 길게 누르면${UI.pc ? '(또는 우클릭)' : ''} 바꿀 수 있습니다.</p><div class="list qlist">`
     + SKL.filter(s => !s.pas && known(s.id)).map(s => opt(s.id, ICO(s.ic), s.n, `${s.hp ? 'HP ' + s.hp : 'MP ' + skMp(s)} · ${s.cd ? '재사용 ' + +skCd(s.id, s.cd).toFixed(2) + '초' : '재사용 없음'}`)).join('')
     + opt('pot', ICO('pot_hp1'), '체력 물약 (자동)', `가진 체력 물약 중 가장 낮은 등급부터 마십니다 (${potN()}개)`)
     + [...ids].map(id => opt('i:' + id, iIcon(id), IT[id].n, `${have(id)}개 보유`)).join('')
@@ -7832,7 +7833,7 @@ $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') c
 if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm || CC.name, sel: () => INV.sel, purse: () => ({ gold: S.gold, gem: S.gem, wt: NET ? null : [Math.round(WT.w), WT.cap, Math.max(0, WT.lv)] }),
   item: k => { const id = k.startsWith('c_') ? k.slice(2) : k.startsWith('eq_') ? (S.eq[k.slice(3)] || {}).id : /^b\d+$/.test(k) ? (S.bag[+k.slice(1)] || {}).id : null, it = id && IT[id]; if (!it) return null;
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
-  setTimeout(() => loadScript('ui/dragon.js?v=395').catch(() => document.documentElement.classList.remove('dg')), 0);   /* tried again when the network drops it; never the new sheet without its bars */ }
+  setTimeout(() => loadScript('ui/dragon.js?v=399').catch(() => document.documentElement.classList.remove('dg')), 0);   /* tried again when the network drops it; never the new sheet without its bars */ }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 $('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = startAt(); else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
 
@@ -7923,7 +7924,7 @@ function qPage(d) { if (UI.pc) S.qc = (S.qc + d + 2) % 2; else S.qp = (S.qp + d 
 btn('qUp', () => qPage(-1)); btn('qDn', () => qPage(1));
 btn('bPg', () => { const a = document.querySelector('.act'), on = a.classList.toggle('pg2'); $('bPg').querySelector('b').textContent = on ? 2 : 1; });
 /* ---- auto battle settings (S.au, kept with the character; AU0 holds what auto battle does when nothing was chosen). The window: auHtml, opened from the settings window or by a right click / long press on the auto battle button */
-const AU0 = { hp: 40, bp: 1, out: 'home', flee: 0, mp: 0, tg: 'near', boss: 0, rng: 0, pg: 1, pp: 0, pm: 0, pe: 0, pb: 0, full: 'stop', pvp: 'home', sum: 0 };
+const AU0 = { hp: 40, bp: 1, out: 'home', flee: 0, mp: 0, tg: 'near', boss: 0, rng: 0, pg: 1, pp: 0, pm: 0, pe: 0, pb: 0, full: 'stop', pvp: 'home' };
 const au = k => { const v = S.au && S.au[k] != null ? S.au[k] : AU0[k]; return k === 'rng' && v === 20 ? 30 : v; };   /* 20 m (up to version 391) lies all within one screen, where nothing is born again: it is 30 m now */
 function auStop(msg) { if (!P.auto) return; if (msg) { log(msg); toast(msg.replace(/\.$/, '')); } autoBtn(); P.target = null; P.goal = null; P.path = null; }
 function auHome(msg) { if (pulled()) return; auStop(msg); useItem('tp_home'); }
@@ -7936,26 +7937,27 @@ function auAggro() { let b = null, bd = 30; for (const m of mobs) { if (m.dead |
 /* what auto battle bends for: Ruen (the golden fox fetches it when out), and the kinds of things chosen */
 function auWant(d) { if (d.id === 'gold') return !!au('pg') && !PET; const it = IT[d.id]; if (!it) return false; return !!au(it.heal || it.mana || it.bp || (it.st && it.use && it.use !== 'learn') ? 'pp' : it.use === 'learn' ? 'pb' : it.st ? 'pm' : 'pe'); }
 function auFull(g) { const f = au('full'); if (f === 'go') { g.no = 1; return null; } if (f === 'home' && !ZN.safe && have('tp_home') > 0) auHome('가방이 가득 차 마을로 귀환합니다.'); else auStop('가방이 가득 차 자동 사냥을 멈춥니다.'); return null; }
-/* a druid's companions are called again when they are gone: the ones out when auto battle began, and any called since */
-function auSum(dt) { if ((P.sumT = (P.sumT || 0) - dt) > 0) return; P.sumT = 2; const W = P.sumW = P.sumW || []; for (const q of SUM) if (!q.dead && !W.includes(q.sum)) W.push(q.sum);
-  if (P.anim === 'skill' || P.wantSkill || P.dash || P.aim) return; if (sumN() >= petCap(S.lv)) return; for (const k of W) { const D = PETD[k], sk = D && D.sk; if (!sk || SUM.find(q => q.sum === k) || !known(sk) || SK[sk].t > 0 || P.mp < skMp(SKI[sk])) continue; AUTOQ = 1; try { castSk(sk); } finally { AUTOQ = 0; } break; } }
+/* the reuse mark on a companion's spell calls it when it is not there (used while it is out, the spell would send it home) */
+const sumGone = id => { const k = Object.keys(PETD).find(q => PETD[q].sk === id); return !!k && !SUM.some(q => q.sum === k) && sumN() < petCap(S.lv); };
+/* a mage and a druid have no plain blow: with no mark on any spell that strikes (or calls a companion) and no companion out, auto battle would only stand there and be struck, so it does not run and says why */
+const ARNO = '재사용을 켠 공격 스킬이 없어', arNone = () => NOATK() && !sumN() && !S.qs.some(e => e && S.ar[e] && SKI[e] && arOk(e) && !SKI[e].sb && !/치유|회복/.test(SKI[e].k));
 /* no health potion left: by the setting it returns to the town and stops (a return scroll, when one is held), only stops, or hunts on. Nothing is bought and it does not walk back */
 function potOut() { const home = au('out') === 'home' && !ZN.safe && have('tp_home') > 0; if (home) auHome('물약이 떨어져 마을로 귀환합니다.'); else auStop(ZN.safe || au('out') === 'stop' ? '체력 물약이 없어 자동 사냥을 멈춥니다.' : `물약과 ${IT.tp_home.n}이(가) 없어 자동 사냥을 멈춥니다.`); }
 function kbHtml() { return `<h3>단축키 설정</h3><p class="hint">바꿀 칸을 누른 뒤 원하는 키를 누르세요. Shift와 함께 눌러도 됩니다. (Esc: 취소)</p><div class="qgrid kbg">${[...Array(QP * 2)].map((_, i) => `<button class="btn qt${KBW.i === i ? ' on' : ''}" data-a="kb_${i}"><b>${i < QP ? '윗줄' : '아랫줄'} ${i % QP + 1}</b>${KBW.i === i ? '<i>키를 누르세요…</i>' : esc(kbLab(kbGet(i))) || '<i>없음</i>'}</button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="btn" data-a="kb_reset">처음 값으로</button><button class="btn" data-a="close">닫기</button></div>`; }
 addEventListener('keydown', e => { if (KBW.i < 0) return; if (dlgKind !== 'keys' || !$('modal').classList.contains('on')) { KBW.i = -1; return; } e.preventDefault(); e.stopImmediatePropagation(); if (/^(Shift|Control|Alt|Meta)/.test(e.code)) return;
   if (e.code === 'Escape') KBW.i = -1; else if (KBFIX.has(e.code) && !e.shiftKey || e.code === 'Enter' || e.code === 'Tab') { toast('이미 다른 기능에 쓰는 키입니다'); } else { const c = (e.shiftKey ? 'S+' : '') + e.code, o = kbOf(c); S.kb = S.kb && typeof S.kb === 'object' ? S.kb : {}; if (o >= 0 && o !== KBW.i) S.kb[o] = '-'; S.kb[KBW.i] = c; KBW.i = -1; save(); qPaint(); } openDlg('keys'); }, true);
 function auHtml() { const seg = (k, L) => `<div class="detl">${L.map(([v, t]) => `<button class="detc${au(k) === v ? ' on' : ''}" data-a="au_${k}_${v}"><i></i>${t}</button>`).join('')}</div>`, row = (t, k, L, hint) => `<div class="toggle det"><span>${t}</span>${seg(k, L)}${hint ? `<small>${hint}</small>` : ''}</div>`, yn = [[1, '켬'], [0, '끔']], pc = L => L.map(v => [v, v ? v + '%' : '끔']);
-  const sk = [...new Set(S.qs.filter(e => arOk(e)))], dru = CID === 'archer' && DRU;
+  const sk = [...new Set(S.qs.filter(e => arOk(e)))];
   return `<button class="x" data-a="close" aria-label="닫기" style="position:sticky;float:right;top:0;right:0;z-index:2">✕</button><h3>자동 사냥 설정</h3><p class="hint">이 캐릭터에만 적용되고 저장됩니다. 고르지 않으면 처음 값 그대로입니다.</p>
   <h5 class="auh">물약</h5>${row('체력 물약을 마실 때', 'hp', [20, 30, 40, 50, 60, 70].map(v => [v, v + '% 아래']), '물약 칸에 올려 둔 물약을 마십니다.')}${row('전투 버프 물약 자동 사용', 'bp', yn, `${IT.pc.n} · ${IT.ps.n} · ${IT.pw.n}처럼 직업에 맞는 버프 물약을 싸울 때 다시 마십니다.`)}
   ${row('체력 물약이 다 떨어지면', 'out', [['home', '귀환 후 정지'], ['stop', '그 자리에서 정지'], ['go', '계속 사냥']], jo(`귀환은 ${IT.tp_home.n}이(가) 있어야 합니다. 없으면 그 자리에서 멈춥니다.`))}
   <h5 class="auh">위험할 때</h5>${row('HP가 이만큼 아래면 귀환', 'flee', pc([0, 10, 20, 30]), jo(`${IT.tp_home.n}을(를) 읽고 자동 사냥을 멈춥니다.`))}${row('다른 모험가에게 공격받으면', 'pvp', [['home', '귀환'], ['stop', '정지'], ['go', '계속 사냥']], '자동 사냥은 다른 모험가를 공격 대상으로 잡지 않습니다.')}
-  <h5 class="auh">스킬 · 물약 재사용</h5><div class="toggle det"><span>재사용 (알아서 다시 쓰기)</span><div class="detl">${sk.length ? sk.map(e => `<button class="detc${S.ar[e] ? ' on' : ''}" data-a="auar_${e}"><i></i>${esc(qName(e))}</button>`).join('') : '<small>단축 칸에 스킬이나 물약을 올리면 여기서 고를 수 있습니다.</small>'}</div><small>단축 칸 모서리의 재사용 표시와 같습니다. 켜 두면 자동 사냥 중이 아니어도 알아서 다시 씁니다. 공격 스킬은 마을 밖에서만 씁니다.</small></div>${row('MP가 이만큼 남았을 때만 스킬 사용', 'mp', [[0, '항상'], [20, '20% 이상'], [40, '40% 이상'], [60, '60% 이상']])}${dru ? row('소환수가 쓰러지면 다시 부르기', 'sum', yn) : ''}
+  <h5 class="auh">스킬 · 물약 재사용</h5><div class="toggle det"><span>재사용 (알아서 다시 쓰기)</span><div class="detl">${sk.length ? sk.map(e => `<button class="detc${S.ar[e] ? ' on' : ''}" data-a="auar_${e}"><i></i>${esc(qName(e))}</button>`).join('') : '<small>단축 칸에 스킬이나 물약을 올리면 여기서 고를 수 있습니다.</small>'}</div><small>단축 칸 모서리의 재사용 표시와 같습니다. 켠 것만 알아서 다시 쓰고, 자동 사냥 중이든 아니든 같습니다. 공격 스킬은 마을 밖에서만 쓰고, 소환수는 곁에 없을 때만 부릅니다.</small></div>${row('MP가 이만큼 남았을 때만 스킬 사용', 'mp', [[0, '항상'], [20, '20% 이상'], [40, '40% 이상'], [60, '60% 이상']])}
   <h5 class="auh">사냥 대상</h5>${row('먼저 노릴 몬스터', 'tg', [['near', '가까운 몬스터'], ['aggro', '나를 쫓는 몬스터']])}${row('우두머리 공격', 'boss', [[0, '안 함'], [1, '함']], '「안 함」이어도 나를 쫓아오는 우두머리에게는 맞서 싸웁니다.')}${row('사냥 범위 (시작한 자리에서)', 'rng', [[0, '제한 없음'], [30, '30m'], [40, '40m']])}
   <h5 class="auh">줍기</h5><div class="toggle det"><span>자동으로 주울 것</span><div class="detl">${[['pg', '루엔'], ['pp', '물약 · 주문서'], ['pm', '재료'], ['pe', '장비'], ['pb', '스킬북']].map(([k, t]) => `<button class="detc${au(k) ? ' on' : ''}" data-a="au_${k}_${au(k) ? 0 : 1}"><i></i>${t}</button>`).join('')}</div><small>싸움이 끝난 뒤 9m 안에 떨어진 것을 줍습니다.</small></div>${row('가방이 가득 차면', 'full', [['stop', '정지'], ['home', '귀환'], ['go', '줍지 않고 계속']])}
   <div class="row" style="margin-top:10px"><button class="btn" data-a="au_reset">처음 값으로</button><button class="btn" data-a="close">닫기</button></div>`; }
-function auAct(k) { S.au = S.au && typeof S.au === 'object' ? S.au : {}; if (k === 'au_reset') S.au = {}; else if (k.startsWith('auar_')) { const e = k.slice(5); if (arOk(e)) { if (S.ar[e]) delete S.ar[e]; else S.ar[e] = 1; qPaint(); } } else { const m = /^au_([a-z]+)_(.+)$/.exec(k); if (!m || !(m[1] in AU0)) return; const v = /^\d+$/.test(m[2]) ? +m[2] : m[2]; if (typeof v !== typeof AU0[m[1]]) return; S.au[m[1]] = v; } P.sumW = null; SND.ui('click'); save(); openDlg('auto'); }
-function autoBtn() { P.auto = !P.auto; syncAuto(); P.ahome = P.auto && au('rng') ? [P.x, P.z] : null; P.sumW = null; if (!P.auto) { P.engage = false; P.wantSkill = null; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } log(P.auto ? '자동 사냥을 시작합니다.' : '자동 사냥을 멈춥니다.'); }
+function auAct(k) { S.au = S.au && typeof S.au === 'object' ? S.au : {}; if (k === 'au_reset') S.au = {}; else if (k.startsWith('auar_')) { const e = k.slice(5); if (arOk(e)) { if (S.ar[e]) delete S.ar[e]; else S.ar[e] = 1; qPaint(); } } else { const m = /^au_([a-z]+)_(.+)$/.exec(k); if (!m || !(m[1] in AU0)) return; const v = /^\d+$/.test(m[2]) ? +m[2] : m[2]; if (typeof v !== typeof AU0[m[1]]) return; S.au[m[1]] = v; } SND.ui('click'); save(); openDlg('auto'); }
+function autoBtn() { if (!P.auto && !P.dead && arNone()) { const t = ARNO + ' 자동 사냥을 시작할 수 없습니다. 단축 칸 모서리의 재사용 표시를 켜 주세요.'; log(t); toast(t, 4500); return; } P.auto = !P.auto; syncAuto(); P.ahome = P.auto && au('rng') ? [P.x, P.z] : null; if (!P.auto) { P.engage = false; P.wantSkill = null; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } log(P.auto ? '자동 사냥을 시작합니다.' : '자동 사냥을 멈춥니다.'); }
 btn('bAuto', autoBtn); $('bAuto').addEventListener('contextmenu', e => { e.preventDefault(); if (!P.dead) openDlg('auto'); }); btn('bLoot', lootBtn);
 
 // ================= button art (painted once into the round buttons) =================
@@ -8730,6 +8732,24 @@ function myLayers() { const w = WPN && WPN.chars && WPN.chars[LK]; if (!w) retur
 function heroComp(first) { const n = ++compN; if (first) { const L = compPlan(LK, myLayers()), k = CHL[LK].ka, one = r => { AHEAD = r === k.idle.r || r === k.walk.r ? 0 : 1; const q = L.one(r); AHEAD = 0; return q; }, q = L.rows.map(r => one(r).then(im => { if (n !== compN) { shut(im); return; } GHC.clear(); IMG['h_' + r] = im; const s = SHEETS[LK]; if (s && s.own) s.im[r] = im; }));
     Promise.all(q).catch(() => { if (n === compN) setTimeout(() => { if (n === compN) heroComp(); }, 2000); }); return Promise.all([q[k.idle.r], q[k.walk.r]]); }
   return compSheets(LK, myLayers()).then(a => { if (n !== compN) return; GHC.clear(); a.forEach((im, r) => { const o = IMG['h_' + r]; IMG['h_' + r] = im; if (o && o.close) o.close(); }); const s = SHEETS[LK]; if (s && s.own) s.im = a.slice(); }); }
+// ---- the browser took the memory of its canvases back and gave them new, empty ones ('contextrestored': the graphics process ended, a phone came back from another app).
+// Everything painted at run time is put away here and is made again when it is next drawn, from the packed files and the numbers that are still at hand. A new store of painted pictures belongs in this list
+const GPR = { t: 0, n: 0 };
+function gpuAgain() { if (g.isContextLost && g.isContextLost()) return gpuSoon(); GPR.n++; farGone(); txClear(); GKP.at = 0;
+  for (const t of TXM.values()) { t.dead = 1; shut(t.im); } TXM.clear(); for (const M of [NSC, AFS]) M.clear(); GHC.clear(); GHB = 0; MSILC.clear(); MSILB = 0; CSC.clear(); CSU = 0; CSS = null; PGA.length = 0;
+  for (const L of [mobs, npcs, others, [P]]) for (const e of L) { if (e.cov) { shut(e.cov.im); e.cov = null; } if (e.pcov) pcovOff(e); e.cO = null; e.sl = null; }
+  for (const k in NIM) { if (NIM[k].im) NIM[k].im.close(); delete NIM[k]; } ripOff(); for (const k in PATP) delete PATP[k]; for (const k in WTR) delete WTR[k];
+  for (const o of Object.values(FL)) { o.k = []; o.t = -1; o.pt = null; o.S = null; o.M = o.F = o.P = null; }
+  for (const F of (WORLD && WORLD.floors) || []) F.ps = F.p = null;
+  for (const b of WBLK.values()) { b.mask = {}; if (b.mini) { b.mini.close(); b.mini = null; } for (const o of b.gws || []) { shut(o.im); o.im = null; o.n = -1; } for (const o of b.sls || []) { shut(o.mk); o.mk = null; } if (b.st !== 1) continue; const k2 = b.bi + '_' + b.bj, I = WORLD.blocks[k2], had = b.wt; if (b.fl) flGet(b, k2, I[2]).then(gpuGround); if (had) Promise.resolve(wtGet(b, k2)).then(() => { for (const w of had) { shut(w.im); shut(w.sh); } gpuGround(); }); }
+  for (const k in LEAFC) delete LEAFC[k]; for (const k in DIC) delete DIC[k]; for (const k in GMOTE) delete GMOTE[k]; FXT.c = {}; if (FX2.col) { FX2.col = null; try { fx2Make(); } catch (e) {} } for (const T of [KNI, GRI, RGI, NTI, N2I]) T.t = {};
+  KCH.a = null; if (KCI.ok) { KCI.im = null; KCI.ok = 0; KCI.dk = null; KGL.bk = 0; } for (const k in PXB) PXB[k] = null; BLZ.t = []; BLZ.hz = null; DDT.mk = null; DDT.cv = null; GFX.glow = null; SEA = null; SAIL.c = null; HLC.cv = null; NMX = NHO = FMC = WTMP = SLC = KTC = null;
+  BGLOW = BOOMT = DROPSP = SHARDSP = ICETX = SNOWTX = NHOT = NGLOW = NHOLE = NWARM = FLY = MOTE = WISP = MIST = CLOUD = CPAT = null; if (CEL) CEL.width = CEL.height = 0; LZ.k = ''; MM.ok = 0; MM.job = null; MM.arr = -1; MM.t = -9; OLDM = null; WM.F = null; for (const k in GSTG) GSTG[k].bgk = null;
+  for (const k in SHEETS) if (!SHEETS[k].own) delete SHEETS[k]; for (const o of others) { o.so = null; o.sh = null; } if (CHL && CHL[LK]) heroComp();
+  if (document.documentElement.classList.contains('dg')) for (const c of document.querySelectorAll('button.rb > canvas')) c.width = c.height = 1; dispatchEvent(new Event('resize')); for (const k in SKIMG) delete SKIMG[k]; QHV.length = 0; MM.k = 0; paintButtons(); ARR++; }
+let gpuGT = 0; function gpuGround() { clearTimeout(gpuGT); gpuGT = setTimeout(() => { gkTake(); chAll(); MM.job = null; MM.ok = 0; MM.t = -9; ARR++; }, 60); }   /* the blocks' own pictures are in again: the ground and the small map are painted from them */
+function gpuSoon() { clearTimeout(GPR.t); GPR.t = setTimeout(gpuAgain, 200); }
+document.addEventListener('contextrestored', gpuSoon, true);   /* of any canvas on the page: before the game the world's own is not in use yet and says nothing */
 // ================= 입장 화면: 타이틀 → 로그인·계정 생성 → 서버 선택 → 캐릭터 선택·생성 → (새로고침) 게임 =================
 // 배경은 키아트(loading.webp), 위에 불씨 입자(#gfx). 캐릭터는 게임과 같은 시트(대기 동작 + 기본/착용 무기 레이어)를 룬 제단 위에 그린다.
 const GATE = { L: null, s: null, list: [], slot: 0, mk: { cls: 'knight', sex: 'm' }, scr: '', fails: 0, lockT: 0, srvSel: null, imp: 0 };
@@ -9063,6 +9083,10 @@ const G3 = { st: 0, api: null, seen: 0 };
 function g3None(e) { G3.st = -1; if (e) console.warn('3D stage', e); gq('gVeil').classList.add('off'); for (const k of ['gSel', 'gMake']) gq(k).classList.add('g3no'); if (GATE.scr === 'gSel') gSelPick(GATE.slot); if (GATE.scr === 'gMake') gMakeUpd(); }
 function g3Load(cb) { if (cb) G3.cb = cb; if (G3.st === 2) { if (cb) Promise.resolve().then(cb); return; } if (G3.st !== 0) return; let ok = false; const q3 = new URLSearchParams(location.search); try { const c = document.createElement('canvas'), x = c.getContext('webgl2') || c.getContext('webgl'); ok = !!x; if (x) { const l = x.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); } } catch (e) {} if (!ok || q3.get('no3d')) return g3None(); G3.st = 1; const g3q = q3.get('g3q'), pc = gq('gVeil').querySelector('b'); let top = 0;
   import('./sel3d/scene.js?v=' + V).then(M => M.mount(gq('g3d'), { sel: 1, quality: g3q || (UI.pc ? 'high' : 'mid'), fixed: !!g3q, figure: g3New, models: G3M, covered: () => !gq('gVeil').classList.contains('done') && !gq('gSel').classList.contains('g3on') && !gq('gMake').classList.contains('g3on'), cover: g3Cover, snd: SND.yard, progress: p => { top = Math.max(top, Math.min(99, p * (G3M() ? 70 : 100) | 0)); pc.textContent = top + '%'; } })).then(a => { G3.api = a; G3.st = 2; window.__g3 = a; a.onFrame = g3Tags; pc.textContent = ''; a.intro.prep(); a.step(0.016); a.render(); if (GATE.scr !== 'gSel' && GATE.scr !== 'gMake') a.pause(); a.start(); if (G3.cb) G3.cb(); }).catch(g3None); }
+/* the yard's memory was taken as well: it is set up anew behind its veil. What three.js brings back by itself is not all of it (the pictures laid together at run time, the light of the sky) */
+function g3Again() { clearTimeout(G3.rt); if (G3.st === 1) { G3.rt = setTimeout(g3Again, 1000); return; } if (G3.st !== 2 || GSTG.sel.go) return; const a = G3.api, v = gq('gVeil'); G3.api = null; G3.st = 0; G3.cb = null; try { a.dispose(); } catch (e) {}
+  v.classList.remove('done', 'off'); for (const k of ['gSel', 'gMake']) gq(k).classList.remove('g3on', 'g3in'); if (GATE.scr === 'gSel') g3Sel(); if (GATE.scr === 'gMake') g3Sync(); }
+for (const [n, ms] of [['webglcontextlost', 4000], ['webglcontextrestored', 300]]) document.addEventListener(n, e => { if (!e.target.closest || !e.target.closest('#g3d')) return; clearTimeout(G3.rt); G3.rt = setTimeout(g3Again, ms); }, true);
 /* where solid panels hide the yard, 0..1 of its picture; only once they stand still and are fully there (looked at now and then, the classes at every picture) */
 const G3C = { n: 0, k: '', L: null }; function g3Cover() { const id = GATE.scr, el = gq(id), gt = gq('gate').classList; if ((id !== 'gSel' && id !== 'gMake') || !el || !el.classList.contains('g3on') || el.classList.contains('g3in') || gt.contains('g3go') || gt.contains('out')) { G3C.n = 0; G3C.k = ''; return G3C.L = null; }
   if (G3C.n++ % 15) return G3C.L; const h = gq('g3d').getBoundingClientRect(), L = []; for (const p of el.querySelectorAll('.gpanel')) { const b = p.getBoundingClientRect(); if (b.width > 40 && getComputedStyle(p).opacity === '1') L.push([(b.left + 3 - h.left) / h.width, (b.top + 3 - h.top) / h.height, (b.right - 3 - h.left) / h.width, (b.bottom - 3 - h.top) / h.height]); }

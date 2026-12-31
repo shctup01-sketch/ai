@@ -1,7 +1,7 @@
 # Where the ground is worn and where it is green (GROUND.md, "밑그림"): one number for every metre, told from what lies there - roads and clearings wear it, water keeps it green and dark,
 # the foot of a cliff is damp - over wide stands of grass and of bare ground. The floors are a chain (grass, thin grass, worn, earth) cut from that one number, and it may
 # only change so fast: grass never meets bare earth without what lies between them.
-import os
+import os, time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
@@ -33,6 +33,14 @@ def dist(h, w, at, pts, closed=False, far=0):  # metres to a line; inside a clos
         L = max(1e-6, (bx - ax) ** 2 + (bz - az) ** 2); t = np.clip(((x - ax) * (bx - ax) + (y - az) * (bz - az)) / L, 0, 1); d = np.minimum(d, np.hypot(x - ax - t * (bx - ax), y - az - t * (bz - az)))
         if closed and az != bz: c ^= ((az > y) != (bz > y)) & (x < (bx - ax) * (y - az) / (bz - az) + ax)
     return np.where(c, -d, d) if closed else d
+
+
+def keep(im, path, **k):                   # save a picture whole or not at all; a machine short of memory gets five more tries
+    for t in range(6):
+        try: im.save(path + '.new', path.rsplit('.', 1)[1].upper(), **k); os.replace(path + '.new', path); return
+        except (ValueError, MemoryError, OSError):
+            if t == 5: raise
+            time.sleep(10 * (t + 1))
 
 
 def away(on, r=24):                          # metres from every point to the nearest one that is on (r at most)
