@@ -8,12 +8,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070605">
 <title>드라엔</title>
+<meta name="robots" content="noindex"><meta property="og:type" content="website"><meta property="og:title" content="드라엔"><meta property="og:description" content="혼자 시작한 여정, 흑룡 앞에는 함께 선다."><meta property="og:image" content="https://shctup01-sketch.github.io/ai/rpg/icons/app512.png?i=2">
 <script>
 /* The game is online: the bare address (a home-screen shortcut, a link without its ending) is the live server's. It is written into the address before anything reads it, so
    the frame below, a reload and a shortcut made later all carry it. The practice game (accounts and saves on this device only) opens only when asked for: ?offline, or one
    of the test addresses. On a developer's own machine the bare address stays the practice game (tools and checks open it that way). */
 (function () { try {
-  var LIVE = '3-39-5-16.sslip.io', q = new URLSearchParams(location.search), h = location.hostname;
+  var LIVE = '3-39-5-16.sslip.io', q = new URLSearchParams(location.search), h = location.hostname, iv = q.get('inv');
+  /* an invitation link (?inv=code, made in the control room): the code is kept for the sign-up form and taken out of the address, so that a shortcut or a link passed on does not carry it */
+  if (iv !== null) { try { iv = iv.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24); if (iv) localStorage.setItem('draen-inv', iv); } catch (e) {} q.delete('inv'); iv = q.toString(); history.replaceState(history.state, '', location.pathname + (iv ? '?' + iv : '') + location.hash); }
   if ((q.get('server') || '').trim() || !h || /^(localhost|127\.|10\.|192\.168\.|\[|.*\.local$)/.test(h)) return;
   if (['offline', 'net', 'play', 'allw', 'draen', 'maxmage', 'maxknight', 'maxarcher', 'maxdruid', 'maxall'].some(function (k) { return q.has(k); })) return;
   q.set('server', LIVE); history.replaceState(history.state, '', location.pathname + '?' + q.toString() + location.hash);
@@ -351,7 +354,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
-.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=406) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=410) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: min(42px, 100%); height: min(42px, 100%); object-fit: contain; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
 .cell .pxl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: rgba(0,0,0,.75); border-radius: 2px; overflow: hidden; pointer-events: none; } .cell .pxl u { display: block; height: 100%; background: #8ff0d2; } .cell .pxt { position: absolute; right: 2px; bottom: 6px; font: 700 9px/1 var(--nf); color: #d8fff2; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell .mid u { background: #f2c14e; } .cell .pxt.mid { color: #ffd98a; } .cell .low u { background: #ff5a3c; } .cell .pxt.low { color: #ff9a86; animation: pxlow 1s ease-in-out infinite; } @keyframes pxlow { 50% { opacity: .45; } }
 .bufs i.bi.px { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(143,240,210,.75); } .bufs i.bi.px.low { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff5a3c; animation: pxlow 1s ease-in-out infinite; }
@@ -1188,7 +1191,7 @@ var DGC = { s: 0, f: [], see: null, put: function (on) { document.documentElemen
   then: function (f) { if (DGC.s === 1) f(); else if (!DGC.s) DGC.f.push(f); }, ok: function () { DGC.s = 1; DGC.f.splice(0).forEach(function (f) { f(); }); },
   no: function (e, n) { var u = e.href; e.remove(); if (!n) DGC.put(false); if (n > 6) { DGC.s = -1; DGC.f = []; return; }
     setTimeout(function () { var k = document.createElement('link'); k.rel = 'stylesheet'; k.onload = DGC.ok; k.onerror = function () { DGC.no(k, n + 1); }; k.href = u; document.head.appendChild(k); }, Math.min(6000, 500 * Math.pow(2, n))); } };
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=406" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=410" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -1325,8 +1328,8 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=406"></script>
-<script src="element.js?v=406"></script>
+<script src="audio.js?v=410"></script>
+<script src="element.js?v=410"></script>
 <script>
 (() => {
 'use strict';
@@ -1335,7 +1338,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 406;
+const CELL = 80, AX = 40, AY = 60, V = 410;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2302,7 +2305,7 @@ function useItem(id) { if (id === 'pixie' || id === 'pixie1') return pxUse(); co
     if (it.cls !== CID) { toast(`${CLS[it.cls].name}만 읽을 수 있는 ${SKBOOK[it.cls]}입니다`); return; }
     if (sk.job && sk.job !== S.job) { toast(`${JOBS[sk.job]}만 배울 수 있는 스킬입니다`); return; }
     if (S.skl[it.sk]) { toast(`이미 배운 스킬입니다: ${sk.n}`); return; }
-    take(id, 1); S.skl[it.sk] = 1; if (!sk.pas && !S.qs.includes(it.sk)) { const f = S.qs.indexOf(null); if (f >= 0) S.qs[f] = it.sk; }   /* onto the first free slot */ addFx({ t: 'heal', x: P.x, z: P.z, life: 0.9, nos: 1 }); SND.play('gulp0', P.x, P.z); SND.play('focus'); log(`「${sk.n}」을(를) 배웠습니다.`); toast(`「${sk.n}」을(를) 배웠습니다`); if ($('modal').classList.contains('on') && /^(skills|bag|menu|char)$/.test(dlgKind)) openDlg(dlgKind); }
+    take(id, 1); S.skl[it.sk] = 1; let nof = 0; if (!sk.pas && !S.qs.includes(it.sk)) { const f = S.qs.indexOf(null); if (f >= 0) S.qs[f] = it.sk; else nof = 1; }   /* onto the first free slot */ addFx({ t: 'heal', x: P.x, z: P.z, life: 0.9, nos: 1 }); SND.play('gulp0', P.x, P.z); SND.play('focus'); log(`「${sk.n}」을(를) 배웠습니다.`); toast(`「${sk.n}」을(를) 배웠습니다`); if (nof) { log('단축칸이 다 차 있습니다. 스킬 창에서 넣어 주세요.'); setTimeout(() => toast('단축칸이 다 차 있습니다. 스킬 창에서 넣어 주세요', 2600), 1700); } if ($('modal').classList.contains('on') && /^(skills|bag|menu|char)$/.test(dlgKind)) openDlg(dlgKind); }
   else return; save(); }
 // ---- 착용: 양손 무기와 방패는 함께 못 든다, 반지는 2칸
 // what is worn is part of the HP the server counts: the save goes up at once instead of a few seconds later (several changes in a row: once)
@@ -3776,9 +3779,9 @@ const PVS = { q: [], t: -9, sent: -9 }, pvFoe = e => !!e && !!e.live && !e.dead 
 const pvNear = e => Math.hypot(e.x - P.x, e.z - P.z) <= PVR;
 const foesAt = (x, z, r) => { if (GHO || P.auto || !LIV || !LIV.on) return []; const T = P.target; return (DU.in ? others : T && T.kind === 'pc' ? [T] : []).filter(e => pvFoe(e) && pvNear(e) && Math.hypot(e.x - x, e.z - z) < r + e.r); };
 const allAt = (x, z, r) => { const L = foesAt(x, z, r); return L.length ? alive(x, z, r).concat(L) : alive(x, z, r); };
-function pvSkill(m, r, sk) { if (!P.dead && pvFoe(m) && pvNear(m)) PVS.q.push([m, Math.max(1, Math.round(r.v)), r.crit ? 1 : 0, clock, sk]); }   /* sk: which spell it was - the server knows its element and takes the 속성 방어 of the one struck */
+function pvSkill(m, r, sk) { if (!P.dead && pvFoe(m) && pvNear(m)) PVS.q.push([m, Math.max(1, Math.round(r.v)), r.crit ? 1 : 0, clock, sk || 'atk']); }   /* sk: which spell it was, 'atk': no magic - the server knows its element and takes the 속성 방어 of the one struck */
 function pvFlush() { if (!PVS.q.length || clock - PVS.t < 0.25) return; PVS.t = clock; const q = P.dead ? [] : PVS.q.filter(b => clock - b[3] < 2 && pvFoe(b[0])); PVS.q = q;
-  for (let n = 0; n < 2 && q.length; n++) { PVS.sent = clock; livSend({ t: 'ph', L: q.splice(0, 4).map(b => { b[0].pvK = b[2] ? 'crit' : 'skill'; return b[4] ? [b[0].id, b[1], b[4]] : [b[0].id, b[1]]; }) }); } }
+  for (let n = 0; n < 2 && q.length; n++) { PVS.sent = clock; livSend({ t: 'ph', L: q.splice(0, 4).map(b => { b[0].pvK = b[2] ? 'crit' : 'skill'; return [b[0].id, b[1], b[4]]; }) }); } }
 /* a skill aimed at one person: said beforehand when they may not be fought, so that no mana is lost */
 function pvBar1(e) { if (!e || e.kind !== 'pc' || pvFoe(e)) return false; const t = PVNO[ptMate(e) ? 'party' : pvWhy(e)]; if (t) toast(t.replace('{ml}', PV.ml)); return true; }
 const PVAIM = new Set(['k_shove', 'k_charge', 'a_ice', 'm_frost', 'm_chain', 'm_judge']);
@@ -4720,19 +4723,25 @@ function afBit(c, f, k, n, fps, X, Y, w, e) { const q = f.q, i = (k & 1) * 12 + 
 const afLay = (c, x0, x, y, w, h, X, Y, s) => c.drawImage(STI.im, x0 + x, 400 + y, w, h, X + x * s, Y + y * s, w * s, h * s);
 /* which places are set, by how many afflicted there are: up to 8 of them (and always the hero and the target), up to 24, more; one step fewer for a body that suffers from two of them at once */
 const AFO = { burn: [[3, 4, 1, 2, 0, 5, 6, 7, 8], [3, 4, 1, 2, 0, 5, 6], [1, 2, 5, 6]], poison: [[3, 4, 1, 2, 0, 5, 6, 10, 7, 8], [1, 2, 0, 5, 6, 10, 7, 8], [1, 2, 5, 6]] }, trapW = (r, f, M) => { const u = Math.min(1, (clock - f.t) / 0.16); return Math.max(2.5, Math.min(6.5, r * 4.9)) * M * (1 + 0.35 * (1 - u) * (1 - u)); };
+/* stunned: a golden halo over the head with stars circling it, as it was up to V388 (the owner likes it better than the stars of the sheet, 2026-12-31). The far side of the circle is smaller and dimmer; three stars instead of five in a crowd */
+function afStun(c, m, h, M, fi) { const few = AFP > 14 && m !== P.target && m !== P, n = few ? 3 : 5, R0 = Math.max(0.32, (m.r || 0.4) * 0.9), [Xc, Yc] = toScr(m.x, m.z, h + 0.12); c.globalCompositeOperation = 'lighter';
+  if (!few) fxGr(c, 'swirl', '#ffd870', Xc, Yc, R0 * 1.3 * M, -clock * 5, 0.4 * fi); fxSp(c, 'glow', '#ffd060', Xc, Yc, R0 * 2.4 * M, R0 * 1.2 * M, 0, 0.3 * fi);
+  for (let i = 0; i < n; i++) { const a = clock * 4.2 + i * 6.2832 / n, b = Math.sin(a), d = (b + 1) * 0.5, [X, Y] = toScr(m.x + Math.cos(a) * R0, m.z + b * R0, h + 0.22 + 0.07 * Math.sin(clock * 6 + i)), sz = (0.5 + 0.22 * d) * M;
+    if (!few) fxSp(c, 'glow', '#ffb830', X, Y, sz * 1.3, sz * 1.3, 0, (0.3 + 0.3 * d) * fi); fxSp(c, i & 1 ? 'sparkle' : 'star', i & 1 ? '#fff6d0' : '#ffe070', X, Y, sz, sz, clock * 3 + i, (0.7 + 0.3 * d) * fi); } }
 /* r: the body's radius, h: its height, h0: how high above the ground it hangs (a flyer), in metres as they look on the screen (figures are drawn HS times their measure) */
 function afDraw(c, m, f, r, h, h0, M) { const [X, Y] = toScr(m.x, m.z, 0); f.r = r; if (X < -160 || Y < -60 || X > innerWidth + 160 || Y > innerHeight + 260) return; if (AFC !== clock) { AFC = clock; AFP = AFN; AFN = 0; } AFN++;
   if (f.slow > 0 && !(m.chillT > 0) && !(f.b & AF.ice) && frbIm()) chillOn(c, m, r, h, f.slow * 0.5, M);
   if (f.b & AF.root && f.rk === AF.vine) { if (!f.vn && AFP <= 14) f.vn = fx.find(o => o.t === 'rootspk' && (o.m === m || Math.hypot(o.x - m.x, o.z - m.z) < 1.2)) || rootHold(m); } else if (f.vn) { const o = f.vn; f.vn = null; if (o.vnH) o.life = Math.min(o.life, o.age + 0.5); }   /* 루트 스파이크: the spell draws its own roots; to one who did not see it cast (others' skills switched off, just come by) they stand there already risen */
   if (f.root > 0 && f.rk !== AF.vine && !(m.kbU > clock) && !m.pl) { if (f.rk !== AF.trap) { const o = f.kb || (f.kb = { t: 'kbind', m, ux: 0, uz: 0 }); o.age = clock - f.t; o.k0 = f.b & AF.root ? 0 : 1 - 0.07 * f.root; if (KBQ.length < 24) KBQ.push(o); } else if (stIm()) { const w = trapW(r, f, M); c.globalCompositeOperation = 'source-over'; c.globalAlpha = f.root; afLay(c, 384, 24, 46, 70, 24, X - w * 0.5, Y - w * 0.465, w / 128); } }
-  if (f.burn + f.poison + f.bleed + f.curse + f.stun > 0 && stIm()) { const me = m === P.target || m === P, one = AFP > 14 && !me, lv = Math.min(2, (me || AFP < 9 ? 0 : AFP < 25 ? 1 : 2) + ((f.burn > 0) + (f.poison > 0) + (f.bleed > 0) + (f.curse > 0) > 1 ? 1 : 0)), bu = f.burn > 0, po = f.poison > 0 && !(one && bu), cu = f.curse > 0 && !(one && (bu || po)), bl = f.bleed > 0 && !(one && (bu || po || cu));   /* in a crowd each body wears one of these four, the strongest */
+  if (f.burn + f.poison + f.bleed + f.curse > 0 && stIm()) { const me = m === P.target || m === P, one = AFP > 14 && !me, lv = Math.min(2, (me || AFP < 9 ? 0 : AFP < 25 ? 1 : 2) + ((f.burn > 0) + (f.poison > 0) + (f.bleed > 0) + (f.curse > 0) > 1 ? 1 : 0)), bu = f.burn > 0, po = f.poison > 0 && !(one && bu), cu = f.curse > 0 && !(one && (bu || po)), bl = f.bleed > 0 && !(one && (bu || po || cu));   /* in a crowd each body wears one of these four, the strongest */
     c.globalCompositeOperation = 'source-over'; if (bu || po || bl) { afAt(m, f, r, h, h0, M); const H = f.q[25], W = Math.max(f.q[24], H * 0.72);
       if (bl) { const w = Math.max(0.7 * M, Math.min(2.8 * M, Math.min(W, H) * 0.74)); c.globalAlpha = f.bleed; for (let k = 9; k < (lv === 2 ? 11 : 12); k++) afBit(c, f, k, 2, 11, X, Y, w * (k === 10 ? 0.84 : 1), 0); }
       if (po) { const w = Math.min(W * 0.66, H * 0.56) * (lv === 2 ? 1.15 : 1); for (const k of AFO.poison[lv]) { c.globalAlpha = f.poison * (k < 5 ? 0.8 : 0.68); afBit(c, f, k, 1, 10, X, Y, k < 5 ? w * 0.92 : w, k < 5 ? H * 0.17 : 0); } }
       if (bu) { const w = Math.min(W * 0.56, H * 0.42); for (const k of AFO.burn[lv]) { c.globalAlpha = f.burn * (k < 5 ? 0.94 : 0.88); afBit(c, f, k, 0, 17 + (k & 3), X, Y, w * (k < 3 ? 1 : k < 5 ? 0.8 : 0.76), k < 5 ? H * 0.13 : H * 0.06); }
         c.globalCompositeOperation = 'lighter'; if (m === P.target) fxSp(c, 'glow', '#ff7a1c', X + f.q[26], Y + f.q[27], W * 1.7, H * 1.5, 0, f.burn * (0.22 + 0.05 * Math.sin(clock * 13 + f.sd))); if (Math.random() < (AFP < 9 ? 0.3 : 0.06)) emberAt(m.x + (Math.random() - 0.5) * r * 2, m.z + (Math.random() - 0.5) * 0.4, h0 + Math.random() * (h - h0), 0, 0, 1.8, 0.5); } }
     if (cu) afCurse(c, f, X, Y - h0 * CP * M, Math.max(0.9, Math.min(4, r / 0.42)) * (h < r * 3.4 ? 1 + 0.5 * Math.abs(Math.sin((m.dir || 0) * Math.PI / 4)) : 1), Math.max(0.8, Math.min(4, (h - h0) / 1.55)), M, f.curse);   /* four-footed ones are long from the side */
-    if (f.stun > 0) { const i = Math.floor(clock * 22 + f.sd) % 12, W = Math.max(1.4, Math.min(4, r * 2.8)) * M, [Xh, Yh] = toScr(m.x, m.z, h + 0.1); c.globalCompositeOperation = 'source-over'; c.globalAlpha = f.stun; c.drawImage(STI.im, i * 112, 336, 112, 64, Xh - W / 2, Yh - W * 0.3, W, W * 0.571); } }
+  }
+  if (f.stun > 0) afStun(c, m, h, M, f.stun);
   c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1; }
 /* what lies on the ground under them, painted before the bodies are: frost that has crept out round chilled feet, and the far side of a shut trap with its shadow */
 function afGround(kx, ky) { if (!STI.ok) return; let on = 0; const M = PPM * SC, one = m => { const f = m.af, tr = f.root > 0 && f.rk === AF.trap && !m.pl, fr = f.slow > 0 && !(f.b & AF.ice); if (!tr && !fr || !f.r) return; const [X, Y] = toScr(m.x, m.z, 0); if (X < -140 || Y < -80 || X > innerWidth + 140 || Y > innerHeight + 80) return;
@@ -7486,7 +7495,7 @@ if (!S.ar || typeof S.ar !== 'object') S.ar = {}; const arOk = e => { if (!e) re
 function arToggle(i) { const e = S.qs[qI(i)]; if (!arOk(e)) return; S.ar = S.ar || {}; if (S.ar[e]) delete S.ar[e]; else S.ar[e] = 1; save(); qPaint(); toast(`${SKI[e] ? SKI[e].n : IT[e.slice(2)].n}: 재사용 ${S.ar[e] ? '켬' : '끔'}`); }
 // the same mark on the auto-buff bar (S.abx: entry -> 1 = switched off; a buff put on the bar starts switched on)
 if (!S.abx || typeof S.abx !== 'object') S.abx = {};
-function abToggle(i) { const e = S.ab[S.abp * AB_N + i]; if (!abOk(e)) return; if (S.abx[e]) delete S.abx[e]; else S.abx[e] = 1; save(); qPaint(); toast(`${SKI[e] ? SKI[e].n : IT[e.slice(2)].n}: 자동 사용 ${S.abx[e] ? '끔' : '켬'}`); }
+function abToggle(i) { const e = S.ab[S.abp * AB_N + i]; if (!abOk(e)) return; if (S.abx[e]) delete S.abx[e]; else S.abx[e] = 1; save(); qPaint(); toast(`${SKI[e] ? SKI[e].n : IT[e.slice(2)].n}: ${SKI[e] ? '재사용' : '자동 사용'} ${S.abx[e] ? '끔' : '켬'}`); }
 // ---- quick slots (S.qs): 's1' 's2' 's3' = the class skills, 'pot' = the best HP potion in the bag, 'i:<item id>' = any usable consumable
 // quick bar: 4 rows of 10 (S.qp = the row shown); the old single row of 8 becomes the start of row 1
 const QN = 10, QR = 4, QP = 10, QT = 40; if (!Array.isArray(S.qs)) { S.qs = [...new Set([...(DRU ? ['n_thorn', 'n_root', 'n_heal', 'n_wolf'] : ['s1']), ...SKL.filter(s => !s.pas).map(s => s.id)])].filter(known); if (NOATK() && S.qs[0]) S.ar[S.qs[0]] = 1; }   /* a new mage or druid has no plain blow, so its first spell starts with the reuse mark on */ if (S.qs.length !== QT) S.qs = [...S.qs.slice(0, QT), ...Array(QT).fill(null)].slice(0, QT);
@@ -7512,7 +7521,7 @@ S.qs = S.qs.map(e => e && SKI[e] && !known(e) ? null : e);
 /* calling companions again was a setting of its own (up to version 397): it is the reuse mark on their spells now */
 if (S.au && S.au.sum != null) { if (S.au.sum) for (const e of S.qs) if (e && SKI[e] && SKI[e].k === '소환') S.ar[e] = 1; delete S.au.sum; }
 const slotEl = (b, k, i) => ({ k, i, b, cv: b.querySelector('canvas'), qi: b.querySelector('.qi'), cd: b.querySelector('.cd'), ct: b.querySelector('.cdt'), cn: b.querySelector('.cnt'), ar: b.querySelector('.ar') });
-for (const b of [...[...Array(QP * 2)].map((_, i) => $('q' + i)), $('qM')]) b.insertAdjacentHTML('beforeend', '<span class="ar" title="자동 사용 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M19.6 9.2A8 8 0 0 0 5.4 7"/><path d="M4.4 14.8A8 8 0 0 0 18.6 17"/><path d="M4.8 3.2v4.3h4.3"/><path d="M19.2 20.8v-4.3h-4.3"/></svg></span>');   // the recycle mark: auto use of the skill in that slot
+for (const b of [...[...Array(QP * 2)].map((_, i) => $('q' + i)), $('qM')]) b.insertAdjacentHTML('beforeend', '<span class="ar" title="재사용 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M19.6 9.2A8 8 0 0 0 5.4 7"/><path d="M4.4 14.8A8 8 0 0 0 18.6 17"/><path d="M4.8 3.2v4.3h4.3"/><path d="M19.2 20.8v-4.3h-4.3"/></svg></span>');   // the recycle mark: auto use of the skill in that slot
 /* qM: the first cell once more, large in the corner of a phone, for a hero without a plain blow */ const QB = [...[...Array(QP * 2)].map((_, i) => slotEl($('q' + i), 'q', i)), slotEl($('qM'), 'q', 0)], HB = slotEl($('qHp'), 'h', 0), AB = [], ALLS = [...QB, HB];
 const sGet = (k, i) => k === 'q' ? S.qs[qI(i)] : k === 'Q' ? S.qs[i] : k === 'h' ? S.hq : k === 'A' ? S.ab[i] : S.ab[S.abp * AB_N + i];   // 'a': the visible auto-buff slot i, 'A': auto-buff entry i on any row
 const sSet = (k, i, v) => { if (k === 'q') S.qs[qI(i)] = v; else if (k === 'Q') S.qs[i] = v; else if (k === 'h') S.hq = v; else if (k === 'A') S.ab[i] = v; else S.ab[S.abp * AB_N + i] = v; };
@@ -7935,7 +7944,7 @@ if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm 
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
   // ui/dragon.js begins when its style sheet is here, and sets the class dg itself. One that fails is asked for again with the waits of loadScript; until it comes the older interface stands whole: never the new sheet without its bars
   let was = document.documentElement.classList.contains('dg'); DGC.see = () => { const on = document.documentElement.classList.contains('dg'); if (on === was) return; was = on; resize(); invFit(); };
-  const go = n => loadScript('ui/dragon.js?v=406', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
+  const go = n => loadScript('ui/dragon.js?v=410', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
   DGC.then(() => setTimeout(go, 0, 0)); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 $('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = startAt(); else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
@@ -8417,7 +8426,7 @@ function pvSafe(x, z) { if (!WORLD || inOld(x, z, 0)) { const [a, b] = T2(x, z),
 function pvWhy(e) { const A = duelAt(e.x, e.z); if (A && A === DU.in) return ''; if (A || DU.in) return 'line'; return !PV.on ? 'off' : !pvCan() || pvSafe(e.x, e.z) ? 'safe' : (S.lv | 0) < PV.ml ? 'low' : (e.lv | 0) < PV.ml ? 'guard' : ''; }
 function pvAl(m) { const was = PV.pk; PV.al = m.v | 0; PV.pk = m.pk | 0; PV.lw = lawI(m.lw, PV.pk); PV.pu = m.pu ? clock + m.pu : 0; PV.on = m.on ? 1 : 0; PV.ml = m.ml || 16; const d = $('alDf'); if (d) { d.style.display = ''; $('alT').textContent = PV.al; $('alT').style.color = LAWC[PV.lw]; $('alN').textContent = lawN(PV.lw); }
   if (PV.pk !== was) log(PV.pk === 1 ? '먼저 공격해 이름이 보라색이 되었습니다. 그동안은 누가 반격해도 죄가 되지 않습니다.' : PV.pk === 2 ? '성향이 카오틱이 되었습니다. 누가 공격해도 죄가 되지 않습니다. 쓰러지면 경험치를 더 잃고, 물건도 반드시 떨어뜨립니다.' : was === 2 ? '성향이 회복되어 카오틱에서 벗어났습니다.' : '보라색 이름이 풀렸습니다.'); }
-function pvBlow(m, mult, kind) { if (m.dead || m.gone || !LIV || !LIV.on || kind === 'skill' && !pvFoe(m)) return; const sk = mult >= 2 ? 's1' : mult > 1 ? 's2' : '', r = dmgRoll(m, sk); m.hitT = 0.35; m.pvK = r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'; if (kind === 'skill') PVS.sent = clock; livSend({ t: 'ph', L: [[m.id, r.v]] }); }
+function pvBlow(m, mult, kind) { if (m.dead || m.gone || !LIV || !LIV.on || kind === 'skill' && !pvFoe(m)) return; const sk = mult >= 2 ? 's1' : mult > 1 ? 's2' : '', r = dmgRoll(m, sk); m.hitT = 0.35; m.pvK = r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'; if (kind === 'skill') PVS.sent = clock; livSend({ t: 'ph', L: [[m.id, r.v, sk || 'atk']] }); }
 function pvDealt(m) { const e = LIV.ents.get(m.id); if (!e) return; if (m.m > 0) { e.max = m.m; e.hp = Math.min(m.m, m.h); if (m.h <= 0 && DU.in) setTimeout(() => { if (e.hp <= 0) { e.hp = e.max; if (PV.sel === e) pvBar(e); } }, 3000); /* the beaten one stands up whole again */ } if (!m.o) addNum(e, m.v, m.v > 0 ? e.pvK || 'hit' : 'miss'); if (PV.sel === e) pvBar(e); }
 function pvTaken(m) { if (P.dead) return; const e = LIV.ents.get(m.id); if (!(m.v > 0)) { addNum(P, 0, 'miss'); return; } hurtPlayer(m.v, null, 1); if (e && clock - (PV.hitT || 0) > 6) log(`${e.name}의 공격을 받고 있습니다.`); PV.hitT = clock; if (P.auto && !P.dead && au('pvp') !== 'go') { if (au('pvp') === 'home' && !ZN.safe && have('tp_home') > 0) auHome('다른 모험가의 공격을 받아 마을로 귀환합니다.'); else auStop('다른 모험가의 공격을 받아 자동 사냥을 멈춥니다.'); } }
 function pvNo(m) { if (m.c === 'down' || clock - PVS.sent < 1 && /^(line|none|safe|far)$/.test(m.c)) return;   /* a skill that was under way as they left or fell: nothing happens and they stay named */ const t = PVNO[m.c]; if (t) toast(t.replace('{ml}', PV.ml)); if (P.target && P.target.kind === 'pc' && P.target.id === m.id && m.c !== 'far' && m.c !== 'wall') { P.target = null; P.engage = false; } }
@@ -9289,6 +9298,8 @@ function gK() { gq('gate').style.setProperty('--k', Math.max(1, Math.min(1.7, in
 function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); addEventListener('resize', gK); gq('gFoot').textContent = '드라엔  ·  버전 ' + V + (ONL ? '' : '  ·  연습용'); SND.mood('title');
   gStage('sel', gq('gStageS')); gStage('make', gq('gStageM')); g3Touch(); setTimeout(() => g3Load(), 900);
   try { const sid = localStorage.getItem('draen-saveid'); if (sid) { gq('gId').value = sid; gq('gSaveId').checked = true; } gq('gAuto').checked = !!localStorage.getItem(ACC.sk); } catch (e) {}
+  /* came by an invitation link: the code stands in the form already, and somebody without an account on this device begins at the form */
+  if (ONL) try { const iv = localStorage.getItem('draen-inv'); if (iv) { gq('gRCode').value = iv; if (!ACC.sess() && !localStorage.getItem('draen-saveid')) gForm(true); } } catch (e) {}
   gate.addEventListener('keydown', e => e.stopPropagation()); gate.addEventListener('keyup', e => e.stopPropagation());
   gate.addEventListener('click', e => { const b = e.target.closest('[data-g],[data-srv],[data-slot],[data-cls],[data-sex]'); const tl = gq('gTitle');
     if (!b) { if (GATE.scr === 'gTitle' && !tl.classList.contains('form')) { GATE.s = ACC.sess(); if (GATE.s) gResume(); else gForm(false); } return; }
@@ -9329,7 +9340,7 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
     if (ONL) { const by = gq('gRBy').value.trim(); if (!/^(19|20)\d\d$/.test(by)) return gMsg('gRMsg', TRI.err.birth_need); if (!gq('gRAg1').checked || !gq('gRAg2').checked) return gMsg('gRMsg', TRI.err.agree_need); gMsg('gRMsg', '계정을 만드는 중…', 1); const r = await ONL.call('POST', '/register', { id, pw, code: gq('gRCode').value.trim(), by: +by, ok: 1 });
       if (r.s !== 200) return gMsg('gRMsg', r.j.err === 'id_taken' ? '이미 사용 중인 아이디입니다.' : r.j.err === 'id_banned' || r.j.err === 'bad_id' ? '사용할 수 없는 아이디입니다.' : r.j.err === 'bad_pw' ? '비밀번호는 영문과 숫자를 섞어 6자 이상이어야 합니다.' : r.j.err === 'too_young' ? `만 ${r.j.min || 14}세 이상만 가입할 수 있습니다.` : GINV[r.j.err] || gNetErr(r));
       ONL.setTok(r.j.tok, gq('gAuto').checked); ONL.mirror(r.j); gq('gRBy').value = ''; gq('gRAg1').checked = gq('gRAg2').checked = false;
-      gq('gRPw').value = gq('gRPw2').value = ''; gHide(); gMsg('gRMsg', ''); gq('gId').value = id; GATE.s = { id, srv: null }; ACC.setSess(GATE.s); ACC.setAuto(gq('gAuto').checked ? GATE.s : null); gToast('계정을 만들었습니다'); return gAfterLogin(); }
+      gq('gRPw').value = gq('gRPw2').value = ''; gHide(); gMsg('gRMsg', ''); try { localStorage.removeItem('draen-inv'); gq('gRCode').value = ''; } catch (er) {} gq('gId').value = id; GATE.s = { id, srv: null }; ACC.setSess(GATE.s); ACC.setAuto(gq('gAuto').checked ? GATE.s : null); gToast('계정을 만들었습니다'); return gAfterLogin(); }
     let d = ACC.db(); if (d.u[id]) return gMsg('gRMsg', '이미 사용 중인 아이디입니다.' + gOff()); gMsg('gRMsg', '계정을 만드는 중…', 1);
     const salt = gHex(crypto.getRandomValues(new Uint8Array(16))), h = await gHash(pw, salt); d = ACC.db(); if (d.u[id]) return gMsg('gRMsg', '이미 사용 중인 아이디입니다.');
     d.u[id] = { id, salt, h, c: {}, ct: Date.now(), la: Date.now() }; if (!ACC.put(d)) return gMsg('gRMsg', '저장 공간이 부족해 계정을 만들지 못했습니다.');

@@ -14,6 +14,7 @@
   const most = (T, magic, silver) => T ? 1 + ((magic && T.elt ? Math.max(0, N.up) : 0) + (silver && T.sil ? N.sil : 0)) / 100 : 1;
   /* what magic of an element is multiplied by for one who wears these steps ([0, 불, 물, 바람, 땅]) */
   const cut = (el, w) => { el = no(el); return el && w ? 1 - Math.min(TOP, Math.max(0, w[el] || 0)) * N.def / 100 : 1; };
+  const low = w => Math.min(1, ...[1, 2, 3, 4].map(e => cut(e, w)));   /* the least of the four */
   const set = v => { for (const k in N0) N[k] = v && typeof v[k] === 'number' ? v[k] : N0[k]; };
   /* the skills that are magic, by their number: every spell of the mage (his staff's own blow, s1, is 불), the druid's two, and those written on a sword */
   const SPELL = { mage: { s1: 1, s2: 1, m_pillar: 1, m_meteor: 1, m_frost: 2, m_tornado: 2, m_blizzard: 2, m_prison: 2, m_chain: 3, m_judge: 3 }, druid: { n_thorn: 4, n_root: 4 }, sword: { m_pillar: 1, m_meteor: 1, m_chain: 3 } };
@@ -33,5 +34,5 @@
       + 'x_bone_tyrant w70';
   const T0 = {}; for (const e in ELT) for (const k of ELT[e].split(' ')) (T0[k] = T0[k] || [0, 0])[0] = +e; for (const k of SIL.split(' ')) (T0[k] = T0[k] || [0, 0])[1] = 1;
   const lay = MT => { for (const k in MT) { const T = MT[k]; if (!T || !T.name) continue; const t = T0[k] || [0, 0]; if (T.elt == null) T.elt = t[0]; if (T.sil == null) T.sil = t[1]; } };
-  return { N, N0, TOP, NAME, KEY, DEF, BEATS, T0, SPELL, MAT, no, rel, mul, most, cut, set, spell, silver, lay };
+  return { N, N0, TOP, NAME, KEY, DEF, BEATS, T0, SPELL, MAT, no, rel, mul, most, cut, low, set, spell, silver, lay };
 });

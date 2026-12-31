@@ -45,6 +45,15 @@ $('lf').addEventListener('submit', async ev => {
 });
 $('out').addEventListener('click', async () => { try { await api('POST', 'logout', {}); } catch (e) { } showLogin(); });
 
+/* ---- the control room as an app on the phone's home screen. Chrome hands over its install prompt; elsewhere the card says where the menu is */
+{ const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); let ev = null;
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  $('inst').hidden = app || !(ios || /Android/.test(navigator.userAgent));
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; $('inst').hidden = false; });
+  addEventListener('appinstalled', () => { ev = null; $('inst').hidden = true; toast('설치했어요. 홈 화면의 "드라엔 운영실"을 누르면 바로 열려요.'); });
+  $('instgo').addEventListener('click', async () => { if (ev) { const e = ev; ev = null; e.prompt(); await e.userChoice; return; }
+    $('insth').textContent = ios ? '사파리 아래쪽의 공유 단추를 누르고 "홈 화면에 추가"를 고르세요.' : '브라우저 오른쪽 위(또는 아래)의 메뉴를 열고 "홈 화면에 추가" 또는 "앱 설치"를 누르세요.'; $('insth').hidden = false; }); }
+
 /* ---- tabs */
 function tabs() { $('tabs').innerHTML = TABS.map(([k, n, l]) => { const s = l && lights[l] != null ? lights[l] : null; return `<a href="#${k}" data-k="${k}">${s != null ? `<s style="background:var(--${SC[s]})" title="${SN[s]}"></s>` : ''}${n}</a>`; }).join(''); mark(); }
 const cur = () => { const k = location.hash.slice(1); return TABS.some(t => t[0] === k) ? k : 'home'; };
@@ -221,17 +230,24 @@ async function pay() {
 
 /* ---- 관리자 */
 /* invitation codes of the closed test: make, see who used each, switch off (with or without the accounts made with it) */
+let invGame = ''; const invBtns = c => invGame ? `<button type="button" class="main" data-inv="send" data-code="${esc(c)}">링크 보내기</button><button type="button" data-inv="copy" data-code="${esc(c)}">링크 복사</button>` : '';
 async function invite() {
   if (me.role === 'viewer') { $('invstate').innerHTML = ''; $('invf').hidden = true; $('invlist').innerHTML = '<p class="sample">초대 코드는 운영자와 총괄만 볼 수 있어요.</p>'; return; }
-  const I = await api('GET', 'invites'), own = me.role === 'owner'; $('invf').hidden = !own;
+  const I = await api('GET', 'invites'), own = me.role === 'owner'; $('invf').hidden = !own; invGame = I.game || '';
   $('invstate').innerHTML = I.on ? '<div class="alert g"><h3>초대 코드가 있어야 가입할 수 있어요 (켜짐)</h3><p>코드 없이 가입하려는 사람은 서버가 거절해요. 이 스위치는 서버 설정(INVITE_ONLY)에 있어요.</p></div>' : '<div class="alert y"><h3>지금은 누구나 가입할 수 있어요 (초대 전용 꺼짐)</h3><p>서버 설정의 INVITE_ONLY가 0이에요. 비공개 테스트 중이라면 개발 담당에게 1로 바꿔 달라고 말해 주세요.</p></div>';
   const st = r => !r.on ? (r.block ? pill('r', '꺼짐 · 계정도 막음') : pill('y', '꺼짐')) : r.expires && r.expires <= I.now ? pill('y', '기한 지남') : r.used >= r.max ? pill('y', '다 씀') : pill('g', '쓸 수 있음');
-  $('invlist').innerHTML = I.rows.length ? `<table class="stack"><thead><tr><th>코드</th><th>상태</th><th>사용</th><th>기한</th><th>가입한 계정</th><th>메모</th><th>관리</th></tr></thead><tbody>${I.rows.map(r => `<tr><td><b>${esc(r.code)}</b></td><td>${st(r)}</td><td>${r.used} / ${r.max}명</td><td>${r.expires ? when(r.expires) : '없음'}</td><td>${r.users.length ? r.users.map(u => `${esc(u.acc)} <span class="sample">${when(u.t)}</span>`).join('<br>') : '-'}</td><td>${esc(r.note)}<br><span class="sample">${esc(r.by)} · ${when(r.created)}</span></td><td>${own ? `<div class="btns flat">${r.on ? `<button type="button" data-inv="off" data-code="${esc(r.code)}">끄기</button><button type="button" data-inv="shut" data-code="${esc(r.code)}">끄고 계정도 막기</button>` : `<button type="button" data-inv="on" data-code="${esc(r.code)}">다시 켜기</button>${r.block ? '' : `<button type="button" data-inv="shut" data-code="${esc(r.code)}">계정도 막기</button>`}`}</div>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="sample">아직 만든 코드가 없어요.</p>';
+  $('invlist').innerHTML = I.rows.length ? `<table class="stack"><thead><tr><th>코드</th><th>상태</th><th>사용</th><th>기한</th><th>가입한 계정</th><th>메모</th><th>관리</th></tr></thead><tbody>${I.rows.map(r => `<tr><td><b>${esc(r.code)}</b></td><td>${st(r)}</td><td>${r.used} / ${r.max}명</td><td>${r.expires ? when(r.expires) : '없음'}</td><td>${r.users.length ? r.users.map(u => `${esc(u.acc)} <span class="sample">${when(u.t)}</span>`).join('<br>') : '-'}</td><td>${esc(r.note)}<br><span class="sample">${esc(r.by)} · ${when(r.created)}</span></td><td>${own ? `<div class="btns flat">${r.on && r.used < r.max && !(r.expires && r.expires <= I.now) ? invBtns(r.code) : ''}${r.on ? `<button type="button" data-inv="off" data-code="${esc(r.code)}">끄기</button><button type="button" data-inv="shut" data-code="${esc(r.code)}">끄고 계정도 막기</button>` : `<button type="button" data-inv="on" data-code="${esc(r.code)}">다시 켜기</button>${r.block ? '' : `<button type="button" data-inv="shut" data-code="${esc(r.code)}">계정도 막기</button>`}`}</div>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="sample">아직 만든 코드가 없어요.</p>'; stack();
 }
 $('invf').addEventListener('submit', async e => { e.preventDefault(); $('inverr').textContent = '';
-  try { const r = await api('POST', 'invites', { max: $('invmax').value, days: $('invdays').value, n: $('invn').value, note: $('invnote').value.trim() }); $('invnew').innerHTML = `<div class="alert g"><h3>새 코드 ${r.codes.length}개</h3><p>${r.codes.map(esc).join(' &nbsp; ')}</p><p>이 코드를 초대할 분에게만 알려 주세요.</p></div>`; toast('초대 코드를 만들었어요.'); await invite(); } catch (x) { if (x.message !== 'login') $('inverr').textContent = say(x.message); } });
+  try { const r = await api('POST', 'invites', { max: $('invmax').value, days: $('invdays').value, n: $('invn').value, note: $('invnote').value.trim() }); $('invnew').innerHTML = `<div class="alert g"><h3>초대 링크 ${r.codes.length}개</h3>${r.codes.map(c => `<p><b>${esc(c)}</b></p><div class="btns">${invBtns(c)}</div>`).join('')}<p class="top8">초대할 분에게만 보내 주세요. 링크를 가진 사람은 정한 사람 수까지 누구나 가입할 수 있어요.</p></div>`; toast('초대 링크를 만들었어요.'); await invite(); } catch (x) { if (x.message !== 'login') $('inverr').textContent = say(x.message); } });
 const INV = { off: ['코드 끄기', c => [`${c} 코드로는 더 가입할 수 없어요.`, '이미 이 코드로 가입한 계정은 그대로 들어와요.'], { on: 0 }, '코드를 껐어요.'], shut: ['코드 끄고 계정도 막기', c => [`${c} 코드로는 더 가입할 수 없어요.`, '이 코드로 가입한 계정은 로그인이 안 되고, 지금 접속 중이면 바로 끊겨요.', '캐릭터와 아이템은 지워지지 않아요. 코드를 다시 켜면 다시 들어올 수 있어요.'], { on: 0, block: 1 }, '코드를 끄고 계정 접속을 막았어요.'], on: ['코드 다시 켜기', c => [`${c} 코드를 다시 쓸 수 있어요 (남은 자리와 기한 안에서).`, '막혀 있던 계정도 다시 들어올 수 있어요.'], { on: 1 }, '코드를 다시 켰어요.'] };
-$('invlist').addEventListener('click', e => { const k = e.target.dataset.inv, c = e.target.dataset.code, A = INV[k]; if (!A) return;
+/* a link that brings the code along: handed to the phone's own share sheet (카카오톡, 문자), or copied */
+async function invSend(c, copy) { const url = invGame + '?inv=' + c, text = '드라엔 비공개 테스트에 초대합니다. 아래 링크로 들어와 가입하면 됩니다.';
+  if (!copy && navigator.share) { try { await navigator.share({ title: '드라엔', text, url }); } catch (e) { if (e.name !== 'AbortError') return invSend(c, 1); } return; }
+  try { await navigator.clipboard.writeText(text + '\n' + url); toast('링크를 복사했어요. 대화창에 붙여 넣으세요.'); } catch (e) { prompt('아래 주소를 복사하세요.', url); } }
+const invPress = e => { const k = e.target.dataset.inv; if (k !== 'send' && k !== 'copy') return false; invSend(e.target.dataset.code, k === 'copy'); return true; };
+$('invnew').addEventListener('click', invPress);
+$('invlist').addEventListener('click', e => { if (invPress(e)) return; const k = e.target.dataset.inv, c = e.target.dataset.code, A = INV[k]; if (!A) return;
   confirmBox(`${A[0]}: ${c}`, A[1](c), '작업 기록에 남아요.', A[0], async () => { await api('POST', 'invites/state', Object.assign({ code: c }, A[2])); toast(A[3]); await invite(); }); });
 
 /* the test run: dates, ages, head counts, how long records stay; and erasing one account */
