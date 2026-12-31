@@ -554,6 +554,17 @@ def way_down(A, PR, name, shut):                # the stairs that lead down, as 
     return dict(width=q['들어서는 자리']['너비_m'])
 
 
+def yard_floor(A, PR, name):                    # the graveyard's ground as handed over: the pieces of its broken road and of the chapel's paving, each a file of its own, laid flat; returns how much bare earth shows in the dry grass and how light the ground is, a metre apart on the area's own squares
+    d = os.path.join(arg('--bundles', ''), name); q = load(os.path.join(d, '자료.json')); o = q['0,0 의 자리(묘지 배치도 3)']; m = q['바탕 섞기']; at = [round(v + w) for v, w in zip(o, m['왼쪽 위 (0,0 에서 m)'])]
+    for i, p in enumerate(q['조각']):
+        n = f'c5_road_{i}'; x, z = round((o[0] + p['x']) * 16) / 16, round((o[1] + p['z']) * 16) / 16; src = next(f for f in (os.path.join(d, '조각', p['그림']), os.path.join(d, p['그림'])) if os.path.exists(f)); assert list(Image.open(src).size) == list(p['크기']), p['그림']
+        PR.files[f'q_{n}.webp'] = open(src, 'rb').read(); PR.P[n] = dict(b=n, c='floor', s=[0, 0, 0, *p['크기'], round(p['왼쪽 위(점)'][0] - (x - o[0]) * K, 2), round(p['왼쪽 위(점)'][1] - (z - o[1]) * K * SP, 2)], t=0, ppm=K, jit=0, im=f'q_{n}.webp', gl=1); A.place(n, x, z, '예배당')
+
+    def lay(f):
+        a = np.asarray(Image.open(os.path.join(d, '바탕', f)).convert('L'), np.float32); j, i = np.arange(A.nz * B + 1) + A.bj * B - A.oz - at[1], np.arange(A.nx * B + 1) + A.bi * B - A.ox - at[0]; return a[np.clip(np.round(j).astype(int), 0, a.shape[0] - 1)[:, None], np.clip(np.round(i).astype(int), 0, a.shape[1] - 1)[None]]
+    return lay(m['그림'][0]), lay(m['그림'][1])
+
+
 def chapel_walls(A, PR, name, shut):            # the walls of the ruined chapel, as handed over: their shadow in one picture under everybody (half the size it is shown at), then the walls, eight slices to a picture, each slice with the depth it stands at
     d = os.path.join(arg('--bundles', ''), name); q = load(os.path.join(d, '자료.json')); o = q['0,0 의 자리(묘지 배치도 3)']; pic = lambda f: np.array(Image.open(os.path.join(d, f)).convert('RGBA')); six = lambda v: round(v * 16) / 16
 
@@ -649,7 +660,7 @@ def yard(C, D, PR, R):
     for m in range(4000):
         x, z = own.uniform(224, 299), own.uniform(200, 275); j, i = A.cell(x, z); v = ch[int(z + A.oz - A.bj * B + 0.5), int(x + A.ox - A.bi * B + 0.5)]; tuft = m % 5 > 2
         if not 40 < v < 215 or sh[j, i] or tuft and near[j, i] or any(math.dist((x, z), q[:2]) < (3.2 if q[2] == tuft else 1.6) for q in have): continue
-        have.append((x, z, tuft)); A.place(game(pick(GRASS if tuft else SET['깨진 돌'], x, z)), x, z, '마당 끝')
+        have.append((x, z, tuft)); 0 if Q.get('바닥 묶음') and not tuft else A.place(game(pick(GRASS if tuft else SET['깨진 돌'], x, z)), x, z, '마당 끝')
     r = Q['마당 둘레 비석']; edge = np.argwhere(ch > 110) + (A.bj * B - A.oz, A.bi * B - A.ox); own, low, tried = random.Random(r['씨']), [], 0      # low headstones in loose heaps of two and three round the paving; one walks through them
     free = lambda x, z, d: r['띠_m'][0] < np.hypot(edge[:, 0] - z, edge[:, 1] - x).min() < r['띠_m'][1] and all(math.dist((x, z), q[:2]) > 1.1 for q in have) and not sh[A.cell(x, z)[0] - 2:A.cell(x, z)[0] + 3, A.cell(x, z)[1] - 2:A.cell(x, z)[1] + 3].any() and all(to_line((x, z), w['줄']) > r['길 가운데에서_m'] for w in G['길']) and all(math.dist((x, z), q) > d for q in G['막지않는비석'])
     for m in r['무리']:
@@ -669,7 +680,7 @@ def yard(C, D, PR, R):
         w = stairs['width'] / 2; into = dict(p=A.at((front[0] + ins[0] * 2.4, front[1] + ins[1] * 2.4)), r=round(math.hypot(w, 2.4), 2), at=A.at(free_at(A, seen, (front[0] - ins[0] * 5, front[1] - ins[1] * 5))))
     mouths = {e['이름']: dict(p=A.at(e['자리']), at=A.at(free_at(A, seen, min((s for s in G['안전한곳']), key=lambda s: math.dist(s['가운데'], e['자리']))['가운데']) or e['자리'])) for e in G['어귀']}
     zone = np.where(g | grow(g, 9), R['zi'], 0).astype(np.uint8)
-    return A, dict(seen=seen, zone=zone, outside=outside, kind=16, fl=[R['fl'][n] for n in fl], amounts=am, dark=0, tone=tone, look=look), into, mouths, G
+    return A, dict(seen=seen, zone=zone, outside=outside, kind=16, fl=[R['fl'][n] for n in fl], amounts=am, dark=0, tone=tone, look=look, **(dict(yard=yard_floor(A, PR, Q['바닥 묶음'])) if Q.get('바닥 묶음') else {})), into, mouths, G
 
 
 def to_line(p, L):                              # how far a place is from a line of places
@@ -758,7 +769,10 @@ def build(C, D, PR, fl):
     return dict(**more, v=1, table='', wait=C['기다림'], rooms=sum(rooms, []), far=far, zones=zones, portals=portals, calm=calm, bosses=boss, nomark=[[L['블록'][0] * B, L['블록'][1] * B, (L['블록'][0] + len(D['층']) * L['사이']) * B, (L['블록'][1] + 4) * B]], mt=mt, rgn=rgn, drop=drop, see=[s for A, _ in made for s in getattr(A, 'see', [])]), made, bad, (table, note, G)
 
 
-def FL_OLD(C, fl): return fl[C['묘지']['바닥'][-1]]        # the worn stone under the chapel: the one floor of the graveyard the land has not
+def FL_OLD(C, fl): return [fl[n] for n in C['묘지'].get('바닥 두 벌') or C['묘지']['바닥'][-1:]]        # the floors of the graveyard the land has not: its own dry grass and bare earth (or, without a bundle, the worn stone under the chapel)
+
+
+def yard_file(C, q): return os.path.join(arg('--bundles', ''), C['묘지']['바닥 묶음'], '바탕', q['그림'])
 
 
 BREAKS = [('문 하나의 폭을 2 m로', lambda D: D['층'][0]['문'][3].update(지나는폭_m=2.0)),
@@ -783,7 +797,8 @@ def main():
     if '--floors' in sys.argv: C['층 묶음'] = {k: dict(zip(('묶음', '설정'), v.split(':'))) for k, v in (q.split('=') for q in arg('--floors').split(','))}
     new = lambda: Props(C, arg('--art')); PR = new(); fdir = arg('--floor'); wf = {q['im']: q for q in load(os.path.join(W, 'world.json'))['floors'] if 'o' not in q}; FL = {'흑': dict(im='f_c5_dark.webp', c=[0, 0, 0], foot='stone', cut=1)}
     for n, q in C['바닥 그림'].items():
-        if q in wf: FL[n] = {k: v for k, v in wf[q].items() if k != 'm'}
+        if isinstance(q, dict): c = np.asarray(Image.open(yard_file(C, q)).convert('RGB'), np.float32).mean((0, 1)); FL[n] = dict(m=q['m'], im=f'f_c5_{len(FL)}.webp', c=[round(float(v)) for v in c], foot=q['foot'])
+        elif q in wf: FL[n] = {k: v for k, v in wf[q].items() if k != 'm'}
         else: c = np.asarray(Image.open(os.path.join(fdir, q + '.webp')).convert('RGB'), np.float32).mean((0, 1)); FL[n] = dict(im=f'f_c5_{len(FL)}.webp', c=[round(float(v)) for v in c], foot='stone')
     fl = {n: i for i, n in enumerate(FL)}
     if '--break' in sys.argv:
@@ -811,7 +826,8 @@ def main():
     ph = PR.pages({n: min(v) for n, v in at.items() if len(v) == 1})
     Image.new('RGB', (1021, 489)).save(os.path.join(O, 'f_c5_dark.webp'), 'WEBP', quality=10)
     for n, q in C['바닥 그림'].items():
-        if q not in wf: shutil.copyfile(os.path.join(fdir, q + '.webp'), os.path.join(O, FL[n]['im']))
+        if isinstance(q, dict): shutil.copyfile(yard_file(C, q), os.path.join(O, FL[n]['im']))
+        elif q not in wf: shutil.copyfile(os.path.join(fdir, q + '.webp'), os.path.join(O, FL[n]['im']))
     for A, o in made: blocks.update(join.write(sys.modules[__name__], A, PR, names, o, FL_OLD(C, fl)) if 'land' in o else write(A, PR, names, o['zone'], o['seen'], o['outside'], o['kind'], o['fl'], o['amounts'], o['dark'], o['tone']))
     if 'map' in made[0][1]: R['maps'] = [made[0][1]['map']]
     elif os.path.exists(os.path.join(O, 'c5_map.webp')): os.remove(os.path.join(O, 'c5_map.webp'))
@@ -821,7 +837,7 @@ def main():
     use = {n for n in names if n in PR.P}
     for _ in range(3): use |= {q for n in use for q in PR.P[n].get('an', [])} | {PR.P[n]['b'] for n in use}
     for e in PR.P.values(): 'fd' in e and e.update(fm=1)                                        # its walls thin out for monsters and other players too
-    R.update(table=sha, floors=[dict(m=[25, 25], **v) for v in FL.values()], blocks=blocks, names=list(names), size={n: PR.W[n]['s'][3:5] for n in names if n in PR.W}, ph=ph, props={n: e for n, e in PR.P.items() if n in use}); json.dump(R, open(os.path.join(O, 'crypt5.json'), 'w', encoding='utf8', newline=''), ensure_ascii=False, separators=(',', ':'))
+    R.update(table=sha, floors=[{'m': [25, 25], **v} for v in FL.values()], blocks=blocks, names=list(names), size={n: PR.W[n]['s'][3:5] for n in names if n in PR.W}, ph=ph, props={n: e for n, e in PR.P.items() if n in use}); json.dump(R, open(os.path.join(O, 'crypt5.json'), 'w', encoding='utf8', newline=''), ensure_ascii=False, separators=(',', ':'))
     json.dump(dict(table=sha, areas=[o['look'] for _, o in made], yard=dict(mouths=[[e['이름'], *made[0][0].at(e['자리'])] for e in D['묘지']['어귀']], closed=[[e['이름'], [made[0][0].at(p) for p in e['둘레']]] for e in D['묘지'].get('막은어귀', [])], **({'on': made[0][1]['say'], 'land': made[0][1]['field']} if 'land' in made[0][1] else {}))), open(see, 'w', encoding='utf8', newline='\n'), ensure_ascii=False, separators=(',', ':'))
     if O == W: shutil.copyfile(os.path.join(O, 'crypt5.json'), os.path.join(W, '../../server/shared/crypt5.json'))   # the server's own copy
     for (lv, el), q in sorted(table.items()): print(f"Lv{lv}{'*' if el else ''} hp {q['hp']} exp {q['exp']} coin {q['gold']} dmg {q['dmg']} ac {q['ac']} hit {q['hitB']} <- {q['of'][:8]}")

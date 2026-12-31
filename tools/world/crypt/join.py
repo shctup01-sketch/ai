@@ -126,7 +126,7 @@ def ground(X, A, o):
             if f in order: at = order.index(f) + 1
             else: order.insert(at, f); at += 1
     for k in L.on: q = [order.index(f) for f in W['blocks'][k][2]['fl']]; assert q == sorted(q), k
-    F = np.zeros((len(order) + 1, H, V), np.float32); T = np.full((A.nz * 64 + 1, A.nx * 128 + 1, 3), 128, np.float32); has = np.zeros((H, V), bool); ht = np.zeros(T.shape[:2], bool)
+    own = 2 if 'yard' in o else 1; F = np.zeros((len(order) + own, H, V), np.float32); T = np.full((A.nz * 64 + 1, A.nx * 128 + 1, 3), 128, np.float32); has = np.zeros((H, V), bool); ht = np.zeros(T.shape[:2], bool)
     for k in L.on:
         bi, bj = map(int, k.split('_')); i, j = bi - A.bi, bj - A.bj; s = (slice(j * B, j * B + 257), slice(i * B, i * B + 257)); x = np.asarray(Image.open(os.path.join(X.W, f'x_{k}.webp')).convert('RGB'))
         for n, f in enumerate(W['blocks'][k][2]['fl'][1:]): F[order.index(f)][s] = x[n // 3 * 257:n // 3 * 257 + 257, :, n % 3]
@@ -140,6 +140,7 @@ def ground(X, A, o):
     d = on(F, has, (1, 1)); T2 = np.moveaxis(T, 2, 0); dt = on(T2, ht, (4, 2))
     name = lambda im: next(i for i in order if FL[i]['im'] == im and i != 0) if im != 'f_bare.webp' else next((i for i in order if FL[i]['im'] == im and i != 0), None)
     ix = {n: order.index(name(n)) for n in LAYERS if name(n) is not None}; am = [a.astype(np.float32) for a in o['amounts']]; Y = np.zeros_like(F); path = am[2]; Y[ix['f_thin.webp']] = 255; Y[ix['f_heather.webp']] = am[0]; Y[ix['f_leaves.webp']] = am[1] * (1 - path / 255); Y[ix['f_bare.webp']] = path; Y[-1] = am[3]
+    if own == 2: Y[:] = 0; Y[-2] = 255; Y[-1] = o['yard'][0]          # its own dry grass and, over it, its own bare earth
     for k in L.on:                              # ten floors to a block at most: where the land's own leave no room the graveyard does without its heath, less and less of it over the 24 m before
         if len({order.index(f) for f in W['blocks'][k][2]['fl']} | set(ix.values())) > 10:
             bi, bj = map(int, k.split('_')); z, x = np.mgrid[0:H, 0:V]; z, x = z - (bj - A.bj) * B, x - (bi - A.bi) * B; Y[ix['f_heather.webp']] *= smooth(np.hypot(np.maximum(np.maximum(-x, x - B), 0), np.maximum(np.maximum(-z, z - B), 0)), 1, 24)
@@ -148,16 +149,16 @@ def ground(X, A, o):
     rest = np.where(has, 0, smooth(d + (n8 - 0.5) * 12 * smooth(d, 0, 8), 0, RIM)); M = np.maximum(M, rest)[None]; out = F * (1 - M) + Y * M
     # the road from the mouth to the land: the same bare earth as inside, worn thin at its sides and where the grass of the land begins
     x, z = np.meshgrid(np.arange(V) + A.bi * B - A.ox - o['m'][0], np.arange(H) + A.bj * B - A.oz - o['m'][1]); s, t = x * o['u'][0] + z * o['u'][1], x * o['v'][0] + z * o['v'][1]; lane = half(o['lane'] | o['g']) > 0.999
-    r = np.clip((o['w'] / 2 - 0.4 - np.abs(t)) / 2.6, 0, 1) * smooth(o['end'] + 0.5 - s, 0, 5) * (s > -6) * lane; r = np.minimum(r * (0.8 + 0.4 * n8), 1); b = ix['f_bare.webp']
+    r = np.clip((o['w'] / 2 - 0.4 - np.abs(t)) / 2.6, 0, 1) * smooth(o['end'] + 0.5 - s, 0, 5) * (s > -6) * lane; r = np.minimum(r * (0.8 + 0.4 * n8), 1); b = len(out) - 1 if own == 2 else ix['f_bare.webp']
     out[b] = np.maximum(out[b], 255 * r)
     for q in range(b + 1, len(out)): out[q] *= 1 - r
     ch = (M[0] > 0) | (r > 0); out = np.where(ch[None], np.where(out > 250, 255, out // 6 * 6), F); out[:, has & ~ch] = F[:, has & ~ch]
-    e = np.asarray(Image.fromarray(M[0].astype(np.float32)).resize((V, H)))[::4, ::2]; e = np.where(ht, np.where(half(o['g'])[::4, ::2] > 0, M[0][::4, ::2], 0), np.maximum(e, smooth(dt, 0, RIM * 1.3)))[..., None]; T = np.moveaxis(T2, 0, 2); T = np.where(e > 0, T * (1 - e) + 128 * e, T)
+    e = np.asarray(Image.fromarray(M[0].astype(np.float32)).resize((V, H)))[::4, ::2]; e = np.where(ht, np.where(half(o['g'])[::4, ::2] > 0, M[0][::4, ::2], 0), np.maximum(e, smooth(dt, 0, RIM * 1.3)))[..., None]; T = np.moveaxis(T2, 0, 2); l = o['yard'][1][::4, ::2, None] if own == 2 else 128; T = np.where(e > 0, T * (1 - e) + l * e, T)
     return order, out, (T + 0.5).clip(0, 255).astype(np.uint8)
 
 
 def write(X, A, PR, names, o, old):
-    """the blocks: those the land has under names of their own, the others as they are called. old: the region's number of the worn stone"""
+    """the blocks: those the land has under names of their own, the others as they are called. old: the region's numbers of the floors that are the graveyard's own"""
     L = o['land']; S, B, O = X.S, X.B, X.O; order, F, T = ground(X, A, o); lift = A.lift; out = {}; f = lambda t, n, e: os.path.join(O, f'{t}_{n}.{e}'); ins = ~o['outside']; say = {}
     D = L.d.copy(); new = ~L.has; D[new] = (3, 0, 3); D[new & (o['zone'] > 0), 1] = 256 - int(o['zone'].max()); D[ins, 0] = np.where(o['seen'][ins], 0, 1); D[ins, 1] = 256 - int(o['zone'].max()); D[ins, 2] = o['kind']; assert L.d[..., 1].max() < 200
     gone = {e[:2] for e in o['gone']}
@@ -165,14 +166,14 @@ def write(X, A, PR, names, o, old):
         for bi in range(A.nx):
             k = f'{A.bi + bi}_{A.bj + bj}'; s = (slice(bj * S, bj * S + S), slice(bi * S, bi * S + S)); on = k in L.on; n = 'c5_' + k if on else k; m = (slice(bj * B, bj * B + 257), slice(bi * B, bi * B + 257)); mine = [(q, x, z) for q, x, z, _ in A.put if math.floor(x / B) == A.bi + bi and math.floor(z / B) == A.bj + bj]
             if on and not mine and not any(e[0] == k for e in gone) and (D[s] == L.d[s]).all(): continue                     # nothing of it is touched
-            Image.fromarray(D[s]).save(f('d', n, 'png'), optimize=True); have = L.W['blocks'][k][2]['fl'] if on else [0]; fl = [q for q in range(len(F)) if (order + [None])[q] in have or F[q][m].max() > 0]; am = [F[q][m] for q in fl[1:]]; assert fl[0] == 0 and len(fl) <= 10, (k, fl)
+            Image.fromarray(D[s]).save(f('d', n, 'png'), optimize=True); have = L.W['blocks'][k][2]['fl'] if on else [0]; fl = [q for q in range(len(F)) if q < len(order) and order[q] in have or F[q][m].max() > 0]; fl = fl if len(fl) <= 10 else [q for q in fl if q == 0 or F[q][m].max() > 47]; am = [F[q][m] for q in fl[1:]]; assert fl[0] == 0 and len(fl) <= 13, (k, fl)
             x = np.zeros((257 * math.ceil(len(am) / 3), 257, 3), np.uint8)
             for i, a in enumerate(am): x[257 * (i // 3):257 * (i // 3) + 257, :, i % 3] = a
             Image.fromarray(x).save(f('x', n, 'webp'), 'WEBP', lossless=True, method=6); Image.fromarray(T[bj * 64:bj * 64 + 65, bi * 128:bi * 128 + 129]).save(f('t', n, 'webp'), 'WEBP', lossless=True, method=6)
             h = lift[bj * 512:bj * 512 + 512, bi * 1024:bi * 1024 + 1024]; hh = h.max() > 0
             if hh: Image.fromarray(np.repeat((h / 4 + 0.5).astype(np.uint8)[..., None] * 4, 3, 2)).save(f('h', n, 'webp'), 'WEBP', lossless=True, method=6)
             ob = [(q[2], q[3], q[4]) for q in o['stay'] if q[0] == k] + mine; np.array([(names.setdefault(q, len(names)), round((x - (A.bi + bi) * B) * 16), round((z - (A.bj + bj) * B) * 16)) for q, x, z in ob], '<i2').reshape(-1).tofile(f('o', n, 'bin'))
-            out[k] = [len(ob), [], {'fl': [old if q == len(order) else -1 - order[q] for q in fl], 't': 1, 'mix': 1, **({'n': n} if on else {})}, *([1] if hh else [])]; say[k] = [len(mine), len(fl)]
+            out[k] = [len(ob), [], {'fl': [old[q - len(order)] if q >= len(order) else -1 - order[q] for q in fl], 't': 1, 'mix': 1, **({'n': n} if on else {})}, *([1] if hh else [])]; say[k] = [len(mine), len(fl)]
     o['say']['wrote'] = say; o['map'] = chart(X, A, PR, o, F, order, old, 'c5_map.webp'); return out
 
 
@@ -180,8 +181,8 @@ def chart(X, A, PR, o, F, order, old, f):
     """the graveyard for the big map (world.json "map", bigmap.py): its floors and things from their own pictures, seen from above as the map shows the land, in the map's colours. What is not the graveyard fades out. Returns where it lies"""
     L = o['land']; W, SP, B = L.W, X.SP, X.B; M = W['map']; base = np.asarray(Image.open(os.path.join(X.W, 'map.webp')).convert('RGB'), np.float32); k = base.shape[1] / M['w']; q = 3 * k     # painted three times as fine as the map
     x0, z0 = A.bi * B, A.bj * B; w, h = round(A.nx * B * q), round(A.nz * B * q * SP); im = None
-    for a, n in zip(F, [W['floors'][i] for i in order] + [None]):
-        p = Image.open(os.path.join(X.O, 'f_c5_%d.webp' % old) if n is None else os.path.join(X.W, n['im'])).convert('RGB'); m = n['m'] if n else [25, 25]; p = p.resize((max(1, round(m[0] * q)), max(1, round(m[1] * q * SP))), Image.LANCZOS); t = Image.new('RGB', (w, h))
+    for a, n in zip(F, [W['floors'][i] for i in order] + [dict(im='f_c5_%d.webp' % i, m=[50, 60] if len(old) > 1 else [25, 25], ours=1) for i in old]):
+        p = Image.open(os.path.join(X.O if 'ours' in n else X.W, n['im'])).convert('RGB'); m = n['m']; p = p.resize((max(1, round(m[0] * q)), max(1, round(m[1] * q * SP))), Image.LANCZOS); t = Image.new('RGB', (w, h))
         for y in range(0, h, p.height):
             for x in range(0, w, p.width): t.paste(p, (x, y))
         if im is None: im = t; continue
@@ -190,7 +191,7 @@ def chart(X, A, PR, o, F, order, old, f):
     def pic(n):
         if n not in cut:
             e = P[n]; s = e['s']; g = e.get('im') or f'p{s[0]}.webp'
-            if g not in pages: d = X.O if n in PR.P and not e.get('im') else X.W; pages[g] = Image.open(os.path.join(d, g)).convert('RGBA')
+            if g not in pages: d = X.O if n in PR.P else X.W; pages[g] = Image.open(os.path.join(d, g)).convert('RGBA')
             c = q / e.get('ppm', X.K); a = pages[g].crop((s[1], s[2], s[1] + s[3], s[2] + s[4])); cut[n] = a.resize((max(1, round(s[3] * c)), max(1, round(s[4] * c))), Image.BOX), s[5] * c, s[6] * c
         return cut[n]
     for n, x, z in sorted([e[2:] for e in o['stay']] + [e[:3] for e in A.put], key=lambda e: (not (P[e[0]].get('gl') or P[e[0]].get('flat')), e[2])):

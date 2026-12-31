@@ -5230,7 +5230,7 @@ function* wGroundG(x, ci, cj, wx0, wy0, wx1, wy1) { let ok = true; const gx0 = w
    lies there. That alone would give soft blots: where one floor gives way to the next, the light and dark of its own picture decide, point by point, so grass ends in tufts and earth shows between them.
    "cut": 1 - a floor that cuts what lies right over it (the black behind the walls of a dungeon): that ends in a clean line, and its picture has no say in it; the floors over that end with it.
    "v": 1 - this floor is seen through (water): its amount is how thickly it covers, and no heights are asked. "o": [x, z] metres its picture is shifted by: the same picture twice, so that no repeat shows */
-const flAt = n => Math.floor((n - 1) / 3) * 264196 + (n - 1) % 3;   /* where the amount of a block's n-th floor stands: three to a picture, the pictures one under the other (ten floors at most) */
+const flAt = n => Math.floor((n - 1) / 3) * 264196 + (n - 1) % 3;   /* where the amount of a block's n-th floor stands: three to a picture, the pictures one under the other (thirteen floors at most) */
 const FHW = 256, FHH = 128; let FLUT = null, FLUS = null, FMC = null;
 function flImg(i) { const F = WORLD.floors[i], k = 'f' + F.im, u = 'world/' + F.im; let im = TILES[k]; if (!im) im = TILES[k] = getImg(u, 1); else if (!im.rdy && !AHEAD) hurry(u); im.u = clock; const q = im.rdy ? bmOf(im) : null; if (!q || F.h) return q; if (F.cut) { F.h = new Uint8Array(FHW * FHH); return q; } if (!F.hw) flWork(F, q); return null; }
 /* the heights of a floor seen for the first time, a few ms at a time: all at once they cost a phone a stall of 0.13 s in the middle of a walk. Until they are there the floor counts as not in yet */
