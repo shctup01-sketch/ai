@@ -166,10 +166,15 @@ async function people() {
 
 /* how it runs for each: what is wrong comes first, in plain words, and what to do about it */
 const CHIPLESS = /SwiftShader|llvmpipe|softpipe|Basic Render|Software|없음/i;
-function devRow(d, now) { const v = d.dv, bad = []; let c = 'g', say = '매끄러워요'; if (!v) return `<div class="dev"><div class="row"><b>${esc(d.n)}</b>${pill('n', '재는 중')}</div></div>`;
-  if (v.f < 45) { c = 'y'; say = '조금 끊겨요'; } if (v.f < 30) { c = 'r'; say = '많이 끊겨요'; } if (c === 'g' && v.l < 25) { c = 'y'; say = '가끔 끊겨요'; } if (v.r > 300) { bad.push('연결이 느려요. 와이파이와 LTE를 바꿔 보게 해 주세요.'); if (c === 'g') { c = 'y'; say = '연결이 느려요'; } }
-  if (CHIPLESS.test(v.g)) bad.push('그래픽 장치를 쓰지 않고 있어요. 브라우저 설정에서 그래픽 가속(하드웨어 가속)을 켜면 크게 빨라져요.'); if (/ 안$/.test(v.b)) bad.push('다른 앱 안의 창으로 열었어요. 크롬이나 삼성 인터넷으로 열면 더 빨라요.'); if (v.f < 30 && !bad.length) bad.push(v.pc ? '이 컴퓨터가 버거워해요. 게임 설정에서 화질을 낮추면 나아져요.' : '이 휴대폰이 버거워해요. 게임 설정에서 화질을 낮추고, 다른 앱을 닫고, 절전 모드를 꺼 보게 해 주세요.');
-  return `<div class="dev"><div class="row"><span><b>${esc(d.n)}</b> ${pill(c, say)}</span><span class="sample">${d.on ? '접속 중' : when(d.t * 1000) + '에 나감'}</span></div><p>1초에 <b>${num(v.f)}장</b> · 느릴 때 ${num(v.l)}장 · 연결 ${v.r ? num(v.r) + 'ms' : '아직 모름'}</p><p class="sample">${esc([v.pc ? 'PC' : '휴대폰', v.m, v.o, v.b, v.g].filter(Boolean).join(' · '))} · 그림 크기 ${v.w}×${v.h}, 화질 ${v.q}%</p>${bad.map(b => `<p class="effect">${b}</p>`).join('')}</div>`; }
+function devRow(d, now) { const v = d.dv; let c = 'g', say = '매끄러워요'; if (!v) return `<div class="dev"><div class="row"><b>${esc(d.n)}</b>${pill('n', '재는 중')}</div></div>`;
+  /* 까닭은 한 줄만: 가장 큰 것 하나. 화면이 막히면 연결 시간도 부풀어 보이므로, 30장 아래인 사람에게는 연결 탓을 하지 않고 가장 짧았던 시간(rm)으로 본다 */
+  const net = v.rm || v.r, more = v.u || v.x || v.c, stall = v.x >= 500 || v.n >= 5, sec = ms => (ms / 1000).toFixed(1) + '초', low = v.pc ? '게임 설정에서 화질을 낮추면 나아져요.' : '게임 설정에서 화질을 낮추고, 다른 앱을 닫고, 절전 모드를 꺼 보게 해 주세요.';
+  if (v.f < 45) { c = 'y'; say = '조금 끊겨요'; } if (v.f < 30) { c = 'r'; say = '많이 끊겨요'; } if (c === 'g' && (v.l < 25 || stall)) { c = 'y'; say = '가끔 끊겨요'; } if (c === 'g' && net > 300) { c = 'y'; say = '연결이 느려요'; }
+  let why = ''; if (CHIPLESS.test(v.g)) why = '그래픽 장치를 쓰지 않고 있어요. 브라우저 설정에서 그래픽 가속(하드웨어 가속)을 켜면 크게 빨라져요.';
+  else if (v.f < 45) why = (!more ? `이 ${v.pc ? '컴퓨터가' : '휴대폰이'} 버거워해요. ` : v.c * v.f > 600 ? '게임 계산이 밀려 있어요. ' : '그림 그리기가 밀려 있어요. ') + low;
+  else if (v.f >= 30 && net > 300) why = '연결이 느려요. 와이파이와 LTE를 바꿔 보게 해 주세요.';
+  else if (stall) why = '평소에는 괜찮은데 가끔 뚝 멈춰요. 새 땅에 들어설 때라면 잠깐이에요.'; else if (/ 안$/.test(v.b)) why = '다른 앱 안의 창으로 열었어요. 크롬이나 삼성 인터넷으로 열면 더 빨라요.';
+  return `<div class="dev"><div class="row"><span><b>${esc(d.n)}</b> ${pill(c, say)}</span><span class="sample">${d.on ? '접속 중' : when(d.t * 1000) + '에 나감'}</span></div>${why ? `<p class="effect">${why}</p>` : ''}<p>1초에 <b>${num(v.f)}장</b> · 느릴 때 ${num(v.l)}장${more ? ` · 끊김 ${num(v.n)}번${v.x ? ', 가장 길게 ' + sec(v.x) : ''} · 계산 ${num(v.c)}ms` : ''} · 연결 ${net ? num(net) + 'ms' : '아직 모름'}</p><p class="sample">${esc([v.pc ? 'PC' : '휴대폰', v.m, v.o, v.b, v.g].filter(Boolean).join(' · '))} · 그림 크기 ${v.w}×${v.h}, 화질 ${v.q}%${more ? esc(`, 화면 ${v.d / 100}배 · 켠 지 ${num(v.u)}분${v.z ? ' · ' + v.z : ''}`) : ''}</p></div>`; }
 /* ---- 이상 징후 */
 const AK = { macro: ['쉬지 않고 접속 중 (매크로 의심)', '사람은 보통 서너 시간마다 쉬어요. 12시간 넘게 거의 쉬지 않으면 자동 프로그램일 수 있어요.'], same_ip: ['한 주소에서 여러 캐릭터', '같은 인터넷 주소에서 캐릭터 여러 개가 한꺼번에 들어와 있어요. PC방일 수도, 작업장일 수도 있어요.'], mob_rush: ['한 몬스터에 사냥이 몰림', '귀한 것을 주는 몬스터라면 작업장이 몰렸을 수 있어요. 다음 주 자동 조정이 확률을 낮춰요.'], big_trade: ['큰 루엔을 1:1로 넘김', '현금 거래나 작업장 물건 넘기기일 수 있어요. 같은 혈맹 지원처럼 정상인 경우도 많아요.'] };
 const AST = { new: '새로 뜸', watch: '지켜보는 중', done: '확인 끝남' };
