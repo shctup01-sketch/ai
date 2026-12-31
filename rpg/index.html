@@ -5215,7 +5215,7 @@ const ELDER = { '그라드 야영지': '장로 볼든', '네벨 마을': '장로
 function wNpcs() { for (const T of WORLD.towns) for (const q of T.npcs) { const d = NPD && NPD[q[0]]; npcs.push({ kind: 'npc', id: q[0], name: q[0] === 'elder' && ELDER[T.n] || (d ? d.name : q[0]), x: q[1], z: q[2], anim: 'guard', t: Math.random() * 4000, r: 0.35, town: T.n }); }  mktBuild(); }
 // ---- chunk painting: ground colour, detail patterns per material, then the old town's own tiles feathered into it
 let WTMP = null;
-function wTmp() { const S2 = CS + PAD * 2; if (!WTMP || WTMP.width !== S2) { WTMP = document.createElement('canvas'); WTMP.width = WTMP.height = S2; } return WTMP.getContext('2d'); }
+function wTmp() { const S2 = CS + PAD * 2; if (!WTMP || WTMP.width !== S2) { WTMP = document.createElement('canvas'); WTMP.width = WTMP.height = S2; } return WTMP.getContext('2d', GPUC); }
 function* wGroundG(x, ci, cj, wx0, wy0, wx1, wy1) { let ok = true; const gx0 = wx0 / PPM + X0, gx1 = wx1 / PPM + X0, gz0 = (wy0 / PPM - TOP) / SP, gz1 = (wy1 / PPM - TOP) / SP, e = 1 / K, S2 = CS + PAD * 2;
   for (let bj = Math.floor(gz0 / WB); bj <= Math.floor(gz1 / WB); bj++) for (let bi = Math.floor(gx0 / WB); bi <= Math.floor(gx1 / WB); bi++) { const b = wGet(bi, bj); if (b.st === 0) { ok = false; continue; } if (b.st !== 1) continue;
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = UI.pc ? 'high' : 'medium'; if (b.fl) { const q = v => Math.round(v * K) / K, l = q(b.x0), a = q(b.y0); x.drawImage(b.g, l, a, q(b.x1) - l, q(b.y1) - a); /* no overlap here: it would lie over the last row of the block painted before it, a hairline on the seam */ } else x.drawImage(b.g, b.x0 - e, b.y0 - e, b.x1 - b.x0 + 2 * e, b.y1 - b.y0 + 2 * e); yield;
@@ -5303,7 +5303,8 @@ function wPath(ax, az, tx, tz) { const d = Math.hypot(tx - ax, tz - az), lim = N
   return [N, tx, tz]; }
 // ================= rendering =================
 /* willReadFrequently: false, said out loud. Without it Chrome may move a screen to the processor when its size changes (a phone turned, the address bar folding, the picture quality lowered) and leaves it there:
-   every piece of ground is then read back from the graphics chip in every frame, 60 frames a second become 10, and the quality is lowered again for it */
+   every piece of ground is then read back from the graphics chip in every frame, 60 frames a second become 10, and the quality is lowered again for it.
+   The same goes for what the pictures of the land are painted into: the pieces of ground and the small map */
 const GPUC = { willReadFrequently: false }, gc = $('game'), g = gc.getContext('2d', GPUC), fc = $('fx'), f2 = fc.getContext('2d', GPUC);
 // A picture drawn once and then only shown: handed over as an ImageBitmap where the browser can (it is uploaded to the GPU once and never again).
 const snap = (w, h, fn) => { w = Math.max(1, Math.ceil(w)); h = Math.max(1, Math.ceil(h)); if (window.OffscreenCanvas) { try { const oc = new OffscreenCanvas(w, h), x = oc.getContext('2d'); if (x) { fn(x); return oc.transferToImageBitmap(); } } catch (e) {} } const cv = document.createElement('canvas'); cv.width = w; cv.height = h; fn(cv.getContext('2d')); return cv; };
@@ -5459,7 +5460,7 @@ function slShade(o, q, an) { const s = q.s, pg = spImg(s, 1); if (!pg) return; c
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-out'; x.drawImage(o.mk, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, x0 + FG.x, y0 + FG.y); g.setTransform(K, 0, 0, K, FG.x, FG.y); }
 let SLC = null;
 function slDraw(q, an, o) { if (o) { if (!lowFx()) slShade(o, q, an); return; } const s = q.s, pg = spImg(s, 1); if (!pg) return; g.save(); g.setTransform(K, 0, 0, K, FG.x, FG.y); g.translate(q.x, q.y); g.transform(q.m[0], q.m[1], q.m[2], q.m[3], 0, 0); g.rotate(an); g.scale(q.f, q.f); g.imageSmoothingEnabled = true; g.drawImage(pg, SOX, SOY, s[3], s[4], -q.ax[0], -q.ax[1], s[3], s[4]); g.restore(); }
-function* chunkGen(ci, cj, c) { const cv = c.cv, x = cv.getContext('2d'), S2 = CS + PAD * 2, seq = ARR + BMR; let ok = true;
+function* chunkGen(ci, cj, c) { const cv = c.cv, x = cv.getContext('2d', GPUC), S2 = CS + PAD * 2, seq = ARR + BMR; let ok = true;
   const long = () => performance.now() - CSTEP > 2;   /* a step ends after 12 pictures or 2 ms, whichever is first: twelve big ones (houses, trees) took a frame of their own */
   const F = { k: K, x: PAD - ci * CS, y: PAD - cj * CS }, wx0 = (ci * CS - PAD) / K, wy0 = (cj * CS - PAD) / K, wx1 = ((ci + 1) * CS + PAD) / K, wy1 = ((cj + 1) * CS + PAD) / K, T = MAP.tiles.T;   // a margin past the edges, so edge pixels sample the art as the screen would
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.fillStyle = WORLD ? (wx0 > sx(6000) ? '#000' : VOIDC) : '#1d2a12'; x.fillRect(0, 0, S2, S2); x.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS);
@@ -5569,7 +5570,7 @@ const chOff = c => { c.cv.width = c.cv.height = 0; if (c.nf) c.nf.width = c.nf.h
 // the pieces of ground on screen are about to go (another picture quality, a house entered or left): they are painted anew two a frame, and until all are there the ground as it was lies underneath, one picture of the view
 const GKP = { cv: null, x: 0, y: 0, w: 0, h: 0, at: 0 }, gkOff = () => { if (GKP.cv) GKP.cv.width = GKP.cv.height = 0; GKP.cv = null; };
 function gkTake() { const k = chunkK, m = 24, x = cam.x - m, y = cam.y - m, w = VW + 2 * m, h = VH + 2 * m, L = []; if (!(k > 0) || COVER) return gkOff(); for (const c of CHUNKS.values()) if (!c.nb && c.x1 > x && c.x0 < x + w && c.y1 > y && c.y0 < y + h) L.push(c); if (!L.length) return;
-  const cv = document.createElement('canvas'), q = cv.getContext('2d', { alpha: false }); cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k); if (GKP.cv) gkDraw(q, k, -x * k, -y * k); for (const c of L) q.drawImage(c.cv, PAD, PAD, CS, CS, Math.round((c.x0 - x) * k), Math.round((c.y0 - y) * k), CS, CS); gkOff(); Object.assign(GKP, { cv, x, y, w: cv.width / k, h: cv.height / k, at: clock }); }
+  const cv = document.createElement('canvas'), q = cv.getContext('2d', { alpha: false, ...GPUC }); cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k); if (GKP.cv) gkDraw(q, k, -x * k, -y * k); for (const c of L) q.drawImage(c.cv, PAD, PAD, CS, CS, Math.round((c.x0 - x) * k), Math.round((c.y0 - y) * k), CS, CS); gkOff(); Object.assign(GKP, { cv, x, y, w: cv.width / k, h: cv.height / k, at: clock }); }
 function gkDraw(q, k, ox, oy) { q.drawImage(GKP.cv, GKP.x * k + ox, GKP.y * k + oy, GKP.w * k, GKP.h * k); }
 function drawChunks(T0x, T0y) { AHEAD = 0; if (chunkK !== K) { gkTake(); chAll(); chunkK = K; }
   if (chunkIn !== INSIDE) { gkTake(); for (const bi of [chunkIn, INSIDE]) { const b = MAP.blds[bi]; if (!b || !b.box) continue; for (const [k, c] of CHUNKS) if (c.x1 > b.box[0] && c.x0 < b.box[1] && c.y1 > b.box[2] && c.y0 < b.box[3]) { CHUNKS.delete(k); chOff(c); } } chunkIn = INSIDE; cjOff(); }
@@ -7417,7 +7418,7 @@ const MM = { cv: document.createElement('canvas'), bk: document.createElement('c
 // hero walked out of it. A new one is started while the old one still covers the view, so on a walk it is always ready before it is needed.
 // Each block's ground is shrunk once to the minimap's size, off the main thread (b.mini), and painted from that.
 function* mmGen(k, W, H) { const cv = MM.bk; if (cv.width !== W * 2 || cv.height !== H * 2) { cv.width = W * 2; cv.height = H * 2; }
-  const c = cv.getContext('2d'), hx = sx(P.x), hy = sy(P.z), x0 = hx - W / k, y0 = hy - H / k, x1 = hx + W / k, y1 = hy + H / k, big = it => (it.x1 - it.x0) * k >= 2.2; let ok = true;
+  const c = cv.getContext('2d', GPUC), hx = sx(P.x), hy = sy(P.z), x0 = hx - W / k, y0 = hy - H / k, x1 = hx + W / k, y1 = hy + H / k, big = it => (it.x1 - it.x0) * k >= 2.2; let ok = true;
   const arr = ARR, ins = INSIDE, un = under(), t0 = clock;
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = WORLD ? (un ? '#000' : VOIDC) : '#1a2410'; c.fillRect(0, 0, W * 2, H * 2); c.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   const town = () => { if (!IMG.minimap.complete || !IMG.minimap.naturalWidth) { ok = false; return; } c.drawImage(IMG.minimap, 0, 0, MAP.W, MAP.H); };
@@ -7438,7 +7439,7 @@ function* mmGen(k, W, H) { const cv = MM.bk; if (cv.width !== W * 2 || cv.height
 // run the job for up to ms (Infinity: to the end, when the minimap cannot wait)
 function mmRun(ms) { const j = MM.job; if (!j) return; const t = performance.now(), w = BMWAIT, ah = AHEAD; BMWAIT = AHEAD = 1; /* what only the small map shows waits behind the pictures of the screen; a page that was let go is unpacked beside the game, not in the middle of a frame */ try { while (true) { if (j.next().done) { MM.job = null; return; } if (performance.now() - t > ms) return; } } finally { BMWAIT = w; AHEAD = ah; } }
 function drawMini() {
-  const mc = $('mini'), m = mc.getContext('2d'), W = mc.width, H = mc.height; if (!W || !H) return;
+  const mc = $('mini'), m = mc.getContext('2d', GPUC), W = mc.width, H = mc.height; if (!W || !H) return;
   const k = W / (VW * 1.5), hx = sx(P.x), hy = sy(P.z), vx = hx - W / 2 / k, vy = hy - H / 2 / k;   // k: world px -> minimap canvas px
   const out = MM.k !== k || MM.cv.width !== W * 2 || vx < MM.x0 || vy < MM.y0 || vx + W / k > MM.x0 + 2 * W / k || vy + H / k > MM.y0 + 2 * H / k || MM.ins !== INSIDE || MM.un !== under();
   // painted again only while a piece of it was still missing: it used to be redone every 0.6 s for as long as any picture was arriving, which is all the time on a walk
