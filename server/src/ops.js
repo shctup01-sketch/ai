@@ -4,6 +4,7 @@
 // which monster died where, which drop to pick, which item to buy or enchant. Every roll happens here.
 const E = require('./econ');
 const { IT, MT, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP } = E;
+const SIG0 = new Map(RCP.map(r => [r, E.rcSig(r)]));   /* the recipes as shipped: a page from before they had names asks by the place in the list */
 const { int, num } = E, CNT = E.GD.CNT;
 
 const HPR = lv => 12 * (30 + 6 * lv);            // monster HP a hero may put down per second, generous (area spells, pets)
@@ -102,7 +103,7 @@ class Ops {
     if (!it.st && n > 1) return { err: 'one' };
     const cost = it.pr * n; if (int(d.gold) < cost) return { err: 'gold' };
     if (!CNT[id] && !(it.st && E.have(d, id) > 0) && E.bagUsed(d) + (it.st ? 1 : n) > E.bagN(d)) return { err: 'full' };
-    d.gold = int(d.gold) - cost; E.give(d, id, n); return { r: { id, n, cost } };
+    const c = n * (it.lot || 1);   /* lot: so many for the one price (arrows) */ d.gold = int(d.gold) - cost; E.give(d, id, c); return { r: { id, n: c, cost } };
   }
   // c: 'c_<counter>' or 'b<bag index>' (as the client's cells), n: how many (0 = all)
   op_sell(d, a) {
@@ -135,9 +136,10 @@ class Ops {
 
   // ---- crafting: the recipe's materials and fee for its result (cf: the hero's craft discount, at most 30%)
   op_craft(d, a) {
-    const r = RCP[int(a.i)]; if (!r || r[0] === 'off') return { err: 'bad_recipe' }; const fee = Math.round(r[3] * (1 - Math.min(30, Math.max(0, num(a.cf))) / 100));
-    if (int(d.gold) < fee) return { err: 'gold' }; if (!r.slice(4).every(([id, n]) => E.have(d, id) >= n)) return { err: 'mats' };
-    for (const [id, n] of r.slice(4)) E.take(d, id, n); d.gold = int(d.gold) - fee; E.give(d, r[2], 1); return { r: { id: r[2], fee } };
+    const r = a.k === undefined ? RCP[int(a.i)] : RCP.find(r => r.k === a.k); if (!r || r[0] === 'off') return { err: a.k === undefined ? 'bad_recipe' : 'recipe' }; if ((a.k === undefined ? SIG0.get(r) : a.s) !== E.rcSig(r)) return { err: 'recipe' };   /* the owner changed it since: nothing is taken, the page shows the new one */
+    const q = IT[r[2]].st ? Math.min(100, Math.max(1, int(a.q))) : 1, fee = Math.round(r[3] * (1 - Math.min(30, Math.max(0, num(a.cf))) / 100)) * q;
+    if (int(d.gold) < fee) return { err: 'gold' }; if (!r.slice(4).every(([id, n]) => E.have(d, id) >= n * q)) return { err: 'mats' };
+    for (const [id, n] of r.slice(4)) E.take(d, id, n * q); d.gold = int(d.gold) - fee; E.give(d, r[2], r.n * q); return { r: { id: r[2], n: r.n * q, fee } };
   }
 
   // ---- 빛나는 픽시요정: let out, or back in the bag (pixie.js). The life that has passed was taken off before this (api.js)

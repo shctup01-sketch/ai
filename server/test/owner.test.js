@@ -28,7 +28,7 @@ test('nothing set: the tables of the game are the very same, and nothing but the
   assert.ok(!V.some(i => /^(c_|pet_|cmp_)/.test(i.id)), 'nothing of the cash shop');
   const D = t.own.K.drop.view(); for (const m of D.mobs) for (const l of m.L) { assert.equal(l[3], 0); assert.ok(D.items[l[0]], l[0]); assert.deepEqual(l[6], l[7]); assert.ok(!(MT[m.k].ani && l[0] === '$')); }
   /* whatever the tables hold can be chosen, and every thing stands under a kind */
-  for (const k in GD.DROP) for (const r of GD.DROP[k][2]) if (r && r[0]) assert.ok(D.items[r[0]], r[0]); for (const i in D.items) assert.match(D.items[i].c[0], /^(wpn|arm|acc|book|mat|pot|scr|etc|pool)$/, i); assert.ok(D.mobs.some(m => m.ani));
+  for (const k in GD.DROP) for (const r of GD.DROP[k][2]) if (r && r[0]) assert.ok(D.items[r[0]], r[0]); for (const i in D.items) assert.match(D.items[i].c[0], /^(wpn|arm|acc|arr|book|mat|pot|scr|etc|pool)$/, i); assert.ok(D.mobs.some(m => m.ani));
 });
 
 test('a line of a monster: as often as set, that monster alone, kept after a restart, back to the first value', () => {
@@ -188,4 +188,13 @@ test('where a book comes from, on the page of the skills: as things are, with wh
   const N = Object.keys(GD.TECH)[0]; set(N, bk, 3); t.live.terrain = { world: { zones: [], bosses: [] } }; assert.ok(!names(k).includes(MT[N].name)); same(); t.live.terrain.world.bosses = [[N, 0, 0]]; assert.ok(names(k).includes(MT[N].name)); same(); delete t.live.terrain;
   // all taken back: as at first
   for (const kind of ['drop']) for (const key of [...t.own.m[kind].keys()]) assert.equal(t.own.set(kind, [{ key, v: null }], 'o').ok, 1); t.skc.reset(sk, 'o'); assert.equal(JSON.stringify(t.skc.view().skills.map(s => s.places)), first);
+});
+test('백과사전: empty at first; what the owner puts on it goes to the game in that order, is kept after a restart, and a thing no longer in the game falls out', () => {
+  const t = boot(), K = 'codex', set = (l, r) => t.own.set(K, [{ key: 'items', v: l && { l } }], 'o', r === undefined ? t.own.rev : r); assert.deepEqual(t.own.pub().codex, []); assert.deepEqual(t.own.list().rows, []);
+  const V = t.own.K.codex.view(); assert.ok(Object.keys(V.items).length > 200); for (const i in V.items) { assert.notEqual(i[0], '@'); assert.ok(V.items[i].n && V.items[i].c[0] !== 'pool', i); } for (const i of ['$', 'gold', 'pixie1', 'bl_test', ...(GD.HOLD || [])]) assert.ok(!V.items[i], i);
+  assert.equal(set(['bw_app', 'hp1', 'sw_app']).ok, 1); assert.deepEqual(t.said.pop().codex, ['bw_app', 'hp1', 'sw_app']); assert.equal(set(['hp1', 'bw_app', 'sw_app']).ok, 1); assert.deepEqual(t.own.pub().codex, ['hp1', 'bw_app', 'sw_app']); assert.equal(set(['hp1', 'bw_app', 'sw_app']).n, 0);
+  for (const bad of [['hp1', 'hp1'], ['nothing'], ['@w1'], ['$'], [1], ['__proto__'], 'hp1', Array(2001).fill('hp1')]) assert.equal(set(bad).err, 'bad_input', String(bad).slice(0, 40)); assert.equal(set(['hp1'], 0).err, 'stale');
+  const R = t.own.list().rows; assert.equal(R.length, 1); assert.match(R[0].say, /3가지/); assert.equal(R[0].moved, 0);
+  /* the ones something was set of are marked for the page that picks them */ t.own.set('iname', [{ key: 'm_iron', v: { n: '쇳돌' } }], 'o', t.own.rev); t.own.set('drop', [{ key: 'w01|hp2', v: { one: 9 } }], 'o', t.own.rev); const v = t.own.K.codex.view().items; assert.equal(v.m_iron.set, 1); assert.equal(v.m_iron.n, '쇳돌'); assert.equal(v.hp2.set, 1); assert.equal(v.sw_app.set, undefined); t.own.resetAll(['iname', 'drop'], 'o');
+  t.db.d.prepare('UPDATE owner_val SET val = ? WHERE kind = ?').run('{"l":["hp1","gone_thing","sw_app"]}', K); const u = boot(t.db); assert.deepEqual(u.own.pub().codex, ['hp1', 'sw_app']); assert.equal(u.own.resetAll([K], 'o').ok, 1); assert.deepEqual(u.own.pub().codex, []); assert.deepEqual(boot(t.db).own.pub().codex, []);
 });

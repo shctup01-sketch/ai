@@ -112,6 +112,15 @@
   <p class="sample" id="oscount"></p><div id="osl" class="grid2"></div>
 </div></section>
 
+<section id="ocraft" class="band" hidden><div class="wrap">
+  <h2>제작: 누가 무엇을 무엇으로 만들어 주는지</h2>
+  <p class="why">만드는 물건, 재료와 개수, 제작 비용, 만들어 주는 엔피시를 정해요. 재료를 더 좋은 재료로 바꾸는 업그레이드도 여기에서 만들어요. 상인이나 순간이동사 같은 다른 엔피시에게 맡기면 그 엔피시의 창에 「제작 맡기기」 단추가 생겨요. 바꾸면 접속 중인 사람에게도 바로 보여요.</p>
+  <div class="card"><div class="seg" id="okc" role="group" aria-label="종류"></div>
+    <div class="ofl top8"><label>엔피시<select id="okw"></select></label><label>보기<select id="oks"><option value="">모두</option><option value="on">게임에 나오는 것</option><option value="off">꺼 둔 것</option><option value="own">내가 정한 것</option></select></label><label>만드는 물건이나 재료 이름<input id="okq" autocomplete="off"></label></div>
+    <div class="btns own"><button type="button" id="okx">새 제작 만들기</button><button type="button" id="oku">새 재료 업그레이드 만들기</button></div></div>
+  <p class="sample" id="okn"></p><div id="okl"></div>
+</div></section>
+
 <section id="oitem" class="band" hidden><div class="wrap">
   <h2>아이템 능력치와 이름</h2>
   <p class="why">무기, 방어구, 장신구와 세트 효과의 숫자를 직접 정해요. 바꾸면 이미 가지고 있는 같은 장비도 모두 함께 바뀌고, 접속 중인 사람에게도 바로 적용돼요. 강화 단계는 그대로 남아요. 더는 입을 수 없게 된 장비는 벗겨서 가방에 넣어 드려요. 재료와 물약, 주문서는 이름만 바꿀 수 있어요.</p>
@@ -130,6 +139,12 @@
   <details class="card" id="oel"><summary><b>속성 규칙</b> <span class="sample">물은 불을, 불은 땅을, 땅은 바람을, 바람은 물을 이겨요</span></summary><div class="oin"><p class="sample">이기고 지는 것과 은 무기는 서로 더해요. 몬스터마다의 속성과 은 표시는 아래 몬스터를 열어 바꿔요.</p><div class="oig" id="oeln"></div><div class="btns own"><button type="button" id="oelgo">바꾸기</button><button type="button" id="oel0">처음 값으로</button></div></div></details>
   <details class="card own"><summary><b id="obgt">한꺼번에 바꾸기</b></summary><div class="oin"><p class="sample">몬스터 이름 앞의 칸을 눌러 고르면 고른 것만, 고르지 않으면 보이는 것 모두 바뀌어요.</p><div class="ofl"><label>무엇을<select id="obif"></select></label><label>어떻게<select id="obih"><option value="pct">% 올리기 (내리려면 -)</option><option value="add">더하기 (빼려면 -)</option><option value="set">모두 같은 값</option></select></label><label>숫자<input type="number" id="obin" step="any" inputmode="text" placeholder="10"></label></div><div class="btns"><button type="button" id="obgo">값 채우기</button></div><p class="sample">채운 뒤에 적용하기를 눌러야 바뀌어요. 몇 종이 어떻게 바뀌는지 먼저 보여 드려요.</p></div></details>
   <p class="sample" id="obcount"></p><div id="obl"></div>
+</div></section>
+
+<section id="ocodex" class="band" hidden><div class="wrap">
+  <h2>백과사전: 게임에 보여 줄 아이템</h2>
+  <p class="why">게임 백과사전의 아이템 칸에는 여기에 넣은 것만, 넣은 차례대로 나와요. 처음에는 비어 있어요. 바꾸면 접속 중인 사람에게도 바로 보여요. 몬스터 칸에는 그 몬스터가 주는 물건의 이름과 그림이 그대로 나오고, 여기에 넣은 것만 눌러서 자세히 볼 수 있어요.</p>
+  <div class="cxw"><div class="card" id="cxp"></div><div class="card" id="cxl"></div></div>
 </div></section>
 
 <section id="ochg" class="band" hidden><div class="wrap">
