@@ -28,7 +28,8 @@ const E = require('./econ'), Master = require('./master'), { Ops } = require('./
 const READ_OPS = new Set(['dxls', 'gls', 'gme', 'vdls', 'trls', 'trpost', 'trunpost', 'trask', 'tracc', 'trno', 'trset', 'trlock']);   // ops that change nothing in the save
 // the fields only the server may raise; sent back to the client after an op or a clamped save
 const GUARDED = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'kills', 'job', 'mor', 'tpm'];
-const gpart = d => { const o = {}; for (const k of GUARDED) o[k] = d[k] === undefined ? null : d[k]; o.gs = (d._sv || {}).gs || 0; return o; };
+const gpart = d => { const o = {}; for (const k of GUARDED) o[k] = d[k] === undefined ? null : d[k]; o.gs = (d._sv || {}).gs || 0; if (d.svn) o.svn = d.svn; return o; };   /* svn: which save of which page all of this came from: [the page's mark, the number it gave to that save] */
+const svnOf = d => { const v = d && d.svn; return Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && v[0].length <= 24 && Number.isSafeInteger(v[1]) && v[1] > 0 ? v : null; };
 
 const ID_RE = /^[a-z0-9_]{4,16}$/;
 const NAME_RE = /^[0-9A-Za-z가-힣]{2,12}$/, NAME_BAN = /운영자|관리자|^gm|admin|시스템/i;
@@ -245,8 +246,8 @@ class Api {
     if (Master.isMaster(acc)) Master.grant(prev, row.ch); if (E.clsOf(row.ch) === 'knight') E.swordOnly(prev); if (E.jobOf(row.ch, prev.job) === 'd') data.st = Object.assign({}, Druid2.STATS);   /* one that was already in the game when this became the owner's account: the stored copy is now newer, so the answer carries the skills and gear */
     Object.assign(data, { acc, srv: row.srv, nm: row.nm, ch: row.ch }); delete data.cid;
     if (prev.mst) data.mst = prev.mst; else delete data.mst;
-    prev._sv = prev._sv || { gs: 0 }; const stale = (+data.gs || 0) < (prev._sv.gs || 0);
-    if (stale) for (const k of GUARDED) data[k] = prev[k]; const was = Quaff.count(prev);
+    prev._sv = prev._sv || { gs: 0 }; const sn0 = svnOf(prev), sn1 = svnOf(data), stale = (+data.gs || 0) < (prev._sv.gs || 0) || !!sn0 && !!sn1 && sn0[0] === sn1[0] && sn1[1] < sn0[1];   /* also a save that a newer one of the same page has overtaken on the way: laid together the two would be neither */
+    if (stale) for (const k of GUARDED) data[k] = prev[k]; const svn = stale ? sn0 : sn1; if (svn) data.svn = svn; else delete data.svn; const was = Quaff.count(prev);
     const sw = E.clsOf(row.ch) === 'knight' && E.swordOnly(data), fixed = E.guard(prev, data, cash === undefined ? this.db.account(acc).cash : cash); if (sw) fixed.push('eq:wpn');   /* the answer then carries the gear as it now is */
     data.gs = prev._sv.gs || 0;
     return { d: data, fixed: fixed.length ? fixed : null, stale, pots: [was, Quaff.count(data)] };

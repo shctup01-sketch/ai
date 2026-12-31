@@ -43,10 +43,10 @@ test('a page hidden with nothing new sends nothing, and one hidden after an arro
   const G = await start({ put: () => 40, op: () => 40, back: () => 40 }); let n = 0; X.__n = () => { n++; }; G.ev('ONL.call = (...a) => { __n(); return __call(...a); }'); G.drink(); await run(20000); n = 0;
   for (let i = 0; i < 5; i++) { G.hide(); await run(W.t + 9000); } assert.equal(n, 0); G.loose(); G.hide(); await run(W.t + 20000); assert.equal(n, 1); assert.equal(cnt(G.stored(), 'arw'), 1999); });
 
-test('by chance, over a bad line: 루엔 to the coin, never an arrow or a potion less than was used, gear once', async () => {
+test('by chance, over a bad line: 루엔 to the coin, arrows and potions exactly as many as were used, gear once', async () => {
   let more = 0, all = 0, bought = 0; for (let k = 1; k <= 250; k++) { const R = seeded(k), way = [40, 300, 1500, 5000][k % 4], G = await start({ R, lose: k % 3 ? 0 : 0.15, put: () => 10 + R() * way, op: () => 10 + R() * (k % 5 ? 400 : way), back: () => 10 + R() * 200 }); let shot = 0, drunk = 0;
     for (let i = 0; i < 60; i++) { const a = R(); if (a < 0.5) { (k % 2 ? G.loose : G.shoot)(); shot++; } else if (a < 0.62) { G.drink(); drunk++; } else if (a < 0.8) G.buy(R() < 0.5 ? 'arw' : 'arw'); else if (a < 0.9) G.swap(); else if (a < 0.94) G.hide(); await run(W.t + R() * R() * 3000); }
     for (let i = 0; i < 6; i++) { await run(W.t + 40000); G.ev('S.la2 = ' + i + '; save()'); } const s = G.stored(), p = G.S(), n = (100000 - s.gold) / E.IT.arw.pr, want = 2000 + 100 * n - shot; bought += n; all += shot + drunk;
     assert.ok(Number.isInteger(n) && n <= 60, `${k}: 루엔 ${s.gold}`); assert.ok(cnt(s, 'arw') >= want, `${k}: ${want - cnt(s, 'arw')} arrows lost`); assert.ok(s.pot >= 500 - drunk, `${k}: ${500 - drunk - s.pot} potions lost`); more += cnt(s, 'arw') - want + s.pot - 500 + drunk;
     assert.deepEqual([p.gold, p.pot, cnt(p, 'arw')], [s.gold, s.pot, cnt(s, 'arw')], k + ': the page and the server agree'); assert.deepEqual([s.eq.wpn.id, ...s.bag.map(b => b.id)].sort(), ['arw', 'bw_app', 'bw_hunter'], k + ': gear'); }
-  assert.ok(bought > 1000); if (process.env.SAY) console.log({ more, all, bought }); assert.ok(more / all < 0.03, `given back ${more} of ${all}`); });
+  assert.ok(bought > 1000); if (process.env.SAY) console.log({ more, all, bought }); assert.equal(more, 0, `given back ${more} of ${all}`); });

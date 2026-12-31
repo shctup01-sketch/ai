@@ -1474,7 +1474,7 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
   async push(cid, keep) { let raw = null; const own = S.cid === cid; if (own && !keep && (SV.n || ONL.pf)) { if (!ONL.tm) ONL.later(cid, 500); return; } if (own) { if (keep || ONL.dirty()[cid]) SVQ.q = 1; saveFlush(); } try { raw = localStorage.getItem(ACC.ck(cid)); } catch (e) {} const v = ONL.dirty()[cid]; if (!raw || !v || !ONL.tok()) return;
     if (keep && raw.length > 60000) return;
     if (keep) { clearTimeout(ONL.tm); ONL.tm = 0; }
-    const sd = own ? { sid: ONL.sid, from: ONL.from } : { sid: ONL.sidOf(raw) }; if (own) svSent(raw); if (!keep) ONL.pf = 1; let r; try { r = await ONL.call('PUT', '/char/' + cid, JSON.stringify(sd).slice(0, -1) + ',"data":' + raw + '}', keep); } finally { if (!keep) ONL.pf = 0; }
+    const sd = own ? { sid: ONL.sid, from: ONL.from } : { sid: ONL.sidOf(raw) }; if (own) raw = svSent(raw); if (!keep) ONL.pf = 1; let r; try { r = await ONL.call('PUT', '/char/' + cid, JSON.stringify(sd).slice(0, -1) + ',"data":' + raw + '}', keep); } finally { if (!keep) ONL.pf = 0; }
     if (r.s === 409) { if (own) return svElse(); return ONL.setDirty(cid, 0); }
     if (r.s === 200) { if (own) ONL.mine(); if (ONL.dirty()[cid] === v) ONL.setDirty(cid, 0); ONL.lostT = 0; if (r.j && r.j.g && typeof svPut === 'function') svPut(cid, r.j.g, raw); }
     else if (r.s === 404) ONL.setDirty(cid, 0);
@@ -3649,11 +3649,11 @@ function svApply(g) { const lv0 = S.lv, pl = {}; for (const k in S.pets || {}) p
   for (const q of SUM) if (S.pets && S.pets[q.sum] && S.pets[q.sum].lv !== pl[q.sum]) sumFit(q);
   save(); }
 /* What the server holds is one of the saves that went up since its last answer was taken over (SV.b, oldest first, that answer the first of them), and no one here can tell which: a save sent by itself
-   and an operation may pass each other on the way. An answer is laid over the newest of them, so that nothing used up here is taken off twice: 65 루엔 spent used to be 130 when the save was slow.
-   At worst a potion drunk in between is still there */
-const svSent = sn => { SV.b.push(sn); if (SV.b.length > 4) SV.b.shift(); return sn; }, svUnsent = sn => { SV.b = SV.b.filter(q => q !== sn); };
-function svBase() { for (let i = SV.b.length; i--;) { try { const w = JSON.parse(SV.b[i]); if (w.cid === S.cid && (w.gs || 0) === (S.gs || 0)) return SV.b[i]; } catch (e) {} } return null; }
-function svTake(g, sn) { const o = svMine(g, svBase() || sn); SV.b = [JSON.stringify(Object.assign({}, g, { cid: S.cid }))]; svApply(o); }
+   and an operation may pass each other on the way. So each goes up with a number (svn), and an answer says which of them it is made from: what was used up here since that one is taken off, once and no more -
+   65 루엔 spent used to be 130 when the save was slow. An answer without a number (a server that does not know of them yet) is laid over the newest: at worst a potion drunk in between is still there */
+const svSent = sn => { SV.k = (SV.k || 0) + 1; sn = sn.slice(0, -1) + `,"svn":["${ONL.sid || 'p'}",${SV.k}]}`; SV.b.push(sn); if (SV.b.length > 8) SV.b.shift(); return sn; }, svUnsent = sn => { SV.b = SV.b.filter(q => q !== sn); };
+function svBase(g) { const n = g && Array.isArray(g.svn) && String(g.svn); let o = null; for (let i = SV.b.length; i--;) { try { const w = JSON.parse(SV.b[i]); if (w.cid !== S.cid) continue; if (n ? String(w.svn) === n : !o && (w.gs || 0) === (S.gs || 0)) return SV.b[i]; if (!o && (w.gs || 0) === (S.gs || 0)) o = SV.b[i]; } catch (e) {} } return o; }
+function svTake(g, sn) { const o = svMine(g, svBase(g) || sn); SV.b = [JSON.stringify(Object.assign({}, g, { cid: S.cid }))]; svApply(o); }
 /* The answer holds the save as it went up (sn) with what the server did to it. What was done here meanwhile - gear put on or taken off, a potion drunk, a book or a scroll read - is not in it,
    and used to be undone when the answer came. So the server's change is laid over what is here now: only less of a thing or another place for it is kept from here, never more than the server gave */
 function svMine(g, sn) { let w; try { w = JSON.parse(sn); } catch (e) { return g; } const J = JSON.stringify, same = k => J(S[k]) === J(w[k]), less = (b, c, a) => Math.max(0, (+b || 0) + Math.min(0, (+c || 0) - (+a || 0))), o = Object.assign({}, g);
