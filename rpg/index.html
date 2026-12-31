@@ -5775,7 +5775,10 @@ function spImg(s, cut) { let t = s.tx; if (t && !t.dead) { t.u = clock; SOX = SO
   SOX = s[1]; SOY = s[2]; return pageImg(s[0]); }
 const PGA = [];
 // how solid a sheet of pictures is, at a quarter of its size: { w, d }
-function pgA(n) { let A = PGA[n]; if (!A) { const pg = pageImg(n); if (!pg) return null; const c = document.createElement('canvas'); c.width = pg.naturalWidth >> 2; c.height = pg.naturalHeight >> 2; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(pg, 0, 0, c.width, c.height); A = PGA[n] = { w: c.width, d: x.getImageData(0, 0, c.width, c.height).data, u: 0 }; } A.u = clock; return A; }
+/* made beside the game from the packed file: unpacked in the middle of a frame, a page held up the first moment in a new place (0.2 s each on a slow phone). Until it is there nothing counts as being in front */
+function pgA(n) { let A = PGA[n]; if (A) { A.u = clock; return A.d ? A : null; } const pg = pageImg(n), im = PG[n]; if (!pg) return null; const w = pg.naturalWidth >> 2, h = pg.naturalHeight >> 2; A = PGA[n] = { w, d: null, u: clock };
+  const read = q => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(q, 0, 0, w, h); A.d = x.getImageData(0, 0, w, h).data; };
+  if (!im || !im.blob || !window.createImageBitmap) { read(pg); return A; } createImageBitmap(im.blob, { resizeWidth: w, resizeHeight: h, resizeQuality: 'low' }).then(q => { read(q); q.close(); }, () => { if (PGA[n] === A) read(pg.width ? pg : im); }); return null; }
 // is the point (x, y) of the world picture under one of these pieces?
 function under1(O, x, y) { for (let i = 0; i < O.length; i++) { const it = O[i]; if (x < it.x0 || x > it.x1 || y < it.y0 || y > it.y1) continue; const s = anS(it), A = pgA(s[0]); if (!A) continue; const u = (x - s[5]) * s[7], v = (y - s[6]) * s[7]; if (u < (it.r ? it.r[0] : 0) || u >= (it.r ? it.r[1] : s[3]) || v < 0 || v >= s[4]) continue; if (A.d[(((s[2] + v) >> 2) * A.w + ((s[1] + u) >> 2)) * 4 + 3] > 128) return true; } return false; }
 function occl(it, hx0, hx1, hy0, hy1, need = 3) { hx0 = +hx0; hx1 = +hx1; hy0 = +hy0; hy1 = +hy1;   /* told to be numbers: otherwise every step of the loops below leaves a number object behind (180 KB a frame in the village) */ const s = it.s, A = pgA(s[0]); if (!A) return false;
