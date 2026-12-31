@@ -12,9 +12,11 @@ const name = () => { const n = window.DGB ? DGB.nm() : ''; if (n && nm.textConte
 // ---- health and mana. The filled part slides under the mask of the groove and its picture slides back by as much, so the flame stands still while its end moves
 const wing = el('dgwing'); act.append(wing);
 const FL = ['hp', 'mp'].map(k => { const b = q('.bar.' + k, bars), src = b.firstElementChild, G = el('dgv', '<div class="dgc"><div class="dgi"><div class="dgw2"></div></div><i class="dge"></i><i class="dge fl"></i></div>'), F = el('dgf'); b.prepend(F, G); return { k, b, src, c: q('.dgc', G), i: q('.dgi', G), e: q('.dge.fl', G), v: -1, r: 0 }; });
+/* on a phone the left end of the groove lies behind the portrait's ring: what is left of the health is laid out over the part that can be seen, so the last drop still shows */
+const HID = { hp: 9, mp: 6 }, shown = (v, k, p) => p || v < 0.2 ? v : HID[k] + v * (100 - HID[k]) / 100;
 function fill(o, force) { const v = Math.max(0, Math.min(100, parseFloat(o.src.style.width) || 0)), r = pc() && o.k === 'hp' ? -1 : 1; if (v === o.v && r === o.r && !force) return;
   if (o.v - v > 0.7 && r === o.r && o.e.animate) o.e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: 'ease-out' });
-  o.v = v; o.r = r; const d = r * (100 - v); o.c.style.transform = 'translateX(' + -d + '%)'; o.i.style.transform = 'translateX(' + d + '%)'; o.b.classList.toggle('full', v > 99.6); o.b.classList.toggle('none', v < 0.2); }
+  o.v = v; o.r = r; const d = r * (100 - shown(v, o.k, pc())); o.c.style.transform = 'translateX(' + -d + '%)'; o.i.style.transform = 'translateX(' + d + '%)'; o.b.classList.toggle('full', v > 99.6); o.b.classList.toggle('none', v < 0.2); o.b.classList.toggle('least', v < 40); }
 FL.forEach(o => { new MutationObserver(() => fill(o)).observe(o.src, { attributes: true, attributeFilter: ['style'] }); });
 
 // ---- the row of menus: on the phone four stand at the top, the others in the fold the last one opens

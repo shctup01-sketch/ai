@@ -351,7 +351,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
-.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=405) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=406) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: min(42px, 100%); height: min(42px, 100%); object-fit: contain; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
 .cell .pxl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: rgba(0,0,0,.75); border-radius: 2px; overflow: hidden; pointer-events: none; } .cell .pxl u { display: block; height: 100%; background: #8ff0d2; } .cell .pxt { position: absolute; right: 2px; bottom: 6px; font: 700 9px/1 var(--nf); color: #d8fff2; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell .mid u { background: #f2c14e; } .cell .pxt.mid { color: #ffd98a; } .cell .low u { background: #ff5a3c; } .cell .pxt.low { color: #ff9a86; animation: pxlow 1s ease-in-out infinite; } @keyframes pxlow { 50% { opacity: .45; } }
 .bufs i.bi.px { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(143,240,210,.75); } .bufs i.bi.px.low { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff5a3c; animation: pxlow 1s ease-in-out infinite; }
@@ -1113,7 +1113,7 @@ body.pc #qHp { order: 10; margin-left: 8px; } body.pc #bAuto { order: 11; } body
 body.pc .act .abar { order: 12; position: relative; right: auto; bottom: auto; align-self: flex-end; padding: 3px 5px; gap: 4px; margin-top: 0; background: rgba(0,0,0,.35); }
 body.pc #hud .act .abar button.as { width: 40px; height: 40px; border-radius: 6px; overflow: hidden; } body.pc .abar .al { top: -16px; } body.pc .act .abar button::after { display: none; }
 /* drag and drop: skill window / bag -> slots, slot -> slot (swap), slot -> anywhere else (clear) */
-.dghost { position: fixed; z-index: 60; width: 54px; height: 54px; margin: -27px 0 0 -27px; pointer-events: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,.8)); opacity: .92; display: grid; place-items: center; } .dghost > * { width: 100%; height: 100%; }
+.dghost { position: fixed; z-index: 60; width: 54px; height: 54px; margin: -27px 0 0 -27px; pointer-events: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,.8)); opacity: .92; display: grid; place-items: center; } .dghost > * { width: 100%; height: 100%; } .dghost.del { opacity: .55; } .dghost.del::after { content: ''; position: absolute; inset: 6px; width: auto; height: auto; background: linear-gradient(45deg, transparent 46%, #c8280e 47%, #c8280e 53%, transparent 54%), linear-gradient(-45deg, transparent 46%, #c8280e 47%, #c8280e 53%, transparent 54%); }
 body.dnd .modal { opacity: .22; pointer-events: none; transition: opacity .12s; } body.dnd .modal * { pointer-events: none; }
 body.dnd [data-slot].dok { outline: 2px dashed rgba(240,210,140,.75); outline-offset: 2px; } body.dnd [data-slot].dov { outline: 3px solid #ffd77a; outline-offset: 2px; filter: brightness(1.35); }
 body.dnd.dndbag .modal { opacity: 1; } body.dnd.dndbag .modal .cw section:first-child { opacity: .45; }
@@ -1150,7 +1150,7 @@ body.pc #game { cursor: default; }
 #wmap{position:fixed;inset:0;z-index:30;background:#0b1820;display:none;touch-action:none}#wmap.on{display:block}#wmap canvas{position:absolute;inset:0;width:100%;height:100%}
 #wmap .wx{position:absolute;top:8px;right:10px;z-index:2}#wmap .wz{position:absolute;right:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;gap:6px}#wmap .wz .btn,#wmap .wx .btn{min-width:40px;height:36px;font-size:17px;padding:0 10px}
 #wmap .wt{position:absolute;left:12px;top:8px;z-index:2;font-family:"Nanum Myeongjo","Noto Sans KR","Malgun Gothic",sans-serif;font-weight:700;color:#e8d8a8;text-shadow:0 1px 3px #000;font-size:15px;pointer-events:none}.hud .mini{pointer-events:auto;cursor:pointer}
-#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .28s;z-index:40}#fade.on{opacity:1}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .28s;z-index:40}#fade.on{opacity:1}#fade.slow::after{content:'주변 땅을 불러오는 중…';position:absolute;left:0;right:0;bottom:max(26px,8vh);text-align:center;font-size:clamp(13px,1.05vw,19px);color:#e6dcc6;letter-spacing:.04em}
 /* ---------- worked materials for the play screen and the windows (textures in sel3d/ui, made by tools/sel3d/ui_tex.py) ---------- */
 .plate, .qbody, body.pc .act { border: 1px solid transparent; border-radius: 0; background: linear-gradient(180deg, rgba(150,156,168,.10), rgba(0,0,0,.26)), url(sel3d/ui/slate.webp) 0 0 / 190px auto; border-image: url(sel3d/ui/band.webp) 22 / 9px / 4px round; box-shadow: 0 4px 12px rgba(0,0,0,.7); }
 .qbody { border-image-width: 7px; border-image-outset: 2px; } .plate.rivet::before, .plate.rivet::after { display: none; }
@@ -1188,7 +1188,7 @@ var DGC = { s: 0, f: [], see: null, put: function (on) { document.documentElemen
   then: function (f) { if (DGC.s === 1) f(); else if (!DGC.s) DGC.f.push(f); }, ok: function () { DGC.s = 1; DGC.f.splice(0).forEach(function (f) { f(); }); },
   no: function (e, n) { var u = e.href; e.remove(); if (!n) DGC.put(false); if (n > 6) { DGC.s = -1; DGC.f = []; return; }
     setTimeout(function () { var k = document.createElement('link'); k.rel = 'stylesheet'; k.onload = DGC.ok; k.onerror = function () { DGC.no(k, n + 1); }; k.href = u; document.head.appendChild(k); }, Math.min(6000, 500 * Math.pow(2, n))); } };
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=405" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=406" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -1325,8 +1325,8 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=405"></script>
-<script src="element.js?v=405"></script>
+<script src="audio.js?v=406"></script>
+<script src="element.js?v=406"></script>
 <script>
 (() => {
 'use strict';
@@ -1335,7 +1335,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 405;
+const CELL = 80, AX = 40, AY = 60, V = 406;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -5183,7 +5183,14 @@ function wTick() { if (!WORLD) return; wReady(); const bi = Math.floor(P.x / WB)
 /* a jump far off is covered until every piece of ground on the screen is painted with its art in, 2.2 s at most (0.65 s at least); meanwhile the pieces are painted without sparing the frame */
 const VOIDC = '#17130c';   // where the ground has not come yet: dark earth
 let COVER = 0; const viewIn = () => { for (let j = Math.floor(cam.y * K / CS); j <= Math.floor((cam.y + VH) * K / CS); j++) for (let i = Math.floor(cam.x * K / CS); i <= Math.floor((cam.x + VW) * K / CS); i++) { const c = CHUNKS.get(i + ',' + j); if (!c || !c.ok) return false; } return true; };
-function teleport(x, z, name) { if (Math.hypot(x - P.x, z - P.z) > 150) { farGone(); nqLeave(); } drops.length = 0; P.pick = null; P.dash = null; P.hop = 0; /* a dash writes the place between its two ends each frame: left running it took the hero back and the scroll was gone */ P.x = x; P.z = z; P.goal = null; P.path = null; P.target = null; P.engage = false; P.talk = null; cam.fx = null; tpT = clock + 2.5; wcB = null; const f = $('fade'); if (f) { f.classList.add('on'); const t0 = COVER = performance.now(); let Z = null; const go = () => { if (COVER !== t0) return; const t = performance.now() - t0; if (!Z && WORLD && (Z = wZone(P.x, P.z))) mobHere(Z); if (t < 650 || t < 2200 && !viewIn() || t < 3200 && mobs.some(m => m.picW > clock - 0.3)) return void setTimeout(go, 60); COVER = 0; f.classList.remove('on'); }; go(); } if (name) { toast(name); log(`${name}(으)로 이동했습니다.`); } SND.ui && SND.ui('open'); wTick(); }
+/* the same count in numbers: the pieces of ground on the screen, how many have their painted ground, how many have everything on it too */
+const viewNow = () => { let n = 0, gr = 0, all = 0; for (let j = Math.floor(cam.y * K / CS); j <= Math.floor((cam.y + VH) * K / CS); j++) for (let i = Math.floor(cam.x * K / CS); i <= Math.floor((cam.x + VW) * K / CS); i++) { const c = CHUNKS.get(i + ',' + j); n++; if (c && !c.nb) gr++; if (c && c.ok) all++; } return [n, gr, all]; };
+/* may the loading picture go? t: ms since it began to wait for the ground, safe: in a town, still: ms since anything last came, hit: something is striking the hero.
+   It goes when all stands. Later the painted ground alone will do, but never bare earth while anything can still be hoped for: 75 s in a town, 40 s where monsters are, and at once when they strike */
+const coverOff = (t, [n, gr, all], safe, still, hit) => t >= 120 && (all >= n || hit && t > 8000 || gr >= n && (t > (safe ? 40000 : 20000) || safe && t > 15000 && still > 12000 || !safe && t > 8000 && still > 5000) || t > (safe ? 75000 : 40000));
+/* is it a town here, as long as the ground that would say so has not come? */
+const nearTown = (x, z) => WORLD.towns.some(T => [T.p, T.s, T.a].some(p => p && Math.hypot(p[0] - x, p[1] - z) < 80));
+function teleport(x, z, name) { if (Math.hypot(x - P.x, z - P.z) > 150) { farGone(); nqLeave(); } drops.length = 0; P.pick = null; P.dash = null; P.hop = 0; /* a dash writes the place between its two ends each frame: left running it took the hero back and the scroll was gone */ P.x = x; P.z = z; P.goal = null; P.path = null; P.target = null; P.engage = false; P.talk = null; cam.fx = null; tpT = clock + 2.5; wcB = null; const f = $('fade'); if (f) { f.classList.add('on'); const t0 = COVER = performance.now(); let Z = null; let hp = P.hp, hit = 0; const go = () => { if (COVER !== t0) return; const t = performance.now() - t0; if (!Z && WORLD && (Z = wZone(P.x, P.z))) mobHere(Z); if (P.hp < hp) hit = 1; hp = P.hp; const V = t > 2200 && viewNow(), bare = V && V[1] < V[0] && t < 15000 && !hit; /* a slow line: no bare earth, the cover says what it waits for */ if (t < 650 || t < 2200 && !viewIn() || bare || t < 3200 && mobs.some(m => m.picW > clock - 0.3)) { f.classList.toggle('slow', !!bare); return void setTimeout(go, 60); } COVER = 0; f.classList.remove('on', 'slow'); }; go(); } if (name) { toast(name); log(`${name}(으)로 이동했습니다.`); } SND.ui && SND.ui('open'); wTick(); }
 const ELDER = { '그라드 야영지': '장로 볼든', '네벨 마을': '장로 에스렌', '왕도 세리아': '장로 카딤', '베스카 마을': '장로 일다', '타른 전초기지': '장로 오르벡' };   /* 마을마다 다른 장로 */
 function wNpcs() { for (const T of WORLD.towns) for (const q of T.npcs) { const d = NPD && NPD[q[0]]; npcs.push({ kind: 'npc', id: q[0], name: q[0] === 'elder' && ELDER[T.n] || (d ? d.name : q[0]), x: q[1], z: q[2], anim: 'guard', t: Math.random() * 4000, r: 0.35, town: T.n }); }  mktBuild(); }
 // ---- chunk painting: ground colour, detail patterns per material, then the old town's own tiles feathered into it
@@ -7516,7 +7523,7 @@ function qHtml() { const tile = (i, a) => { const e = S.qs[i]; return `<button c
 const BUF = { f: null };
 function hud() {
   petHud();
-  setv('hp', (P.hp / ST.maxHp * 1000 | 0) / 10, v => $('hpB').style.width = v + '%'); setv('mp', (P.mp / ST.maxMp * 1000 | 0) / 10, v => $('mpB').style.width = v + '%');
+  setv('hp', Math.max(P.hp > 0 ? 0.3 : 0, (P.hp / ST.maxHp * 1000 | 0) / 10), v => $('hpB').style.width = v + '%'); setv('mp', (P.mp / ST.maxMp * 1000 | 0) / 10, v => $('mpB').style.width = v + '%');
   const key = [Math.ceil(P.hp), Math.floor(P.mp), S.lv, S.gold, S.gem, S.exp, potN(), acNow(), ST.mr, ST.dmg, ST.maxHp, ST.maxMp, P.sb && P.sb.k_berserk > 0].join();
   if (key !== lastHud) { lastHud = key; const T = (id, v) => setv(id, String(v), v => { $(id).textContent = v; }); T('hpT', `${fmt(Math.ceil(P.hp))} / ${fmt(ST.maxHp)}`); T('mpT', `${fmt(P.mp)} / ${fmt(ST.maxMp)}`); T('lvT', S.lv); T('goldT', fmt(S.gold)); T('gemT', fmt(S.gem)); T('acT', acNow()); T('mrT', ST.mr); setv('expW', expPct(S.exp, S.lv) + '%', v => { $('expB').style.width = v; }); T('expT', expTxt(S.exp, S.lv)); T('potT', potN()); }
   { // every effect on the hero: skill buffs, potion buffs, the blessing / holy scroll; the party panel then moves down to clear the row
@@ -7875,7 +7882,7 @@ if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm 
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
   // ui/dragon.js begins when its style sheet is here, and sets the class dg itself. One that fails is asked for again with the waits of loadScript; until it comes the older interface stands whole: never the new sheet without its bars
   let was = document.documentElement.classList.contains('dg'); DGC.see = () => { const on = document.documentElement.classList.contains('dg'); if (on === was) return; was = on; resize(); invFit(); };
-  const go = n => loadScript('ui/dragon.js?v=405', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
+  const go = n => loadScript('ui/dragon.js?v=406', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
   DGC.then(() => setTimeout(go, 0, 0)); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 $('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = startAt(); else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
@@ -7894,10 +7901,18 @@ function tapAt(e) { const hit = pick(e.clientX, e.clientY); if (hit) { PV.ctrl =
   const [wx, wz] = toWorld(e.clientX, e.clientY); if (!P.dead) { goTo(wx, wz); P.engage = false; P.wantSkill = null; P.talk = null; tapMark = { x: wx, z: wz, age: 0 }; if (UI.pc && e.button === 0) { hold.id = e.pointerId; hold.t = clock; try { gc.setPointerCapture(e.pointerId); } catch (err) {} } } }
 gc.addEventListener('pointerdown', e => {
   if ($('modal').classList.contains('on')) return;
-  if (!joyIn(e)) return tapAt(e); if (joy.on) return;
+  if (!joyIn(e)) return tapAt(e); if (!joy.on) joyFrom(e);
+});
+function joyFrom(e) {
   joy.on = true; joy.id = e.pointerId; joy.t = performance.now(); joy.far = 0; const U = joy.u = joyU(); joyEl.style.left = (e.clientX - 68 * U) + 'px'; joyEl.style.top = (e.clientY - 136 + 68 * U) + 'px'; joyEl.style.bottom = 'auto'; joyEl.classList.add('used');
   joy.cx = e.clientX; joy.cy = e.clientY; joyMove(e); try { gc.setPointerCapture(e.pointerId); } catch (err) {}
-});
+}
+/* the speech bubble stands in the stick's quarter: touched it opens the chat, but a thumb that comes down on it and moves is on the stick */
+{ const b = document.querySelector('.chat .bub'), D = { id: null, x: 0, y: 0, off: 0 }; if (b) {
+  b.addEventListener('pointerdown', e => { D.off = 0; if (UI.pc || joy.on || $('modal').classList.contains('on')) return; D.id = e.pointerId; D.x = e.clientX; D.y = e.clientY; });
+  b.addEventListener('pointermove', e => { if (e.pointerId !== D.id || Math.hypot(e.clientX - D.x, e.clientY - D.y) < 10) return; D.id = null; if (joy.on || !joyIn({ clientX: D.x, clientY: D.y })) return; D.off = 1; joyFrom({ pointerId: e.pointerId, clientX: D.x, clientY: D.y }); joyMove(e); });
+  for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => { D.id = null; });
+  b.addEventListener('click', e => { if (D.off) { D.off = 0; e.stopImmediatePropagation(); } }, true); } }
 const hold = { id: null, t: 0 };   // PC: the left button held on the ground
 gc.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { MW.on = true; MW.cx = e.clientX; MW.cy = e.clientY; } }); gc.addEventListener('pointerleave', () => { MW.on = false; });
 gc.addEventListener('pointermove', e => { if (hold.id !== e.pointerId || clock - hold.t < 0.12 || P.dead) return; hold.t = clock; const [wx, wz] = toWorld(e.clientX, e.clientY); goTo(wx, wz); });
@@ -7939,24 +7954,33 @@ function dndStart(a) { DND.on = true; DND.arm = null; if (a.onStart) a.onStart()
 function dndMove(x, y) { const g = DND.gh; g.style.left = x + 'px'; g.style.top = y + 'px'; const el = document.elementFromPoint(x, y), t = el && el.closest('[data-slot]'), pg = el && el.closest('#bPg');
   const bc = DND.src && DND.src.bagI != null ? [...document.querySelectorAll('.grid .cell[data-i]')].find(c => { const r = c.getBoundingClientRect(); return x >= r.left && x < r.right && y >= r.top && y < r.bottom; }) || null : null; /* the modal ignores the pointer while dragging, so the bag cells are hit-tested by their boxes */ if (DND.bov !== bc) { if (DND.bov) DND.bov.classList.remove('dov'); DND.bov = bc; if (bc) bc.classList.add('dov'); }
   if (DND.over !== t) { if (DND.over) DND.over.classList.remove('dov'); DND.over = t && t.classList.contains('dok') ? t : null; if (DND.over) DND.over.classList.add('dov'); }
+  g.classList.toggle('del', !!(DND.src && DND.src.from && !DND.over && dndOff(x, y)));   /* let go here it leaves the bar */
   const qp = el && el.closest('#qUp,#qDn'); if (qp) { if (!DND.qpT) DND.qpT = performance.now(); else if (performance.now() - DND.qpT > 450) { qPage(qp.id === 'qUp' ? -1 : 1); DND.qpT = performance.now() + 600; } } else DND.qpT = 0;
   const ap = el && el.closest('#aUp,#aDn'); if (ap) { if (!DND.apT) DND.apT = performance.now(); else if (performance.now() - DND.apT > 450) { abPage(ap.id === 'aUp' ? -1 : 1); DND.apT = performance.now() + 600; } } else DND.apT = 0;
   if (pg) { if (!DND.pgT) DND.pgT = performance.now(); else if (performance.now() - DND.pgT > 450) { DND.pgT = 0; $('bPg').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); DND.pgT = performance.now() + 600; } } else DND.pgT = 0; }
-function dndEnd(x, y) { const a = DND.src, t = DND.over, bc = DND.bov; if (bc) bc.classList.remove('dov'); DND.bov = null; DND.on = false; DND.gh.remove(); DND.gh = null; document.body.classList.remove('dnd', 'dndbag'); for (const q of ALLS) q.b.classList.remove('dok', 'dov'); DND.over = null; DND.swallow = performance.now();
+/* a slot is emptied only when it is let go well away from every slot: a thumb that slides a little must not cost a spell */
+const dndOff = (x, y) => { const far = DND.src && DND.src.touch ? 44 : 12; return ALLS.every(q => { const r = q.b.getBoundingClientRect(); return !r.width || Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) > far; }); };
+/* a quick touch that slid less than a slot's width was meant as a press of the slot it began on */
+const dndTap = (a, x, y) => !!(a.from && a.touch && performance.now() - a.t < 600 && Math.hypot(x - a.x, y - a.y) < a.el.getBoundingClientRect().width * 0.8);
+function dndEnd(x, y, cut) { const a = DND.src, off = dndOff(x, y), t = DND.over, bc = DND.bov; if (bc) bc.classList.remove('dov'); DND.bov = null; DND.on = false; DND.gh.remove(); DND.gh = null; document.body.classList.remove('dnd', 'dndbag'); for (const q of ALLS) q.b.classList.remove('dok', 'dov'); DND.over = null; DND.swallow = performance.now();
+  if (cut) return;   /* the phone itself broke the touch off (a swipe from the edge of the screen, a call): nothing changes */
+  if (dndTap(a, x, y)) { const q = ALLS.find(o => o.b === a.el); if (q) slotUse(q.k, q.i); return; }
   if (t) { const o0 = ALLS.find(o => o.b === t), q = o0.k === 'q' ? { k: 'Q', i: qI(o0.i) } : o0, old = sGet(q.k, q.i); if (a.from && a.from.k === q.k && a.from.i === q.i) return;
     if (q.k === 'Q') S.qs.forEach((e, j) => { if (e === a.e && j !== q.i && !(a.from && a.from.k === 'Q' && a.from.i === j)) S.qs[j] = null; });   // one copy per bar (all rows)
     if (q.k === 'A') S.ab.forEach((e, j) => { if (e === a.e && j !== q.i && !(a.from && a.from.k === 'A' && a.from.i === j)) S.ab[j] = null; });
     sSet(q.k, q.i, a.e); if (a.from) sSet(a.from.k, a.from.i, old && sOk(a.from.k, old) ? old : null);
     toast(`${sName(q.k, q.i)}: ${qName(a.e)}`); }
-  else if (a.from) { sSet(a.from.k, a.from.i, null); toast(`${sName(a.from.k, a.from.i)} 비움`); }
+  else if (a.from) { if (!off) return; sSet(a.from.k, a.from.i, null); toast(`${sName(a.from.k, a.from.i)} 비움`); }
   else if (a.bagI != null && bc && +bc.dataset.i !== a.bagI && Array.isArray(S.bo)) { const j = +bc.dataset.i, v = S.bo[a.bagI]; S.bo[a.bagI] = S.bo[j] === undefined ? null : S.bo[j]; S.bo[j] = v; INV.sel = ''; SND.ui('click'); }   // moved inside the bag: swap the two cells
   else return;
   save(); qPaint(); if ($('modal').classList.contains('on') && /^(skills|bag|menu|char)$/.test(dlgKind)) openDlg(dlgKind); }
-addEventListener('pointermove', e => { const a = DND.arm; if (DND.on) { dndMove(e.clientX, e.clientY); return; } if (!a || e.pointerId !== a.id) return;
+/* only the finger that took the slot moves it and lets it go: the other thumb is on the stick all the while */
+const dndMine = e => !!DND.src && DND.src.id === e.pointerId;
+addEventListener('pointermove', e => { const a = DND.arm; if (DND.on) { if (dndMine(e)) dndMove(e.clientX, e.clientY); return; } if (!a || e.pointerId !== a.id) return;
   const dx = e.clientX - a.x, dy = e.clientY - a.y, d = Math.hypot(dx, dy), held = a.noscr || performance.now() - a.t > 150;
   if (!a.touch ? d > 6 : a.slot ? d > 12 : (d > 10 && (held || Math.abs(dx) > Math.abs(dy) * 1.2))) { dndStart(a); dndMove(e.clientX, e.clientY); } else if (a.touch && !a.slot && d > 10) DND.arm = null; }, true);
-addEventListener('pointerup', e => { if (DND.on) dndEnd(e.clientX, e.clientY); DND.arm = null; }, true);
-addEventListener('pointercancel', () => { if (DND.on) { DND.over = null; dndEnd(0, 0); } DND.arm = null; }, true);
+addEventListener('pointerup', e => { if (DND.on && dndMine(e)) dndEnd(e.clientX, e.clientY); if (DND.arm && DND.arm.id === e.pointerId) DND.arm = null; }, true);
+addEventListener('pointercancel', e => { if (DND.on && dndMine(e)) { DND.over = null; dndEnd(0, 0, 1); } if (DND.arm && DND.arm.id === e.pointerId) DND.arm = null; }, true);
 document.addEventListener('touchmove', e => { if (DND.on || (DND.arm && !DND.arm.slot && (DND.arm.noscr || performance.now() - DND.arm.t > 150))) e.preventDefault(); }, { passive: false });
 addEventListener('pointerdown', () => { DND.swallow = 0; }, true);
 addEventListener('click', e => { if (DND.swallow && performance.now() - DND.swallow < 350) { e.stopPropagation(); e.preventDefault(); DND.swallow = 0; } }, true);
@@ -9285,7 +9309,7 @@ function pickChar0() { return Promise.all([getJ('chars/chars.json'), getJ('chars
 const loadGrid = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, G2 = new Uint8Array(c.width * c.height); for (let i = 0; i < G2.length; i++) G2[i] = d[i * 4] > 127 ? 1 : 0; GRID = G2; ok(); }; imgTry(im, src, no); });
 const WJ = [];
 // loading progress: 12 steps (character list, town map, then the ten things loaded side by side); the label names what is still coming
-const LD = { n: 12, d: 0, set(t) { const p = Math.min(100, Math.round(LD.d / LD.n * 100)); $('loadP').textContent = p + '%'; $('loadB').firstChild.style.width = p + '%'; if (t) $('load').querySelector('span').textContent = t; }, step(t) { LD.d++; LD.set(t); }, all(a) { return Promise.all(a.map(q => Promise.resolve(q).then(v => { LD.step(LD.d + 1 >= LD.n ? '마을을 짓는 중…' : null); return v; }))); } };
+const LD = { n: 12, d: 0, gr: 0, set(t) { const p = Math.min(100, Math.round(LD.d / LD.n * 70 + LD.gr * 30));   /* the last 30: the ground round the hero */ $('loadP').textContent = p + '%'; $('loadB').firstChild.style.width = p + '%'; if (t) $('load').querySelector('span').textContent = t; }, step(t) { LD.d++; LD.set(t); }, all(a) { return Promise.all(a.map(q => Promise.resolve(q).then(v => { LD.step(LD.d + 1 >= LD.n ? '마을을 짓는 중…' : null); return v; }))); } };
 pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'); LD.step('캐릭터와 몬스터를 불러오는 중…'); 
   /* the old town's three files are asked for only when the world still names that town (they are 21 MB unpacked, and nobody would look at them) */
   const wj = getJ('world/world.json').then(j => { WJ[0] = j; }).catch(() => {}), old = (p, f) => wj.then(() => WJ[0] && !WJ[0].old ? null : f(p));
@@ -9311,8 +9335,10 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   hurry('fx/fx.webp'); hurry('', CHL[LK].dir);   /* the hero's other movements first of all: the village already stands there, softly, and one may be attacked at once */
   try { if (WORLD && OLDT) oldCov(9, 9, 10, 10); } catch (e) {}   /* the old town's outline is drawn and read back once: behind the loading picture, not in the middle of a walk */
   requestAnimationFrame(frame); if (NET) netStart(); if (LIV && S.cid) { livStart(); bgInit(); }
-  /* the loading picture goes when the ground round the hero stands (where the server puts him, if there is one), after eight seconds whatever has come */
-  { const t0 = performance.now(), up = () => { const t = performance.now() - t0; if (t < (pvSafe(P.x, P.z) ? 15000 : 8000) && (t < 120 || !WORLD || !viewIn() || LIV && S.cid && !LIV.on && t < 3000)) return void setTimeout(up, 50); $('load').style.display = 'none'; }; $('load').querySelector('span').textContent = '주변 땅을 불러오는 중…'; up(); }
+  /* the loading picture goes when the ground round the hero stands (where the server puts him, if there is one): coverOff */
+  { const t0 = performance.now(), sp = $('load').querySelector('span'); let hp = P.hp, hit = 0, seen = '', at = t0; const up = () => { const now = performance.now(), t = now - t0, safe = wCell(P.x, P.z) < 0 && WORLD ? nearTown(P.x, P.z) : pvSafe(P.x, P.z), V = viewNow(), k = ARR + BMR + V.join(); if (k !== seen) { seen = k; at = now; } if (P.dead || !safe && P.hp < hp && t > 8000) hit = 1; hp = P.hp;
+      if (V[0]) { LD.gr = Math.max(LD.gr, (V[1] + V[2]) / 2 / V[0]); LD.set(t > 12000 ? '연결이 느려 조금 더 걸립니다. 땅이 다 오면 시작합니다.' : null); }
+      if (!coverOff(t, V, safe, now - at, hit) || LIV && S.cid && !LIV.on && t < 3000) return void setTimeout(up, 50); $('load').style.display = 'none'; }; sp.textContent = '주변 땅을 불러오는 중…'; up(); }
   window.__town = MAP; window.__blocked = blocked;
   window.__rpg = { keep: KEEP, inst: INST, build: V, tpHere: () => tpHere(), recomp: () => heroComp(), hurt: hurtMob, st: () => ST, optTxt, myLayers, blocked, clearLine, findPath, toScr, drops, dropItem, lootBtn, DROP, kill: killMob, mobs, equip, canWear, clock: () => clock, need, restat: () => (ST = stats()), mobHp, loot, dmgRoll, pcHit: pcHitChance, KA: () => KA, fxt: () => FXT.ok, fxHold: (L, k) => { for (let i = fx.length - 1; i >= 0; i--) if (fx[i].hold) fx.splice(i, 1); for (const o of L) { o.hold = 1; o.age = o.life * k; fx.push(o); } }, clearLine, wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, SF, sfScan, sfRich, drink, BP, goTo, findPath, E2, T2, openDlg, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy, IT, WT, give, take, loot, killMob, st: () => ST, useItem, pet: () => PET, useSkill, castSk, SKI, SKL, fx, skHtml, sobj: () => SOBJ };   // handle for automated checks
 }).catch(e => { $('load').querySelector('span').textContent = '게임을 불러오지 못했습니다. 다시 열어 주세요.'; console.error(e); if (window.__bootErr) window.__bootErr('load: ' + e); });
