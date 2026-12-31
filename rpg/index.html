@@ -355,7 +355,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
-.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=420) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=421) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: min(42px, 100%); height: min(42px, 100%); object-fit: contain; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
 .cell .pxl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: rgba(0,0,0,.75); border-radius: 2px; overflow: hidden; pointer-events: none; } .cell .pxl u { display: block; height: 100%; background: #8ff0d2; } .cell .pxt { position: absolute; right: 2px; bottom: 6px; font: 700 9px/1 var(--nf); color: #d8fff2; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell .mid u { background: #f2c14e; } .cell .pxt.mid { color: #ffd98a; } .cell .low u { background: #ff5a3c; } .cell .pxt.low { color: #ff9a86; animation: pxlow 1s ease-in-out infinite; } @keyframes pxlow { 50% { opacity: .45; } }
 .bufs i.bi.px { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(143,240,210,.75); } .bufs i.bi.px.low { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff5a3c; animation: pxlow 1s ease-in-out infinite; }
@@ -1193,7 +1193,7 @@ var DGC = { s: 0, f: [], see: null, put: function (on) { document.documentElemen
   then: function (f) { if (DGC.s === 1) f(); else if (!DGC.s) DGC.f.push(f); }, ok: function () { DGC.s = 1; DGC.f.splice(0).forEach(function (f) { f(); }); },
   no: function (e, n) { var u = e.href; e.remove(); if (!n) DGC.put(false); if (n > 6) { DGC.s = -1; DGC.f = []; return; }
     setTimeout(function () { var k = document.createElement('link'); k.rel = 'stylesheet'; k.onload = DGC.ok; k.onerror = function () { DGC.no(k, n + 1); }; k.href = u; document.head.appendChild(k); }, Math.min(6000, 500 * Math.pow(2, n))); } };
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=420" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=421" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -1332,8 +1332,8 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=420"></script>
-<script src="element.js?v=420"></script>
+<script src="audio.js?v=421"></script>
+<script src="element.js?v=421"></script>
 <script>
 (() => {
 'use strict';
@@ -1342,7 +1342,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 420;
+const CELL = 80, AX = 40, AY = 60, V = 421;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -5197,7 +5197,7 @@ function wBuild(b, ms) { const T0 = performance.now(); const ox = b.bi * WB, oz 
     const ss = [1000 + s[0], s[1], s[2], s[3], s[4], X + s[5] * f / WK, Y + s[6] * f / WK, WK / f];
     if (p.fs && (p.gl || p.flat)) (b.fs || (b.fs = [])).push({ p, s: ss, z, top: p.gl ? 0 : 1, n: k }); if (p.reed === undefined) p.reed = /^reeds?(_|$)/.test(p.b) ? 1 : 0; if (p.reed) (b.rd || (b.rd = [])).push(ss[5] + ss[3] / ss[7] * 0.1, z, ss[5] + ss[3] / ss[7] * 0.9);
     if (p.sh) { const h = p.sh; put(b.gb, -1e9, [1000 + h[0], h[1], h[2], h[3], h[4], X + h[5] * f / WK, Y + h[6] * f / WK, WK / 2 / f], null, 1); }
-    if (p.anP && p.anP.length > 1) { const it = put(b.bins, z, ss, null, 0); it.an = p.anP.map(q => [1000 + q.s[0], q.s[1], q.s[2], q.s[3], q.s[4], X + q.s[5] * f / WK, Y + q.s[6] * f / WK, WK / f]); it.ph = ((o[k + 1] * 7 + o[k + 2] * 13) & 1023) / 1024 * it.an.length; it.ant = p.ant || 170; if (p.glo) it.glo = p.glo; }   /* ant: ms a frame */
+    if (p.anP && p.anP.length > 1) { const it = put(b.bins, z, ss, null, 0); it.an = p.anP.map(q => [1000 + q.s[0], q.s[1], q.s[2], q.s[3], q.s[4], X + q.s[5] * f / WK, Y + q.s[6] * f / WK, WK / f]); it.ph = ((o[k + 1] * 7 + o[k + 2] * 13) & 1023) / 1024 * it.an.length; it.ant = p.ant || 170; if (p.glo) it.glo = p.glo; (b.ans || (b.ans = [])).push(it); }   /* ant: ms a frame */
     else if (p.gl) put(b.gb, z, ss, null, 0);   /* gl: a piece of the ground itself (a road, a shore, a large picture): under the shadows */
     else if (p.flat || p.c === 'floor' || (p.c === 'deco' && p.t < 1.3)) put(b.gb, z, ss, null, 2); else { const st = wStrips(p); let fd = null; if (p.fd) fd = fdPut(st, (r) => put(b.bins, r ? z + r[2] * f : z, ss, r, 0), p.fd); if (p.gw) gwPut(b, p.gw, z, X, Y, WK, ss, fd); if (p.sl) slPut(b, p.sl, z, X, Y, WK); if (p.fd) ; else if (st) for (const r of st) put(b.bins, z + r[2] * f, ss, r, 0); else { const it = put(b.bins, z, ss, null, 0); if (p.c === 'bush' && p.t < 1.7) it.lo = 1; /* a tuft of grass: a shadow falls on it, not under it */ } } }
   b.o = null; return true; }
@@ -5520,6 +5520,8 @@ function gwCut(o) { const x0 = Math.floor(o.x0 * K), y0 = Math.floor(o.y0 * K), 
   const im = snap(w, h, x => { x.imageSmoothingEnabled = false; if (!drawSp({ s: o.s, r: null }, x, 0, F)) { ok = false; return; } x.globalCompositeOperation = 'destination-out';
     for (const [a, b, dz] of o.st) { const R = [stX(o.s, a, F) / o.s[7] + o.s[5], stX(o.s, b, F) / o.s[7] + o.s[5], o.y0, o.y1]; x.save(); x.beginPath(); x.rect(Math.round(R[0] * K) - x0, 0, Math.round(R[1] * K) - Math.round(R[0] * K), h); x.clip(); for (const it of query(R[0], R[1], R[2], R[3], o.z + dz + 0.02, 1)) if (it.s !== o.own && !drawSpR(it, R, x, F)) ok = false; x.restore(); } });
   if (!ok) { shut(im); return false; } shut(o.im); o.im = im; o.k = K; o.n = seq; o.X = x0; o.Y = y0; return true; }
+/* what moves in place (a fire, a banner) is not painted into the ground with the things that stand still: that kept the one picture it had just then. Every frame it is drawn as it is now, and what stands before it again over it */
+function anList(L) { for (const b of WBLK.values()) if (b.st === 1 && b.ans) for (const o of b.ans) if (o.x1 > cam.x && o.x0 < cam.x + VW && o.y1 > cam.y && o.y0 < cam.y + VH) L.push({ z: o.z, s: anS(o), glo: o.glo }); }
 function gwList(L) { const n = nightK(tod()); for (const b of WBLK.values()) if (b.st === 1 && b.gws) for (const o of b.gws) { if (o.x1 < cam.x || o.x0 > cam.x + VW || o.y1 < cam.y || o.y0 > cam.y + VH) { if (o.im && clock - o.u > 8) { shut(o.im); o.im = null; } continue; }
     let a = o.d + (o.nt - o.d) * n; if (o.fd) a *= o.fd.a; if (o.fl && !lowFx()) a *= 1 - o.fl * (0.5 + 0.28 * Math.sin(clock * 2.1 + o.ph) + 0.22 * Math.sin(clock * 5.3 + o.ph * 1.7)); if (a < 0.01) continue; o.u = clock; if ((!o.im || o.k !== K || o.n !== ARR) && !gwCut(o)) continue; for (const q of o.st) L.push({ z: o.z + q[2] + 0.02, gw: o, q, a }); } }
 function gwDraw(o, q, a) { const f = K / o.s[7], X0 = o.s[5] * K, u = Math.round(X0 + q[0] * f) - o.X, v = Math.round(X0 + q[1] * f) - o.X; if (v <= u) return; const h = o.im.height; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; for (; a > 0.01; a--) { g.globalAlpha = Math.min(1, a); g.drawImage(o.im, u, 0, v - u, h, o.X + u + FG.x, o.Y + FG.y, v - u, h); }
@@ -5546,7 +5548,7 @@ function* chunkGen(ci, cj, c) { const cv = c.cv, x = cv.getContext('2d', GPUC), 
   else { x.imageSmoothingEnabled = false; for (const [tx, ty] of MAP.tiles.list) { const X = tx * T, Y = ty * T; if (X + T < wx0 || X > wx1 || Y + T < wy0 || Y > wy1) continue; const im = tileImg(tx, ty); if (im) tileAt(x, im, X, Y, T); else ok = false; } }
   x.imageSmoothingEnabled = false; x.setTransform(1, 0, 0, 1, 0, 0); const Q = query(wx0, wx1, wy0, wy1, -1e9); let nf = null; { let n = 0, y = null, a0 = S2, a1 = 0, b0 = S2, b1 = 0; for (const it of Q) if (it.fd) { a0 = Math.min(a0, Math.floor(it.x0 * K + F.x) - 1); a1 = Math.max(a1, Math.ceil(it.x1 * K + F.x) + 1); b0 = Math.min(b0, Math.floor(it.y0 * K + F.y) - 1); b1 = Math.max(b1, Math.ceil(it.y1 * K + F.y) + 1); } a0 = Math.max(0, a0); b0 = Math.max(0, b0); a1 = Math.min(S2, a1); b1 = Math.min(S2, b1);   /* the second painting is no larger than what thins out in it: whole, it doubled the memory of every piece with a house */
     const F2 = { k: K, x: F.x - a0, y: F.y - b0 };
-    for (const it of Q) { if (it.fd && !nf && a1 > a0 && b1 > b0) { nf = c.nf || document.createElement('canvas'); nf.width = a1 - a0; nf.height = b1 - b0; nf.ox = a0; nf.oy = b0; y = nf.getContext('2d'); y.imageSmoothingEnabled = false; y.drawImage(cv, -a0, -b0); } if (!drawSp(it, x, 0, F)) ok = false; if (y && !it.fd) drawSp(it, y, 0, F2); if (++n % 10 === 0 || long()) { yield; x.imageSmoothingEnabled = false; if (y) y.imageSmoothingEnabled = false; } } } if (c.nf && !nf) c.nf.width = c.nf.height = 0; c.nf = nf; yield;
+    for (const it of Q) { if (it.an) { if (!spImg(anS(it), 0)) ok = false; continue; } if (it.fd && !nf && a1 > a0 && b1 > b0) { nf = c.nf || document.createElement('canvas'); nf.width = a1 - a0; nf.height = b1 - b0; nf.ox = a0; nf.oy = b0; y = nf.getContext('2d'); y.imageSmoothingEnabled = false; y.drawImage(cv, -a0, -b0); } if (!drawSp(it, x, 0, F)) ok = false; if (y && !it.fd) drawSp(it, y, 0, F2); if (++n % 10 === 0 || long()) { yield; x.imageSmoothingEnabled = false; if (y) y.imageSmoothingEnabled = false; } } } if (c.nf && !nf) c.nf.width = c.nf.height = 0; c.nf = nf; yield;
   // moving water / lava: a mask of the fluid in this chunk, less whatever stands or lies in it
   c.fm = null; const fgx0 = wx0 / PPM + X0, fgx1 = wx1 / PPM + X0, fgz0 = (wy0 / PPM - TOP) / SP, fgz1 = (wy1 / PPM - TOP) / SP; if (WORLD) for (const m of [7, 8]) { let y = null; for (const b of WBLK.values()) { if (b.st !== 1 || !b.mats.includes(m) || m === 7 && b.wt || b.x1 < wx0 || b.x0 > wx1 || b.y1 < wy0 || b.y0 > wy1 || !wHasMat(b, m, fgx0, fgx1, fgz0, fgz1)) continue;
       if (!y) { const cv = document.createElement('canvas'); cv.width = cv.height = S2; y = cv.getContext('2d'); y.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS); y.imageSmoothingEnabled = true; (c.fm || (c.fm = {}))[m] = cv; }
@@ -5893,7 +5895,7 @@ function draw() {
   const kx = shake > 0.4 ? Math.round((Math.random() - 0.5) * shake) : 0, ky = shake > 0.4 ? Math.round((Math.random() - 0.5) * shake) : 0, T0x = Math.round((-cam.x + kx) * K), T0y = Math.round((-cam.y + ky) * K);
   g.imageSmoothingEnabled = false; // ground, props and sprites share one pixel size (~0.68 map units per art pixel)
   const L = []; txN = 8; covN = 1; tintN = 1;
-  dynList(L); fdTick(L); gwList(L); slList(L); FG.k = K; FG.x = T0x; FG.y = T0y; drawChunks(T0x, T0y); fdGround(T0x, T0y); drawFluid(T0x, T0y); drawRip(T0x, T0y);
+  dynList(L); anList(L); fdTick(L); gwList(L); slList(L); FG.k = K; FG.x = T0x; FG.y = T0y; drawChunks(T0x, T0y); fdGround(T0x, T0y); drawFluid(T0x, T0y); drawRip(T0x, T0y);
   g.setTransform(K, 0, 0, K, T0x, T0y);
   drawSea(); gDecal(); if (blzOn()) for (const o of SOBJ) if (o.t === 'bliz' && !(o.bad > 2)) for (let i = 0, st = blzThin(o) ? 3 : 1; i < BZN; i += st) { const q = bzAt(o, i); if (o.age >= q[2]) L.push({ z: q[1], bz: o, i }); }
   for (const M of MAP.mills || []) L.push({ z: M.Z + 4.6, mill: M });   // ahead of the tower's front strips (its stage reaches 3.25 m out)
@@ -5949,7 +5951,7 @@ function draw() {
     // walking a few steps keeps using it (one image blit, no save/clip/redraw per static per frame); it is rebuilt when it leaves the padded area or O changes
     if (ent) { cc = ent.cov; const sameO = cc && cc.O.length === O.length && cc.O.every((o, i) => o === O[i]);
       if (!cc || !sameO || ca < cc.a || cb < cc.b || ca + cw > cc.a + cc.w || cb + ch > cc.b + cc.h || cc.seq !== ARR || cc.ins !== INSIDE || cc.k !== K) { if (cc) shut(cc.im); const px = it.dc ? 0 : Math.ceil(cw / 3), py = it.dc ? 0 : Math.ceil(ch / 3); cc = ent.cov = { a: ca - px, b: cb - py, w: cw + 2 * px, h: ch + 2 * py, O: O.slice(), seq: ARR, ins: INSIDE, k: K, n: 0, im: null, u: 0 }; } cc.u = clock;
-      /* only something that has kept the same cover for a third of a second gets a snapshot: one made for a walker is thrown away a few steps later, and in a walled dungeon full of chasing monsters that was a new texture every frame */ if (!cc.im && ++cc.n >= (it.dc ? 2 : 20) && covN > 0 && cc.w * cc.h < 1.5e6) { covN--; let ok = true; const Rp = [cc.a / K, (cc.a + cc.w) / K, cc.b / K, (cc.b + cc.h) / K]; const im = snap(cc.w, cc.h, x => { x.imageSmoothingEnabled = false; const F = { k: K, x: -cc.a, y: -cc.b }; for (const o of O) if (!drawSpR(o, Rp, x, F)) ok = false; }); if (ok) cc.im = im; else { shut(im); cc.n = 0; } } }
+      /* only something that has kept the same cover for a third of a second gets a snapshot: one made for a walker is thrown away a few steps later, and in a walled dungeon full of chasing monsters that was a new texture every frame */ if (!cc.im && !O.some(o => o.an) && ++cc.n >= (it.dc ? 2 : 20) && covN > 0 && cc.w * cc.h < 1.5e6) { covN--; let ok = true; const Rp = [cc.a / K, (cc.a + cc.w) / K, cc.b / K, (cc.b + cc.h) / K]; const im = snap(cc.w, cc.h, x => { x.imageSmoothingEnabled = false; const F = { k: K, x: -cc.a, y: -cc.b }; for (const o of O) if (!drawSpR(o, Rp, x, F)) ok = false; }); if (ok) cc.im = im; else { shut(im); cc.n = 0; } } }
     const cim = cc && cc.im; if (cim) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cim, ca - cc.a, cb - cc.b, cw, ch, ca + T0x, cb + T0y, cw, ch); g.setTransform(K, 0, 0, K, T0x, T0y); } else { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(ca + T0x, cb + T0y, cw, ch); g.clip(); }
     const gm = it.m && !it.m.dead && it.m.kind === 'wolf' && GM2.length < 16 ? it.m : null, w4 = (R[1] - R[0]) * 0.3, mx0 = R[0] + w4, mx1 = R[1] - w4, my0 = R[2] + (R[3] - R[2]) * 0.45, my1 = R[3] - (R[3] - R[2]) * 0.2; let mc = false;
     for (const o of O) { if (!cim) drawSpR(o, B, g, FG); if (it.me && o.x1 > hx0 && o.x0 < hx1 && o.y1 > hy0 && o.y0 < hy1 && occl(o, hx0, hx1, hy0, hy1)) HO.push(o); if (gm && !mc && o.x1 > mx0 && o.x0 < mx1 && o.y1 > my0 && o.y0 < my1 && occl(o, mx0, mx1, my0, my1)) { mc = true; GM2.push([gm, O]); } }
@@ -8047,7 +8049,7 @@ if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm 
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
   // ui/dragon.js begins when its style sheet is here, and sets the class dg itself. One that fails is asked for again with the waits of loadScript; until it comes the older interface stands whole: never the new sheet without its bars
   let was = document.documentElement.classList.contains('dg'); DGC.see = () => { const on = document.documentElement.classList.contains('dg'); if (on === was) return; was = on; resize(); invFit(); };
-  const go = n => loadScript('ui/dragon.js?v=420', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
+  const go = n => loadScript('ui/dragon.js?v=421', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
   DGC.then(() => setTimeout(go, 0, 0)); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 $('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = startAt(); else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
