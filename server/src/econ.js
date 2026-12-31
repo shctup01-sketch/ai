@@ -12,6 +12,8 @@
 //
 // The numbers come from shared/gamedata.json, dumped from the client by tools/gamedata.js, so both sides play by one table.
 const GD = require('../shared/gamedata.json'); require('./region').rules(GD);   /* the numbers of the monsters of the regions that are open */
+const ELEM = require('../../rpg/element.js');   /* 속성: the same file as the page's */
+ELEM.lay(GD.MT); for (const id in GD.GR || {}) if (GD.IT[id] && GD.IT[id].k === 'wpn') GD.IT[id].sil = ELEM.silver(GD.GR[id].mat);
 const { IT, MT, DROP, BOSSDROP, DPOOL, XDROP, CNT, NEED, PNEED, SKD, SKG, KIT, RCP, SHOP_USE, CSP, CBOX, CDIA, CBL, BAGX, GOLDR, GOLDMAX, GPERK, GSHOP } = GD;
 
 // the dungeon a place belongs to ([key, name, first floor, last floor]), or null (as the client: dunOf)
@@ -236,4 +238,4 @@ function spOf(d) { let wis = 0, sp = 0, add = 0; const sets = {}, put = o => { i
   for (const s in sets) { const S = (GD.SETS || {})[s]; if (S && sets[s] >= S.n) put(S.o); } for (const id in d.bss || {}) if (d.bss[id] > 0 && IT[id]) put(IT[id].op);
   return Math.max(0, Math.floor((Math.min(40, Math.min(18, int((d.st || {}).wis) || 18) + wis) - 18) / 2)) + add + sp; }
 
-module.exports = { holds, spOf, dunOf, baseLearn, GD, IT, MT, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, IMB, imbOk, tidyItem, tidySave, guard, gainExp, cbm, expMul, goldRoll, loot, OWN, GEARK, canWear, ITX, swordOnly, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };
+module.exports = { ELEM, holds, spOf, dunOf, baseLearn, GD, IT, MT, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, IMB, imbOk, tidyItem, tidySave, guard, gainExp, cbm, expMul, goldRoll, loot, OWN, GEARK, canWear, ITX, swordOnly, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };

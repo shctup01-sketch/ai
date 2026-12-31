@@ -20,7 +20,7 @@ const { Quaff } = require('./quaff');
 const { Party } = require('./party');
 const { Support, petCut } = require('./support');
 const { Duel } = require('./duel');
-const { Vital, facts, sumOf, endsOf } = require('./vital');
+const { Vital, facts, guard, sumOf, endsOf } = require('./vital');
 const E = require('./econ');
 const PX = require('./pixie');
 const R = require('../shared/rules');
@@ -147,8 +147,8 @@ class Live {
     const F = E.GD.MORF || {}, mor = typeof d.mor === 'string' && d.cb && d.cb.look > 0 && F[d.mor] && lv >= F[d.mor][1] ? d.mor : '';   /* the shape this character really wears: saved by the server, book owned, level reached */
     const job = E.jobOf(row.ch, d.job), wi = w && E.IT[w.id] || null, sp = job === 'd' ? E.spOf(d) : 0;
     const pc = wi && Array.isArray(wi.prc) && PROC[wi.prc[1]] ? Object.assign({ c: +wi.prc[0] || 0 }, PROC[wi.prc[1]](+wi.prc[2] || 0)) : null;
-    return { d, px: PX.isOn(d), lv, skl, mor, sp, pc, cls: E.clsOf(row.ch), job, book: d.cb && d.cb.look > 0 ? 1 : 0, al: PVP.clampAl((d._sv || {}).al), cap: Math.round((60 + lv * 6 + en * 12 + (E.ITX.v ? E.ITX.v.dmg * 2 : 0)) * (mage ? 1.5 : 1) * (E.ITX.v ? 1 + E.ITX.v.sp / 10 : 1) * 4) }; }
-  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; if (p.lvS && c.lv > p.lvS && p.hm) p.hb = hpTop(c.lv) * 1.5;   /* a new level fills the HP */ p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.spS = c.sp; p.prS = c.pc; if (p.g) this.vt.load(p, c.d, facts(c.d, c.cls, c.job, c.lv)); if (!!p.px !== c.px) this.pxOf(p, c.d); if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } this.alSet(p, c.al); return c; }
+    return { d, ed: guard(d), px: PX.isOn(d), lv, skl, mor, sp, pc, cls: E.clsOf(row.ch), job, book: d.cb && d.cb.look > 0 ? 1 : 0, al: PVP.clampAl((d._sv || {}).al), cap: Math.round((60 + lv * 6 + en * 12 + (E.ITX.v ? E.ITX.v.dmg * 2 : 0)) * (mage ? 1.5 : 1) * (E.ITX.v ? 1 + E.ITX.v.sp / 10 : 1) * 4) }; }
+  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; p.ed = c.ed; if (p.lvS && c.lv > p.lvS && p.hm) p.hb = hpTop(c.lv) * 1.5;   /* a new level fills the HP */ p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.spS = c.sp; p.prS = c.pc; if (p.g) this.vt.load(p, c.d, facts(c.d, c.cls, c.job, c.lv)); if (!!p.px !== c.px) this.pxOf(p, c.d); if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } this.alSet(p, c.al); return c; }
 
   // ---- 빛나는 픽시요정 (pixie.js). p.px = { l: life left (ms), t: when that was counted }, only while she is out and this character is connected.
   // Every operation and save counts what has passed (api.js); one who does neither is counted once a minute, at the end of her life, and on leaving
@@ -201,7 +201,7 @@ class Live {
     if (m.t === 'det') { p.det = this.detOf(this.db.char(p.cid), m.v); return; }
     if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo !== (p.morS || '')) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* a new shape: look at what the server saved, never at what the client says */
       if (a.su) { const was = a.su; if (suOk(p, a.su) !== a.su && now - (p.suT || 0) >= 2) { p.suT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); } a.su = suOk(p, was); if (!a.su) delete a.su; }   /* one just learned, or a level just gained: look again at what is saved, at most every 2 s */
-      a.mo = p.morS || ''; a.pk = p.pk | 0; if (p.px) a.px = 1; if (p.af) a.af = p.af; p.ap = a; p.av++; return; }
+      a.mo = p.morS || ''; a.pk = p.pk | 0; if (p.lw) a.lw = p.lw; if (p.px) a.px = 1; if (p.af) a.af = p.af; p.ap = a; p.av++; return; }
     if (m.t === 'vw') { const x = num(m.x, 1e6), z = num(m.z, 1e6); if (x != null && z != null) { p.vwx = Math.max(3000, x); p.vwz = Math.max(3000, z); } if (m.s !== undefined) p.sx = halfOf(num(m.s, 1e6)); return; }   /* cm, half extents; s: half of the screen alone */
     if (m.t === 'chat') return this.chat(p, m, now);
     if (m.t === 'h') return this.hits(p, m, now);
@@ -376,10 +376,10 @@ class Live {
   down(p, now, D) { now = now || Date.now() / 1000; p.hold = null; D = p.du ? null : D === undefined ? this.duel.falls(p, now) : D; if (!p.down && !p.dead && !D) this.fell(p, now); p.sawDead = p.dead ? 1 : 0; p.down = 1; p.dead = true; p.hpE = 0; if (D) this.duel.lie(p, D, now); this.send(p, { t: 'hp', v: 0 }); }
 
   // ---- player against player and 성향 (the rules and the numbers: pvp.js)
-  // the name the others see (ap.pk: 0 평범, 1 보라, 2 카오틱) and the player's own 성향, told whenever either changes
-  alSet(p, al, now) { if (!this.pur) return; now = now || Date.now() / 1000; const pu = this.pur.get(p.cid) || 0; if (pu && pu <= now) this.pur.delete(p.cid); const st = PVP.status(al, pu, now);
-    if (st === p.pk && al === p.al && p.alTold) return; p.al = al; p.pk = st; p.alTold = 1; if (p.ap && (p.ap.pk | 0) !== st) { p.ap.pk = st; p.av++; }
-    this.send(p, { t: 'al', v: al, pk: st, pu: st === 1 ? Math.ceil(pu - now) : 0, on: this.pvp.on ? 1 : 0, ml: this.pvp.minLv }); }
+  // the name the others see (ap.pk: 0 평범, 1 보라, 2 카오틱; ap.lw: its colour, PVP.step, told to them only when the step changes) and the player's own 성향, told whenever either changes
+  alSet(p, al, now) { if (!this.pur) return; now = now || Date.now() / 1000; const pu = this.pur.get(p.cid) || 0; if (pu && pu <= now) this.pur.delete(p.cid); const st = PVP.status(al, pu, now), lw = PVP.step(al, pu, now);
+    if (st === p.pk && lw === p.lw && al === p.al && p.alTold) return; p.al = al; p.pk = st; p.lw = lw; p.alTold = 1; if (p.ap && ((p.ap.pk | 0) !== st || (p.ap.lw | 0) !== lw)) { p.ap.pk = st; p.ap.lw = lw; p.av++; }
+    this.send(p, { t: 'al', v: al, pk: st, lw, pu: st === 1 ? Math.ceil(pu - now) : 0, on: this.pvp.on ? 1 : 0, ml: this.pvp.minLv }); }
   alSave(p, f) { const row = this.db.char(p.cid); if (!row) return null; let d; try { d = JSON.parse(row.data); } catch (e) { return null; } if (!d || typeof d !== 'object') return null; d._sv = d._sv || {}; const out = f(d); this.db.saveChar(row.acc, row.cid, d); return out; }
   // why this one may not strike that one (null: may). Towns and safe ground by the server's own map; the first levels; one guild; the fallen. Two on a town's duelling ground (duel.js): any level and one guild, but still not one party
   pvpNo(p, q, now) { const S = this.pvp, D = p.realm.wild && q && q.id && q !== p && q.realm === p.realm ? this.duel.both(p, q) : null;   /* asked first: a duelling ground is open even with PVP 0 */ if (!S.on && !D || !p.realm.wild) return 'off'; if (!q || q === p || !q.id || q.realm !== p.realm) return 'none'; if (p.dead || p.down || q.dead || q.down || q.hpE == null) return 'down';
@@ -388,13 +388,14 @@ class Live {
     if (!D && this.gidOf) { const g = this.gidOf(p.cid); if (g && g === this.gidOf(q.cid)) return 'guild'; }
     if (this.party.side(p.cid) === this.party.side(q.cid)) return 'party';
     if (this.terrain && this.terrain.clearLine && !this.terrain.clearLine(px, pz, qx, qz, 0.2)) return 'wall'; return null; }
-  // ph {L: [[player id, damage], ...]}: each blow names its target. The damage is bounded as a blow on a monster is (the one-hit bound of the saved
+  // ph {L: [[player id, damage, spell], ...]}: each blow names its target. The damage is bounded as a blow on a monster is (the one-hit bound of the saved
   // weapon and level, the same budget a second), then the defender's dodge and damage reduction as the server holds them. HP is the server's count (hpE)
   pvpHit(p, m, now) { if (!Array.isArray(m.L)) return; const S = this.pvp;
     for (const h of m.L.slice(0, 4)) { if (!Array.isArray(h) || !p.hits.take(now)) continue; const q = p.realm.ps.get(h[0] | 0), no = this.pvpNo(p, q, now);
       if (no) { if (now - (p.pvNoT || 0) > 1) { p.pvNoT = now; this.send(p, { t: 'pn', c: no, id: h[0] | 0 }); } continue; }
       let v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0)));
       { const R = (p.cap || 0) * DMG_RATE * fastOf(p.lvS); if (p.dmB == null) { p.dmB = R * DMG_BANK; p.dmT = now; } p.dmB = Math.min(R * DMG_BANK, p.dmB + (now - p.dmT) * R); p.dmT = now; if (v > p.dmB) { v = Math.max(0, Math.floor(p.dmB)); p.dmCut = (p.dmCut || 0) + 1; } p.dmB -= v; }
+      v = Math.round(v * E.ELEM.cut(E.ELEM.spell(p.jobS === 'd' ? 'druid' : p.clsS, h[2]), q.ed));   /* magic of an element: what the one struck wears against it. Which element a spell has is written in element.js */
       /* who started it (PVP.Fights): a blow on one who is neither 카오틱 nor 보라 and did not begin this fight turns the striker's name purple - also when that one has struck back since */
       const D = this.duel.both(p, q); if (!D) { this.pvMark(p, now); this.pvMark(q, now); }   /* a duel leaves no mark on either: no purple name, no fight begun, no healing cut */
       const fair = D ? true : this.fights.strike(p.cid, q.cid, PVP.status(q.al || 0, this.pur.get(q.cid) || 0, now) !== 0, now); if (D) this.duel.struck(q, D, now); else this.duel.other(q);

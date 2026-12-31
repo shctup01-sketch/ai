@@ -2,6 +2,7 @@
 that seven pictures of litter share; the white jug that seemed to float.        python mend.py <rpg/world>"""
 import glob, json, os, sys, numpy as np
 from PIL import Image
+import groundplan
 
 
 def chips(a):                                    # black, solid, flat on top: the cells of every such scrap
@@ -28,7 +29,7 @@ def mend(W):
                 n += 1; a[1] = 1; print('  ', m, C.mean(0).round().tolist(), len(C))
                 for v, u in C: q = c[max(0, v - 1):v + 2, max(0, u - 1):u + 2]; q[(q[..., :3].max(2) < 60), 3] = 0
     for g, (a, k) in page.items():
-        if k: Image.fromarray(a).save(f'{W}/p{g}.webp', quality=93, alpha_quality=100, method=6, exact=False)
+        if k: groundplan.keep(Image.fromarray(a), f'{W}/p{g}.webp', quality=93, alpha_quality=100, method=4, exact=False)
     json.dump(J, open(f'{W}/props.json', 'w', encoding='utf8', newline=''), ensure_ascii=False, separators=(',', ':')); jug = N.index('harben_52'); WJ = json.load(open(f'{W}/world.json', encoding='utf8')); k = 0
     for f in glob.glob(f'{W}/o_*.bin'):
         o = np.fromfile(f, '<i2').reshape(-1, 3); q = o[o[:, 0] != jug]
