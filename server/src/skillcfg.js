@@ -70,9 +70,14 @@ class SkillCfg {
   // ---- what the game gets (no chances): only what differs from the first values
   pub() { const o = {}; for (const k in this.m) { const v = this.m[k]; o[k] = [v.grade, v.base ? 'base' : v.shop ? 'shop' : 'drop', v.price]; } return o; }
   // ---- what the control room shows
-  places(o, v) { const src = this.srcOf(v); if (src === 'base') return []; const P = PLACE[o.bk] || [], nm = t => (MT[t] || {}).name || t;
-    if (P.length) { const seen = new Set(); return P.map(p => ({ n: nm(p.t), boss: p.boss, wk: p.wk })).filter(p => !seen.has(p.n + p.boss) && seen.add(p.n + p.boss)); }
-    if (src !== 'drop') return []; const L = []; for (const t in this.auto) if (this.auto[t].some(a => a[0] === o.bk)) L.push({ n: nm(t), boss: MT[t].boss ? 1 : 0, wk: 0, auto: 1 }); return L; }
+  // where a book comes from as things are: its lines in the drop tables, or its automatic places, and over both what the owner set by hand
+  // (owndrop.js, E.OWN): 0 takes a monster away, a number keeps it or adds it (such a line has no weekly share). Monsters of one name are one entry.
+  // A boss with skills of its own (TECH) that stands in no world yet is not named (world: ownall.js)
+  places(o, v) { const src = this.srcOf(v); if (src === 'base' || !o.bk) return []; const P = PLACE[o.bk] || [], L = new Map(), w = this.world ? this.world() : null, by = new Map();
+    if (P.length) for (const p of P) L.set(p.t, { boss: p.boss, wk: p.wk }); else if (src === 'drop') for (const t in this.auto) if (this.auto[t].some(a => a[0] === o.bk)) L.set(t, { boss: MT[t].boss ? 1 : 0, wk: 0, auto: 1 });
+    for (const [t, O] of E.OWN) if (O.M.has(o.bk)) { if (O.M.get(o.bk) > 0) L.set(t, { boss: MT[t].boss ? 1 : 0, wk: 0, own: 1 }); else L.delete(t); }
+    for (const [t, p] of L) { if (w && (GD.TECH || {})[t] && !(w.bosses || []).some(b => b[0] === t)) continue; const n = (MT[t] || {}).name || t, k = n + p.boss, was = by.get(k); if (!was) by.set(k, { n, ...p }); else if (p.wk) was.wk = 1; }
+    return [...by.values()]; }
   view() { return { grades: GRADES.map(g => ({ k: g.k, n: g.n, mob: Math.round(1 / g.mob), week: g.week, boss: Math.round(1 / g.boss) })), bands: GBAND.map((b, i) => `Lv${b[0]}~${b[1]} 몬스터 · Lv${GBOSS[i][0]}~${GBOSS[i][1]} 우두머리`), classes: CLSN, jobs: JOBN,
     skills: ALL.map(o => { const v = this.v[o.key], c = this.m[o.key]; return { key: o.key, cls: o.cls, n: o.n, lv: o.lv, job: o.job, lock: o.lock, grade: v.grade, base: v.base, shop: v.shop, price: v.price, def: o.def, changed: c ? { by: c.by, at: c.at } : null, places: this.places(o, v) }; }) }; }
   // ---- changes (by: the administrator's id)

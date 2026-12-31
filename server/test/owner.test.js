@@ -153,3 +153,24 @@ test('a boss that stands in no world yet is named nowhere in the control room; o
   const t = boot(), W = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../rpg/world/world.json'), 'utf8')), N = MT.boss_mantipus.name, K = t.own.K, see = w => { K.drop.world = K.mob.world = K.mname.world = () => w; return [K.drop.view(), K.mob.view(), K.mname.view(), t.skc.list ? t.skc.list() : t.skc.view()].map(v => JSON.stringify(v).includes(N)); };
   assert.deepEqual(see(W), [false, false, false, false]); assert.deepEqual(see({ ...W, bosses: [['boss_mantipus', 0, 0]] }), [true, true, true, false]); assert.ok(K.drop.view().mobs.length > 100);
 });
+
+test('where a book comes from, on the page of the skills: as things are, with what was set by hand', () => {
+  const t = boot(), P = k => t.skc.view().skills.find(s => s.key === k).places, set = (type, bk, one) => assert.equal(t.own.set('drop', [{ key: type + '|' + bk, v: one === null ? null : { one } }], 'o').ok, 1, type + ' ' + bk), names = k => P(k).map(p => p.n);
+  // the same as the page of the drops, for every book: a monster is named when a line of it gives the book, whoever set it
+  const same = () => { const V = t.own.K.drop.view(); for (const s of t.skc.view().skills) { const bk = (t.skc.of(s.key) || {}).bk; if (!bk) continue; const want = s.base ? [] : V.mobs.filter(m => m.L.some(l => l[0] === bk && l[1] > 0)).map(m => m.n + m.boss); assert.deepEqual(s.places.map(p => p.n + p.boss).sort(), [...new Set(want)].sort(), s.key); } };
+  const first = JSON.stringify(t.skc.view().skills.map(s => s.places)); same();
+  // a line of a table: a number of one's own keeps the monster there, once; 0 takes it away; another monster is added
+  const bk = 'bk_knight_s2', k = 'knight:s2'; assert.deepEqual(names(k), [MT.w36.name, '잿빛 송곳니']); set('w36', bk, 300); assert.deepEqual(names(k), [MT.w36.name, '잿빛 송곳니']); same(); set('w36', bk, 0); assert.deepEqual(names(k), ['잿빛 송곳니']); set('w10', bk, 50); set('boss_crypt', bk, 2); same();
+  assert.deepEqual(P(k).map(p => [p.n, p.boss, p.wk]), [['잿빛 송곳니', 1, 0], [MT.w10.name, 0, 0], [MT.boss_crypt.name, 1, 0]]);
+  // a line of the week set by hand is of the week no more
+  const wk = t.skc.view().skills.find(s => s.places.some(p => p.wk)), wb = t.skc.of(wk.key).bk, wt = t.own.K.drop.view().mobs.find(m => m.L.some(l => l[0] === wb && l[4])); assert.equal(P(wk.key).find(p => p.n === wt.n).wk, 1); for (const m of t.own.K.drop.view().mobs) if (m.n === wt.n && m.L.some(l => l[0] === wb)) set(m.k, wb, 500); assert.equal(P(wk.key).find(p => p.n === wt.n).wk, 0); same();
+  // a book of the shop drops nowhere until a line of it is set; the book of a given skill nowhere, whatever is set
+  const sb = 'bk_knight_k_taunt', sk = 'knight:k_taunt'; assert.deepEqual(P(sk), []); set('w10', sb, 70); assert.deepEqual(P(sk).map(p => p.n), [MT.w10.name]); same(); t.skc.set(sk, { grade: 0, base: 1, shop: 0, price: 0 }, 'o'); assert.deepEqual(P(sk), []); same();
+  // automatic places: one taken away, one added; two monsters of one name are one entry, there as long as one of them gives it
+  t.skc.set(sk, { grade: 0, base: 0, shop: 0, price: 0 }, 'o'); same(); const au = Object.keys(t.skc.auto).filter(q => t.skc.auto[q].some(a => a[0] === sb)), tw = au.find(q => au.some(r => r !== q && MT[r].name === MT[q].name)), all = au.filter(q => MT[q].name === MT[tw].name), one = au.find(q => au.filter(r => MT[r].name === MT[q].name).length === 1);
+  assert.ok(all.length > 1); assert.equal(names(sk).filter(n => n === MT[tw].name).length, 1); set(all[0], sb, 0); assert.ok(names(sk).includes(MT[tw].name)); for (const q of all.slice(1)) set(q, sb, 0); assert.ok(!names(sk).includes(MT[tw].name)); set(one, sb, 0); assert.ok(!names(sk).includes(MT[one].name)); set('w70', sb, 9); assert.ok(names(sk).includes(MT.w70.name)); same();
+  // a boss with skills of its own is named only while it stands in the world
+  const N = Object.keys(GD.TECH)[0]; set(N, bk, 3); t.live.terrain = { world: { zones: [], bosses: [] } }; assert.ok(!names(k).includes(MT[N].name)); same(); t.live.terrain.world.bosses = [[N, 0, 0]]; assert.ok(names(k).includes(MT[N].name)); same(); delete t.live.terrain;
+  // all taken back: as at first
+  for (const kind of ['drop']) for (const key of [...t.own.m[kind].keys()]) assert.equal(t.own.set(kind, [{ key, v: null }], 'o').ok, 1); t.skc.reset(sk, 'o'); assert.equal(JSON.stringify(t.skc.view().skills.map(s => s.places)), first);
+});
