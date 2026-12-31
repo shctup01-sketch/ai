@@ -233,6 +233,8 @@
       <label>동시 접속 상한 (비우면 서버 한도만 걸려요)<input id="t_cap" type="number" min="1" max="100000"></label>
       <label>기록 보관 기간, 30일 이상 (비우면 지우지 않아요)<input id="t_keep" type="number" min="30" max="3650"></label>
       <label>캐시 상점<select id="t_shop"><option value="0">닫기 (시험 기간에는 이용할 수 없음)</option><option value="1">열기</option></select></label>
+      <label>시험 기간 캐시 무료<select id="t_free"><option value="1">무료로 열기 (돈 없이 채움, 상점도 열림)</option><option value="0">끔</option></select></label>
+      <label>사냥터 순간이동 값 (루엔, 0은 무료)<input id="t_tpf" type="number" inputmode="numeric" min="0" step="100"></label>
     </div>
     <p class="err" id="terr" role="alert"></p>
     <div class="btns own"><button class="main" type="submit">적용하기</button></div>

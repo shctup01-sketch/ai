@@ -173,7 +173,7 @@ body:not(.pc) .pt-l.sm { display: grid; grid-template-columns: 1fr 1fr; gap: 3px
 .pill svg, .pill .pcoin { width: 22px; height: 22px; flex: none; }
 .pill .pcoin { transform: scale(1.3); filter: drop-shadow(0 1px 1px rgba(0,0,0,.7)); }
 .bufs { display: flex; flex-wrap: wrap; gap: 5px 4px; margin-top: 4px; min-height: 0; max-width: 100%; } .bufs i { position: relative; width: 20px; height: 20px; border-radius: 4px; font: 700 11px/20px var(--nf); text-align: center; color: #fff; font-style: normal; background: var(--c); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(255,255,255,.35); text-shadow: 0 1px 1px #000; } .bufs i.bi { width: 26px; height: 26px; background: #0a0806; overflow: visible; } .bufs i.bi.db { box-shadow: 0 0 0 1px #000, 0 0 0 2.5px #c8322a, 0 0 7px #c8322a; } .bufs i.bi.db b { color: #ffb0a8; } .bufs i.bi .ico { width: 100%; height: 100%; display: block; border-radius: 4px; } .bufs i.bi.sk { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(230,190,110,.7); } .bufs i.bi b { font-size: 9px; } .bufs b { position: absolute; right: -3px; bottom: -4px; font-size: 9px; line-height: 1; background: #000; padding: 1px 2px; border-radius: 3px; }
-.item .on { color: #9fe07a; }
+.item .on { color: #9fe07a; } .item.tpf i { color: #9fcf7a; font-style: normal; } .item.tpf u { color: #d8705a; text-decoration: none; } .tphd { margin: 10px 0 4px; }
 .pill span { min-width: 92px; text-align: right; font-size: 14.5px; color: var(--bone); }
 .pill.gem span { min-width: 46px; }
 .pill button { width: 22px; height: 22px; border: 1px solid #000; background: linear-gradient(#3a3430, #161412); box-shadow: inset 0 0 0 1px rgba(160,132,82,.6); font-size: 15px; font-weight: 700; line-height: 1; display: grid; place-items: center; padding: 0; color: var(--brass2); }
@@ -1149,7 +1149,7 @@ body.pc #game { cursor: default; }
   .dlg { padding: 10px 14px 10px; } .dlg h3 { margin-bottom: 6px; padding-bottom: 5px; font-size: 15px; } .dlg .stat6 span { padding: 2px; } .dlg .stat6 b { font-size: 13px; } .dlg .sm { margin: 2px 0 5px; } .dlg .eqs { max-height: calc(100vh - 230px); } .dlg .eq { margin-bottom: 4px; padding: 3px 8px; } .dlg .eq .btn { height: 30px; } .dlg p { margin-bottom: 8px; } .dlg .item { padding: 5px 8px; margin-bottom: 5px; }
 }
 #inst{position:fixed;right:12px;top:12px;z-index:70;display:flex;align-items:center;gap:10px;max-width:min(92vw,470px);padding:9px 10px 9px 12px;background:rgba(18,14,10,.95);border:1px solid #b8925a;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.6);font-family:"Nanum Myeongjo","Noto Sans KR","Malgun Gothic",sans-serif;color:#e8d8a8;font-size:12.5px;line-height:1.4}#inst img{width:38px;height:38px;border-radius:8px;flex:none}#inst b{display:block;color:#ffd88a;font-size:13.5px}#inst p{margin:0;flex:1;min-width:0}#inst .btn{height:30px;min-width:0;padding:0 12px;font-size:13px;flex:none}#inst .x{background:none;border:0;color:#a89878;font-size:18px;padding:2px 6px;cursor:pointer;flex:none}@media (max-height:500px){#inst{top:calc(8px + var(--sat, env(safe-area-inset-top, 0px)));left:calc(8px + var(--sal, env(safe-area-inset-left, 0px)));right:auto;max-width:252px;padding:6px 6px 6px 8px;gap:7px}#inst img{width:32px;height:32px}#inst .btn{height:28px;padding:0 10px}}
-#stale{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;background:rgba(18,14,10,.94);border:1px solid #b8925a;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.6);font-family:"Nanum Myeongjo","Noto Sans KR","Malgun Gothic",sans-serif;color:#e8d8a8;font-size:13px;white-space:nowrap}#stale b{color:#ffd88a}#stale span{opacity:.8;font-size:12px}#stale .btn{height:30px;min-width:0;padding:0 12px;font-size:13px}@media (max-width:640px){#stale span{display:none}}
+#stale,#dnbar{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;background:rgba(18,14,10,.94);border:1px solid #b8925a;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.6);font-family:"Nanum Myeongjo","Noto Sans KR","Malgun Gothic",sans-serif;color:#e8d8a8;font-size:13px;white-space:nowrap}#stale b,#dnbar b{color:#ffd88a}#stale span,#dnbar span{opacity:.8;font-size:12px}#stale .btn{height:30px;min-width:0;padding:0 12px;font-size:13px}@media (max-width:640px){#stale,#dnbar{white-space:normal;width:max-content;max-width:92vw;box-sizing:border-box}}
 #wmap{position:fixed;inset:0;z-index:30;background:#0b1820;display:none;touch-action:none}#wmap.on{display:block}#wmap canvas{position:absolute;inset:0;width:100%;height:100%}
 #wmap .wx{position:absolute;top:8px;right:10px;z-index:2}#wmap .wz{position:absolute;right:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;gap:6px}#wmap .wz .btn,#wmap .wx .btn{min-width:40px;height:36px;font-size:17px;padding:0 10px}
 #wmap .wt{position:absolute;left:12px;top:8px;z-index:2;font-family:"Nanum Myeongjo","Noto Sans KR","Malgun Gothic",sans-serif;font-weight:700;color:#e8d8a8;text-shadow:0 1px 3px #000;font-size:15px;pointer-events:none}.hud .mini{pointer-events:auto;cursor:pointer}
@@ -1476,7 +1476,7 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
   logout() { if (ONL.tok()) ONL.call('POST', '/logout', null, 1); ONL.setTok(null); } });
 // the test run (server/src/trial.js): what the operator decided, asked once at the start. Until the answer is here, or if none comes, the label shows and the cash shop stays shut
 const TRI = { v: null, p: null, err: { maint: '점검 중입니다. 잠시 뒤 다시 들어와 주세요', test_over: '시험 기간이 끝나 지금은 접속할 수 없습니다.', test_full: '참여 인원이 모두 차서 지금은 가입할 수 없습니다.', birth_need: '출생 연도를 네 자리 숫자로 적어 주세요. (예: 1990)', agree_need: '확인 칸을 모두 눌러 주세요.', master: '이 계정은 탈퇴할 수 없습니다.' },
-  day: d => { const [y, m, n] = d.split('-'); return `${+y}년 ${+m}월 ${+n}일`; }, on: () => !TRI.v || !!TRI.v.on, shop: () => !ONL || !!(TRI.v && TRI.v.shop),
+  day: d => { const [y, m, n] = d.split('-'); return `${+y}년 ${+m}월 ${+n}일`; }, on: () => !TRI.v || !!TRI.v.on, shop: () => !ONL || !!(TRI.v && TRI.v.shop), free: () => !!(ONL && TRI.v && TRI.v.free),
   ask() { return ONL ? (TRI.p = ONL.call('GET', '/trial').then(r => { if (r.s === 200 && r.j && r.j.min != null) { TRI.v = r.j; TRI.show(); } return TRI.v; })) : Promise.resolve(null); },
   show() { if (!ONL) return; const v = TRI.v || {}, $q = i => document.getElementById(i), on = TRI.on(); $q('gClosed').hidden = !on; $q('gLvL').hidden = false; $q('gReg').classList.add('onl'); for (const i of ['gRByL', 'gRAg1L', 'gRAg2L']) $q(i).hidden = false; $q('gRCodeL').hidden = v.inv === 0;
     $q('gClosedT').textContent = v.over ? '시험 기간이 끝났습니다' : (v.end ? TRI.day(v.end) + '까지 · ' : '') + '진행 내용은 정식 오픈 때 초기화됩니다'; $q('gRNote').textContent = '비밀번호는 되돌릴 수 없게 암호화해서 서버에 저장합니다.';
@@ -1484,7 +1484,7 @@ const TRI = { v: null, p: null, err: { maint: '점검 중입니다. 잠시 뒤 �
     if (v.inv === 0 && ACC.SRV[0]) { ACC.SRV[0].d = on ? '베타 테스트 · 정식 오픈 때 초기화됩니다' : '지금 들어갈 수 있습니다'; ACC.SRV[0].tag = on ? '시험' : ''; }
     $q('ovNT').innerHTML = `<p>정식으로 열기 전에 문제를 찾아 고치는 <b>시험용 게임물(베타 테스트)</b>입니다.${v.grade ? ` 신청 등급: <b>${v.grade === '19' ? '청소년이용불가' : v.grade + '세이용가'}</b>.` : ''}${v.start || v.end ? ` 시험 기간: <b>${v.start ? TRI.day(v.start) : ''} ~ ${v.end ? TRI.day(v.end) : ''}</b>.` : ''}</p>`
       + '<h5>이용 방법</h5><ul><li>계정을 만들고 캐릭터를 고르면 바로 시작합니다.</li><li>휴대폰: 왼쪽을 끌어 움직입니다. 공격과 스킬은 오른쪽 단추입니다.</li><li>컴퓨터: 마우스로 움직이고 공격합니다. 단축키는 설정에 있습니다.</li></ul>'
-      + '<h5>주의 사항</h5><ul><li>오류나 점검으로 갑자기 멈출 수 있고, 수치와 내용이 바뀔 수 있습니다.</li><li>무료입니다. 결제는 없고, 캐시 상점은 시험 기간에 열지 않습니다.</li><li>이메일을 받지 않으므로, 비밀번호를 잊으면 되찾을 수 없습니다.</li></ul>'
+      + `<h5>주의 사항</h5><ul><li>오류나 점검으로 갑자기 멈출 수 있고, 수치와 내용이 바뀔 수 있습니다.</li><li>무료입니다. 결제는 없습니다. ${v.free ? '캐시 상점은 시험 기간 동안 무료로 열려 있고, 캐시를 채워도 돈이 나가지 않습니다.' : '캐시 상점은 시험 기간에 열지 않습니다.'}</li><li>이메일을 받지 않으므로, 비밀번호를 잊으면 되찾을 수 없습니다.</li></ul>`
       + '<h5>초기화 안내</h5><ul><li>시험 중의 모든 진행(캐릭터, 아이템, 루엔, 캐시)은 <b>정식 오픈 때 초기화됩니다.</b></li></ul>'; },
   // everything of this account that this device keeps (the server's part is gone already)
   forget(id) { try { const d = ACC.db(), u = d.u[id]; if (u) for (const v in u.c || {}) for (const c of u.c[v]) { localStorage.removeItem(ACC.ck(c)); ONL.setDirty(c, 0); for (const k in d.n[v] || {}) if (d.n[v][k] === c) delete d.n[v][k]; } delete d.u[id]; ACC.put(d); if (localStorage.getItem('draen-saveid') === id) localStorage.removeItem('draen-saveid'); } catch (e) {} ONL.setTok(null); ACC.setSess(null); ACC.setAuto(null); } };
@@ -2389,8 +2389,8 @@ function cashHtml() { const tab = CASH.tab;
   let h = `<div class="cs"><aside class="cs-nav"><div class="cs-logo"><i>DRAEN</i><b>캐시 상점</b></div><nav>${CTAB.map(([k, t]) => `<button class="${k === tab ? 'on' : ''}${k === 'dia' ? ' dia' : ''}" data-a="cst_${k}">${t}</button>`).join('')}</nav>
     <div class="cs-bal"><small>보유 캐시</small>${cPrice(S.gem, 1)}<button class="btn pri" data-a="cst_dia">충전</button></div></aside><main class="cs-main">`;
   if (tab === 'rec') h += `<div class="cs-ban" style="background-image:url('${AV('icons/cs_banner.webp')}')"><div><small>드라엔 시장 · 접속하지 않아도 사고파는 내 가게</small><b>대형 자판대</b><p>금장식 벨벳 천막 · 판매 16칸 · 매입 8칸 · 30일</p><button class="btn pri" data-a="cp_vend_l">자세히 보기</button></div></div>`;
-  if (tab === 'dia') { h += `<div class="cs-hd"><b>캐시 충전</b><span>처음 충전하는 상품은 보너스 캐시가 2배입니다</span></div><div class="cs-grid">`;
-    CDIA.forEach(([n, b, won, ic], i) => { const fst = !(S.cdf || {})[i]; h += `<button class="cs-card dia" data-a="cpay_${i}">${fst && b ? '<i class="cbd">첫 충전 2배</i>' : ''}<span class="cs-art"><span class="cgi cbg">${CGEM}</span></span><b>캐시 ${fmt(n)}</b><small>${b ? `+ 보너스 ${fmt(fst ? b * 2 : b)}` : '&nbsp;'}</small><span class="cwon">₩${fmt(won)}</span></button>`; });
+  if (tab === 'dia') { h += `<div class="cs-hd"><b>캐시 충전</b><span>${TRI.free() ? '시험 기간에는 돈 없이 채울 수 있습니다' : '처음 충전하는 상품은 보너스 캐시가 2배입니다'}</span></div><div class="cs-grid">`;
+    CDIA.forEach(([n, b, won, ic], i) => { const fst = !(S.cdf || {})[i]; h += `<button class="cs-card dia" data-a="cpay_${i}">${fst && b ? '<i class="cbd">첫 충전 2배</i>' : ''}<span class="cs-art"><span class="cgi cbg">${CGEM}</span></span><b>캐시 ${fmt(n)}</b><small>${b ? `+ 보너스 ${fmt(fst ? b * 2 : b)}` : '&nbsp;'}</small><span class="cwon">${TRI.free() ? '무료' : '₩' + fmt(won)}</span></button>`; });
     h += '</div>'; }
   else { if (tab !== 'rec') h += `<div class="cs-hd"><b>${CTAB.find(t => t[0] === tab)[1]}</b><span>${{ conv: '사냥을 편하게 해 주는 상품', grow: '사냥한 시간만큼 효과가 이어집니다', box: '확률형 상품 · 상품을 누르면 모든 확률이 나옵니다', look: '능력치에 영향을 주지 않는 꾸미기 상품' }[tab]}</span></div>`;
     h += '<div class="cs-grid">';
@@ -2431,7 +2431,8 @@ function lookSwap() { if (!detOk()) { toast('캐시 상점에서 「변신의 �
   if (ONL) svOp('look', {}).then(x => { if (x.err) return svErr(x); done(); }); else done(); }
 function cashGot() { const L = CASH.got;
   return `<div class="cs-pop got"><div class="cs-rays"></div><div class="cs-gt"><small>획득</small><b>${L.title}</b></div><ul class="cs-gl">${L.items.map(([g, n], i) => `<li class="${/^scr[WA]$/.test(g) ? 'r2' : /^(c_|pet_fox|@)/.test(g) ? 'r1' : ''}" style="--d:${(i * 0.06).toFixed(2)}s">${cIcon(g)}<span>${cName(g, n)}</span></li>`).join('')}</ul><div class="cs-buy"><button class="btn pri" data-a="cpx">확인</button></div></div>`; }
-function cashPay(i) { const [n, b, won, ic] = CDIA[i], fst = !(S.cdf || {})[i];
+function cashPay(i) { const [n, b, won, ic] = CDIA[i], fst = !(S.cdf || {})[i], add = n + (fst ? b * 2 : b);
+  if (TRI.free()) return `<div class="cs-pop"><div class="cs-box"><div class="cs-pa"><span class="cgi cbg">${CGEM}</span></div><div class="cs-pb"><b>캐시 ${fmt(add)}</b><p>시험 기간에는 무료입니다. 결제하지 않고, 돈도 나가지 않습니다.</p><p class="cs-warn">시험이 끝나고 정식으로 열 때 캐시와 산 물건은 모두 초기화됩니다.</p></div></div><div class="cs-buy"><button class="btn" data-a="cpx">닫기</button><button class="btn pri" data-a="cfree_${i}">받기</button></div></div>`;
   return `<div class="cs-pop"><div class="cs-box"><div class="cs-pa"><span class="cgi cbg">${CGEM}</span></div><div class="cs-pb"><b>캐시 ${fmt(n)}${b ? ` + 보너스 ${fmt(fst ? b * 2 : b)}` : ''}</b><p>결제 금액 ₩${fmt(won)} (부가세 포함)</p><p class="cs-warn">결제는 정식 출시 때 구글 플레이 결제로 열립니다. 지금은 결제되지 않고, 돈도 나가지 않습니다.</p></div></div><div class="cs-buy"><button class="btn pri" data-a="cpx">확인</button></div></div>`; }
 // 구매: 캐시를 내고 상품을 바로 넣는다. 가방이나 무게가 모자라면 캐시를 받기 전에 막는다
 function cashBuy(id) { const p = CSP[id], left = cLeft(id), q = Math.max(1, Math.min(CASH.q, p.q ? Math.min(10, left) : 1)), cost = p.pr * q;
@@ -3577,7 +3578,7 @@ const expMul = lv => { const d = S.lv - lv; return d >= 5 ? Math.max(0.1, 1 - 0.
 //   values (lv, exp, 루엔, bag, equipment, skills ...) and the client takes them over. Offline nothing here runs.
 const SVK = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'kills', 'job', 'tpm'];
 const SV = { q: Promise.resolve(), n: 0, kq: [], kr: [], kT: 0 };
-const SVERR = { shop_shut: '시험 기간에는 캐시 상점을 열지 않습니다', compass: '그 던전의 마법나침반이 있어야 합니다', tm_full: '자리를 더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', get no_mark() { return IT.tp_mark.n + '이(가) 없습니다'; }, no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있습니다', bad_form: '변신할 수 없는 모습입니다', low_level: '레벨이 부족합니다', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족합니다', limit: '더 살 수 없는 상품입니다', not_sold: '상점에서 팔지 않는 물건입니다', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방을 더 늘릴 수 없습니다', net: '서버에 연결할 수 없습니다. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었습니다. 다시 로그인해 주세요', del_wait: '삭제를 기다리는 캐릭터입니다' };
+const SVERR = { tp_far: '순간이동사 가까이에서 다시 골라 주세요',  shop_shut: '시험 기간에는 캐시 상점을 열지 않습니다', compass: '그 던전의 마법나침반이 있어야 합니다', tm_full: '자리를 더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', get no_mark() { return IT.tp_mark.n + '이(가) 없습니다'; }, no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있습니다', bad_form: '변신할 수 없는 모습입니다', low_level: '레벨이 부족합니다', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족합니다', limit: '더 살 수 없는 상품입니다', not_sold: '상점에서 팔지 않는 물건입니다', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방을 더 늘릴 수 없습니다', net: '서버에 연결할 수 없습니다. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었습니다. 다시 로그인해 주세요', del_wait: '삭제를 기다리는 캐릭터입니다' };
 const svErr = r => { if (!SVERR[r.err]) console.warn('server: ' + r.err); toast(SVERR[r.err] || '지금은 할 수 없습니다. 잠시 뒤 다시 해 주세요.'); };
 function svOp(op, a, rq) { if (!ONL || !S.cid || ONL.gone) return Promise.resolve({ err: 'net' }); if (op !== 'pick') PKB = null;   /* what is asked for after this goes after it */ SV.n++; const cid = S.cid;
   /* Each request has a mark (rq). When the line drops, the server may have done it and only the answer was lost: it is asked again with the same mark, and the server does nothing twice.
@@ -5328,13 +5329,17 @@ const lowFx = () => GQ.v === 3 || (!GQ.v && GQ.auto < 0.45);   // 낮음, or 자
 /* A phone saving its battery (an iPhone in Low Power Mode) shows 30 frames a second however little there is to draw. That used to pass for a slow game: spells were thinned to a third and
    the picture coarsened, for nothing, and the coarser picture was remembered. Now each cut is held against what it was made for: when everything has been cut and the frames come no
    faster, it is undone. FQ.cap: the screen itself goes at 30 (slow then means slower than that) · no: not judged so again before this */
-let FXQ = 1; const FQ = { s: 0, n: 0, cap: 0, k: 0, no: 0 }; const nq = n => Math.max(1, Math.round(n * FXQ * CRW));
-function fxqTick(ms) { if (ms > 250) return; FQ.s += ms; if (++FQ.n < 24) return; const a = FQ.s / FQ.n; FQ.s = FQ.n = 0;
+let FXQ = 1; const FQ = { s: 0, n: 0, cap: 0, k: 0, no: 0, vs: 0 }; const nq = n => Math.max(1, Math.round(n * FXQ * CRW));
+function fxqTick(ms) { if (ms > 250) { if (ms < 1500 && ++FQ.vs > 5) { FQ.vs = 0; FXQ = Math.max(0.3, FXQ * 0.6); GHQ = Math.max(0, GHQ - 0.5); } return; } if (FQ.vs > 0) FQ.vs -= 0.1; FQ.s += ms; if (++FQ.n < 24) return; const a = FQ.s / FQ.n; FQ.s = FQ.n = 0;
   if (FQ.cap && (a > 38 || a < 25)) { FQ.cap = 0; if (a > 38) FQ.no = clock + 600; }
   if (a > (FQ.cap ? 38 : 21)) { if (GHQ > 0 && ghN()) GHQ = Math.max(0, GHQ - 0.5); else FXQ = Math.max(0.3, FXQ * (a > 30 ? 0.7 : 0.85)); if (FXQ <= 0.3 && a > 31 && a < 36 && clock > FQ.no) { if (++FQ.k >= 8) { FQ.k = 0; FQ.cap = 1; FXQ = GHQ = 1; } } else FQ.k = 0; }
   else if (a < (FQ.cap ? 36 : 17.5)) { FQ.k = 0; if (FXQ < 1) FXQ = Math.min(1, FXQ + 0.06); else GHQ = Math.min(1, GHQ + 0.1); } }   /* 느려지면 남의 스킬 효과부터 줄이고(GHQ), 그래도 느릴 때만 내 것(FXQ)을 줄인다 */
 const bigFx = () => SOBJ.some(o => o.t === 'hole' || o.t === 'bliz' || o.t === 'pillar' || o.t === 'tornado') || fx.some(o => o.t === 'judge' || o.t === 'meteor' || o.t === 'mshow');
-function gqTick(ms) { fxqTick(ms); if (GQ.v || clock < GQ.hold || ms > 250 || bigFx()) { GQ.n = GQ.s = 0; return; } GQ.s += ms; if (++GQ.n < 90) return; const avg = GQ.s / GQ.n; GQ.n = GQ.s = 0;
+/* A frame of more than a quarter of a second was taken for a hitch (a page coming in) and thrown away with the whole count: a phone that never does better than three or four a second was never given
+   a coarser picture. One such frame is a hitch; ten within some fifteen seconds of play are how this phone runs, and the picture goes down two steps at once. A pause of more than 1.5 s (another app, a page asleep) counts for nothing */
+function gqSlow(ms) { if (ms > 1500) return; const s = GQ.sl || (GQ.sl = []), t = performance.now(); s.push(t); while (s.length && t - s[0] > 15000) s.shift(); if (s.length < 10 || t - s[0] < 4000 || COVER) return; GQ.sl = null;
+  if (GQ.auto <= 0.4) return; log('기기가 힘들어해서 그래픽 품질을 낮췄습니다. 설정에서 바꿀 수 있습니다.'); GQ.auto = Math.max(0.36, GQ.auto * 0.5); GQ.a0 = 0; GQ.no = 0; try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + 2; }
+function gqTick(ms) { fxqTick(ms); if (!GQ.v && ms > 250 && clock > GQ.hold) gqSlow(ms); if (GQ.v || clock < GQ.hold || ms > 250 || bigFx()) { GQ.n = GQ.s = 0; return; } GQ.s += ms; if (++GQ.n < (GQ.s > 9000 ? 36 : 90)) return; const avg = GQ.s / GQ.n; GQ.n = GQ.s = 0;
   if (avg <= 30) GQ.a0 = 0;   /* fast enough: a cut made for it stays */
   else if (GQ.auto <= 0.4 && GQ.a0 && avg > GQ.a0 * 0.9) { GQ.auto = GQ.q0; GQ.a0 = 0; GQ.no = clock + 3600; try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + 5; }   /* cut to the bottom and no faster: it was never the number of pixels */
   else if (GQ.auto > 0.4 && clock > GQ.no) { if (!GQ.a0) { GQ.a0 = avg; GQ.q0 = GQ.auto; } const was = DPR; GQ.auto = Math.max(0.4, GQ.auto * 0.8); try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + (DPR === was ? 1 : 5); } }
@@ -5603,9 +5608,12 @@ const seenAt = () => { if (UI.pc) return 1; const v = K * PPM; return v >= 38 ? 
 function pageImg(i) { PGT[i] = clock; let im = PG[i]; if (!im) im = PG[i] = getImg(pgUrl(i), i >= WPQ ? 2 : 1); else if (!im.rdy && !AHEAD && NQ.w.size) hurry(pgUrl(i)); if (!im.rdy) return null;
   if (i >= 1000 && WPH && im.chk === undefined) { im.chk = WPH[i - 1000] == null || im.naturalHeight === WPH[i - 1000]; if (!im.chk) staleBuild(); } return im.chk === false ? null : bmOf(im); }
 let WPH = null, STALE = false;
-function staleBuild() { if (STALE) return; STALE = true; const d = document.createElement('div'); d.id = 'stale'; d.innerHTML = '<b>새 버전이 나왔습니다</b><span>저장하고 곧 이어서 시작합니다</span><button class="btn pri">새로고침</button>'; const go = () => { if (ONL && ONL.gone) return; try { save(); saveFlush(); } catch (e) {} try { sessionStorage.setItem('draen-upd', V + ':' + Date.now()); } catch (e) {} location.reload(); }; d.querySelector('button').onclick = go; document.body.appendChild(d);
+function staleBuild() { if (STALE) return; STALE = true; const d = document.createElement('div'); d.id = 'stale'; d.innerHTML = '<b>새 버전이 나왔습니다</b><span></span><button class="btn pri">지금 열기</button>'; const go = () => { if (ONL && ONL.gone) return; try { save(); saveFlush(); } catch (e) {} try { sessionStorage.setItem('draen-upd', V + ':' + Date.now() + (P.auto ? ':a' : '')); } catch (e) {} location.reload(); }; d.querySelector('button').onclick = go; document.body.appendChild(d);
   // an old tab would keep drawing new atlas pages with its old sprite table (torn rocks, trees cut off, props left out while their footprint still blocks): save and move on by itself
-  setTimeout(go, 4000); }
+  // told with the time left (30 s): the place is kept, and an auto hunt that was on goes on after it (updAuto)
+  let n = 30; const sp = d.querySelector('span'), f = () => { if (!d.isConnected) return clearInterval(T); if (n <= 0) { clearInterval(T); return go(); } sp.textContent = `${n}초 뒤 다시 엽니다. 있던 자리에서 이어집니다`; if (n === 30) log('새 버전이 나와 30초 뒤 게임을 다시 엽니다. 있던 자리에서 이어집니다.'); if (n === 10) log('게임을 다시 열기까지 10초 남았습니다.'); n--; }, T = setInterval(f, 1000); f(); }
+// the auto hunt that was on when the page opened itself anew: taken up again once the hero is back in the world
+function updAuto() { try { const u = (sessionStorage.getItem('draen-upd') || '').split(':'); if (u[2] !== 'a') return; sessionStorage.setItem('draen-upd', u[0] + ':' + u[1]); if (Date.now() - u[1] < 180000) setTimeout(() => { if (!P.auto && !P.dead && LIV && LIV.on && !arNone()) autoBtn(); }, 1500); } catch (e) {} }
 // the build on the server is looked at now and then: a newer one is announced before it can mix its files into this one
 // and at once (10 s apart at most) when a file of this build is gone or not the one its table describes: until the new build was noticed, up to 8 minutes, new monsters stayed unseen and the ground stayed bare
 // (reloaded for this and still on the same build: the page itself has not reached this place yet, so it is left alone for two minutes instead of reloading over and over)
@@ -7089,9 +7097,10 @@ function drawNight() {
   const mix = (a, b, k) => a + (b - a) * k, cr = CR ? 5 : mix(255, 8, n), cg = CR ? 7 : mix(130, 14, n), cb = CR ? 12 : mix(50, 40, n), ca = lzNight(Math.max(0.17 * w * (1 - n), (CR ? 0.86 : PIXIE.dark) * n), LUM([cr, cg, cb]) / 255);
   const D = 6, ox = Math.floor(cam.x / D) * D - 2 * D, oy = Math.floor(cam.y / D) * D - 2 * D, mw = Math.ceil(VW / D) + 5, mh = Math.ceil(VH / D) + 5;
   if (el.width !== mw || el.height !== mh) { el.width = mw; el.height = mh; el.k = ''; NM = el.getContext('2d'); }
+  const ov = !CR && plainDark();
   if (el.sc !== SC || el.style.display === 'none') { el.sc = SC; el.style.width = (mw * D * SC) + 'px'; el.style.height = (mh * D * SC) + 'px'; el.style.display = 'block'; }
   /* down in the crypt the layer is near-black, where a plain overlay looks the same as a multiply and costs the compositor far less */
-  if (el.cr !== CR) { el.cr = CR; el.style.mixBlendMode = CR ? 'normal' : 'multiply'; }
+  { const bl = CR || ov ? 'normal' : 'multiply'; if (el.bl !== bl) { el.bl = bl; el.style.mixBlendMode = bl; el.k = ''; } }
   el.style.transform = `translate(${((ox - cam.x) * SC).toFixed(2)}px,${((oy - cam.y) * SC).toFixed(2)}px)`;
   if (!NHOLE) NHOLE = snap(64, 64, y => { const gr = y.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.35, 'rgba(0,0,0,.8)'); gr.addColorStop(0.7, 'rgba(0,0,0,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); y.fillStyle = gr; y.fillRect(0, 0, 64, 64); });
   if (!NWARM) NWARM = snap(64, 64, y => { const gr = y.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,150,60,.5)'); gr.addColorStop(0.5, 'rgba(255,130,50,.2)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); y.fillStyle = gr; y.fillRect(0, 0, 64, 64); });
@@ -7108,14 +7117,16 @@ function drawNight() {
   const mul = LZ.on && !LZ.hi && !CR ? 1 : 0; NMUL = mul; lzEl(); KGL.nt = { f: fno, a: ca, c: LUM([cr, cg, cb]) / 255, L, lit };
   const key = ox + ',' + oy + ',' + (ca * 300 | 0) + ',' + lit.length + ',' + mul;
   if (el.k === key && (fno & 1)) return;
-  el.k = key; const x = NM;
+  el.k = key; if (ov && (!NOV || NOV.canvas.width !== mw || NOV.canvas.height !== mh)) { const c = document.createElement('canvas'); c.width = mw; c.height = mh; NOV = c.getContext('2d', { willReadFrequently: true }); } const x = ov ? NOV : NM;
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.globalAlpha = 1; x.fillStyle = `rgba(${cr | 0},${cg | 0},${cb | 0},${ca.toFixed(3)})`; x.fillRect(0, 0, mw, mh);
   if (lit.length) { x.setTransform(1 / D, 0, 0, 1 / D, -ox / D, -oy / D);
     x.globalCompositeOperation = 'destination-out'; for (const [X, Y, r, , s] of lit) { x.globalAlpha = s ? L * s : L; x.drawImage(NHOLE, X - r, Y - r * SP, r * 2, r * 2 * SP); }
     x.globalCompositeOperation = 'source-over'; for (const [X, Y, r, me] of lit) { if (me === 3) continue; x.globalAlpha = L * (me ? 0.55 : 0.8); const q = r * (me ? 0.5 : 0.8); if (me === 4) { x.globalAlpha = L * (0.8 - 0.55 * sf); x.drawImage(NHOT || (NHOT = snap(64, 64, y => { const gr = y.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,225,165,.3)'); gr.addColorStop(0.3, 'rgba(255,180,100,.42)'); gr.addColorStop(0.6, 'rgba(255,135,55,.22)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); y.fillStyle = gr; y.fillRect(0, 0, 64, 64); })), X - r * 0.8, Y - r * 0.8 * SP, r * 1.6, r * 1.6 * SP); continue; } if (me && !PXB.w) pxGlows(); x.drawImage(me ? PXB.w : NWARM, X - q, Y - q * SP, q * 2, q * 2 * SP); }
     x.globalAlpha = 1; }
-  if (mul) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, mw, mh);   /* what is clear lets the ground through: as a factor, white */
+  if (mul || ov) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, mw, mh); }   /* what is clear lets the ground through: as a factor, white */
+  if (mul) {
     x.globalCompositeOperation = 'multiply'; x.imageSmoothingEnabled = true; x.drawImage(LZ.el, (LZ.ox - ox) / D, (LZ.oy - oy) / D, LZ.el.width * LZ.at[0] / D, LZ.el.height * LZ.at[0] / D); }
+  if (ov) { const I = x.getImageData(0, 0, mw, mh); shadeOf(I.data, I.data); NM.putImageData(I, 0, 0); }
 }
 // flame glows and fireflies, on the fx layer above the night (screen px)
 function drawNightFx(c) {
@@ -7160,9 +7171,15 @@ function zMix(S, z) { const far = !(Math.abs(P.x - S.px) + Math.abs(P.z - S.pz) 
   let rest = 0; for (const [q, v] of W) if (q !== z) { const u = v - camDt / 1.5; if (u > 0.004) { W.set(q, u); rest += u; } else W.delete(q); } W.set(z, 1 - Math.min(1, rest));
   if (!z && W.size === 1) { W.clear(); return S.on = 0; } return S.on = 1; }
 // where the darkening layer lies; on a phone at night it is not shown but multiplied into the night's (drawNight, which has the last word every frame)
-const lzEl = () => { if (LZ.on) lzPut(LZ.el, !NMUL, ...LZ.at); };
+const lzEl = () => { if (LZ.on) { lzPut(LZ.hi ? LZ.el : LZ.ov, !NMUL, ...LZ.at); lzPut(LZ.hi ? LZ.ov : LZ.el, 0); } };
+/* A phone gets no layer that multiplies (mix-blend-mode). On some (a Galaxy Ultra, Dec 2026) the browser laid the factor over the ground as it is, and the evening was a white screen with names in it; and such a layer makes the
+   graphics chip copy the whole screen at its full density every frame. The same darkness is laid as a plain one: how much of the ground is left is the least of the three factors, and what the other two leave more of (the blue of
+   the night, the warmth of a lamp) is put back as if the ground were as light as grounds are (SHD, 0..1) */
+const SHD = 0.2, plainDark = () => !UI.pc || lowFx();
+let NOV = null;   /* the night's own sheet on a phone: put together here as a factor, then turned into what is shown */
+function shadeOf(f, o) { for (let i = 0; i < f.length; i += 4) { const r = f[i], g = f[i + 1], b = f[i + 2], m = r < g ? (r < b ? r : b) : g < b ? g : b, a = 255 - m, k = a ? 255 * SHD / a : 0; o[i] = (r - m) * k; o[i + 1] = (g - m) * k; o[i + 2] = (b - m) * k; o[i + 3] = a; } }
 function drawLight() {
-  const was = LZ.on, W = LZ.w; if (!zMix(LZ, WORLD ? lzOf(ZN) : null)) { if (was) { lzPut(LZ.el, 0); lzPut(LZ.eb, 0); } return; }
+  const was = LZ.on, W = LZ.w; if (!zMix(LZ, WORLD ? lzOf(ZN) : null)) { if (was) { lzPut(LZ.el, 0); lzPut(LZ.eb, 0); lzPut(LZ.ov, 0); } return; }
   const hi = UI.pc && !lowFx(), D = hi ? 12 : 18, ox = Math.floor(cam.x / D) * D - 2 * D, oy = Math.floor(cam.y / D) * D - 2 * D, mw = Math.ceil(VW / D) + 5, mh = Math.ceil(VH / D) + 5, n = mw * mh, tf = `translate(${((ox - cam.x) * SC).toFixed(2)}px,${((oy - cam.y) * SC).toFixed(2)}px)`;
   if (!LZ.el) { LZ.el = lzCv('multiply'); LZ.x = LZ.el.getContext('2d'); } if (hi && !LZ.eb) { LZ.eb = lzCv('color-dodge'); LZ.xb = LZ.eb.getContext('2d'); }
   const key = ox + ',' + oy + ',' + mw + ',' + mh + ',' + hi; LZ.hi = hi; LZ.at = [D, mw, mh, tf]; if (LZ.k === key && fno % (hi ? 2 : 3)) { lzPut(LZ.eb, hi && LZ.br, D, mw, mh, tf); return; } LZ.k = key;
@@ -7207,7 +7224,7 @@ function drawLight() {
   if (hi) for (let i = 0, o = 0; o < f.length; i += 4, o += 3) { const mx = Math.max(f[o], f[o + 1], f[o + 2]), k = mx > 1 ? (cap - (cap - 1) * Math.exp((1 - mx) / (cap - 1))) / mx : 1;   /* never beyond 3 times (1.5 in a dungeon), and the colour of the light is kept: a pale monster beside a brazier turns warm, not white */
     if (mx > 1.01) br = 1; for (let c = 0; c < 3; c++) { const v = f[o + c] * k; if (v > 1) { a[i + c] = 255; b[i + c] = 255 - 255 / v; } else { a[i + c] = v * 255; b[i + c] = 0; } } }
   else for (let i = 0, o = 0; o < f.length; i += 4, o += 3) { const k = 255 / Math.max(1, f[o], f[o + 1], f[o + 2]); a[i] = f[o] * k; a[i + 1] = f[o + 1] * k; a[i + 2] = f[o + 2] * k; }
-  LZ.x.putImageData(LZ.d, 0, 0); if (hi && br) LZ.xb.putImageData(LZ.db, 0, 0); LZ.br = br;
+  LZ.x.putImageData(LZ.d, 0, 0); if (!hi) { if (!LZ.ov) { LZ.ov = lzCv('normal'); LZ.xo = LZ.ov.getContext('2d'); } if (LZ.ov.width !== mw || LZ.ov.height !== mh || !LZ.dd) { LZ.ov.width = mw; LZ.ov.height = mh; LZ.dd = LZ.xo.createImageData(mw, mh); } shadeOf(a, LZ.dd.data); LZ.xo.putImageData(LZ.dd, 0, 0); } if (hi && br) LZ.xb.putImageData(LZ.db, 0, 0); LZ.br = br;
   LZ.ox = ox; LZ.oy = oy; lzPut(LZ.eb, hi && br, D, mw, mh, tf);
 }
 // ================= 빛나는 픽시요정 =================
@@ -7666,7 +7683,7 @@ function enchant(slot) { if (NET) { toast('온라인에서는 아직 강화할 �
   else { delete S.eq[slot]; log(`+${n} ${it.n}이(가) 강렬하게 빛나더니 사라졌습니다.`); toast('장비가 사라졌습니다'); }
   gearCh(slot === 'wpn' || slot === 'shield'); openDlg('char'); }
 let dlgKind = '';
-const NPC_TALK = {"elder": "하르벤 마을에 온 걸 환영하네. 이 늙은이가 마을을 지킨 지도 벌써 사십 년이군. 모르는 게 있으면 언제든 찾아오게.", "smith": "쇠 가져왔어? 없으면 비켜. 불 식어.", "teleporter": "먼 곳으로 떠나고 싶으신가요? 길이 열리면 제가 안내해 드릴게요. 아직은 마을 근처 길만 다닐 수 있어요.", "peddler": "하하! 떠돌이 장사꾼이라 오늘은 여기, 내일은 저기라오. 진귀한 물건이 들어오면 제일 먼저 보여 드리지.", "keeper": "창고는 내가 맡고 있소. 짐이 무거워지면 맡겨 두시오. 열쇠는 전부 이 허리춤에 있으니 걱정 마시고.", "cartographer": "이 근방 지도는 내가 다 그렸지. 초원 너머 잿빛 협곡까지는 길이 험하니 단단히 준비하게.", "jeweler": "가까이 대 보게. 더. 흠, 돌이 아니라 이빨이구먼. 이빨도 꿰면 목걸이는 되네.", "leatherworker": "이 바느질 좀 보게. 늑대 가죽도 내 손을 거치면 쓸 만한 갑옷이 되지. 가죽을 모아 오면 얘기가 달라질 걸세.", "tailor": "그 소매로 여기까지 왔어요? 가죽 있으면 이리 줘요. 피는 씻지 말고요. 잘못 씻으면 못 쓰게 돼요.", "spiritpriest": "바람과 불, 물과 땅의 정령이 이 마을을 지켜 주고 있다네. 그대의 길에도 정령의 가호가 함께하길.", "seria": "나는 마탑의 주인 세리아. 그대에게서 아직 덜 다듬어진 힘이 느껴지는군요. 때가 되면 다시 만나게 될 거예요.", "kael": "카엘이라 하오. 드라엔 성채의 이야기를 아는 이는 이제 많지 않지. 그대가 더 강해지면 들려주겠소.", "irene": "숲은 우리 숲지기들이 지킨다. 굶주린 늑대들이 숲을 어지럽히고 있지."};
+const NPC_TALK = {"elder": "하르벤 마을에 온 걸 환영하네. 이 늙은이가 마을을 지킨 지도 벌써 사십 년이군. 모르는 게 있으면 언제든 찾아오게.", "smith": "쇠 가져왔어? 없으면 비켜. 불 식어.", "teleporter": "먼 곳으로 떠나고 싶으신가요? 사냥터라면 어디든 보내 드릴게요. 몸에 맞는 곳부터 고르세요.", "peddler": "하하! 떠돌이 장사꾼이라 오늘은 여기, 내일은 저기라오. 진귀한 물건이 들어오면 제일 먼저 보여 드리지.", "keeper": "창고는 내가 맡고 있소. 짐이 무거워지면 맡겨 두시오. 열쇠는 전부 이 허리춤에 있으니 걱정 마시고.", "cartographer": "이 근방 지도는 내가 다 그렸지. 초원 너머 잿빛 협곡까지는 길이 험하니 단단히 준비하게.", "jeweler": "가까이 대 보게. 더. 흠, 돌이 아니라 이빨이구먼. 이빨도 꿰면 목걸이는 되네.", "leatherworker": "이 바느질 좀 보게. 늑대 가죽도 내 손을 거치면 쓸 만한 갑옷이 되지. 가죽을 모아 오면 얘기가 달라질 걸세.", "tailor": "그 소매로 여기까지 왔어요? 가죽 있으면 이리 줘요. 피는 씻지 말고요. 잘못 씻으면 못 쓰게 돼요.", "spiritpriest": "바람과 불, 물과 땅의 정령이 이 마을을 지켜 주고 있다네. 그대의 길에도 정령의 가호가 함께하길.", "seria": "나는 마탑의 주인 세리아. 그대에게서 아직 덜 다듬어진 힘이 느껴지는군요. 때가 되면 다시 만나게 될 거예요.", "kael": "카엘이라 하오. 드라엔 성채의 이야기를 아는 이는 이제 많지 않지. 그대가 더 강해지면 들려주겠소.", "irene": "숲은 우리 숲지기들이 지킨다. 굶주린 늑대들이 숲을 어지럽히고 있지."};
 // ---- town to town (설계서: 옆 영지 300루엔, 그 밖 1,000루엔)
 const TADJ = { 1: [2, 5], 2: [1, 3], 3: [2, 4, 6], 4: [3, 5, 6], 5: [1, 4, 6], 6: [3, 4, 5] };
 // underground floors lie far off in their own strip (z > 7000): climb the stairs of the floor the hero is on (the portal on this floor leading
@@ -7676,7 +7693,12 @@ function surfacePos(x, z) { for (let k = 0; k < 16 && z > 7000; k++) { let best 
     if (!best) break; x = best.to[0]; z = best.to[1]; } return [x, z]; }
 function tpHere(vill) { const [x, z] = apart(P.x, P.z) ? mapAt(P.x, P.z) : surfacePos(P.x, P.z); let best = null, bd = 1e9; for (const T of WORLD.towns) { if (T.lk || vill && T.c) continue;   /* vill: villages only, the castles (no shops, no teleporter) are passed over */ const a = townAt(T), d = Math.hypot(a[0] - x, a[1] - z); if (d < bd) { bd = d; best = T; } } return best; }
 function tpCost(a, b) { return a.t === b.t ? 100 : (TADJ[a.t] || []).includes(b.t) ? 300 : 1000; }
-function tpHtml() { const here = tpHere(); if (!WORLD.towns.some(T => T !== here)) return '<h3>순간이동사</h3><p>길이 모두 끊겼다. 이어지거든 그때 오너라.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>'; return `<h3>순간이동사</h3><p>어디로 갈 테냐.</p><p class="sm">보유 루엔 ${fmt(S.gold)}</p>` + WORLD.towns.map((T, i) => T === here ? '' : T.lk ? `<div class="item"><div><b>${esc(T.n)}</b>${esc(WORLD.terr[T.t] || '')} · 준비 중</div><button class="btn off">준비 중</button></div>` : `<div class="item"><div><b>${esc(T.n)}</b>${esc(WORLD.terr[T.t] || '')}${T.c ? ' · 성' : ''}</div><button class="btn" data-a="tp:${i}">${fmt(tpCost(here, T))} 루엔</button></div>`).join('') + `<div class="row"><button class="btn" data-a="close">닫기</button></div>`; }
+/* the hunting grounds the teleporter knows: every zone of world.json with a landing place ("tp"), the easiest first. The price is the control room's (trial.js tpf) */
+const tpFields = () => WORLD.zones.filter(z => z.tp && !z.lk).sort((a, b) => a.lv - b.lv), tpFee = () => ONL && TRI.v ? +TRI.v.tpf || 0 : 0;
+function tpHtml() { const here = tpHere(), c = tpFee(), mine = z => S.lv >= z.lv && S.lv <= (z.hi || z.lv), F = tpFields();
+  const fl = F.length ? `<p class="sm tphd">사냥터</p>` + F.map(z => `<div class="item tpf${mine(z) ? ' fit' : ''}"><div><b>${esc(z.n)}</b>추천 Lv ${z.lv}~${z.hi || z.lv}${mine(z) ? ' · <i>지금 알맞은 곳</i>' : S.lv < z.lv ? ' · <u>아직 위험한 곳</u>' : ''}</div><button class="btn" data-a="tf:${esc(z.n)}">${c ? fmt(c) + ' 루엔' : '무료'}</button></div>`).join('') : '';
+  const tw = WORLD.towns.some(T => T !== here); if (!tw && !fl) return '<h3>순간이동사</h3><p>길이 모두 끊겼다. 이어지거든 그때 오너라.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>';
+  return `<h3>순간이동사</h3><p>어디로 갈 테냐.</p>${tw || c ? `<p class="sm">보유 루엔 ${fmt(S.gold)}</p>` : ''}${fl}` + (tw && fl ? '<p class="sm tphd">마을과 성</p>' : '') + WORLD.towns.map((T, i) => T === here ? '' : T.lk ? `<div class="item"><div><b>${esc(T.n)}</b>${esc(WORLD.terr[T.t] || '')} · 준비 중</div><button class="btn off">준비 중</button></div>` : `<div class="item"><div><b>${esc(T.n)}</b>${esc(WORLD.terr[T.t] || '')}${T.c ? ' · 성' : ''}</div><button class="btn" data-a="tp:${i}">${fmt(tpCost(here, T))} 루엔</button></div>`).join('') + `<div class="row"><button class="btn" data-a="close">닫기</button></div>`; }
 // ---- 축순: 기억해 둔 자리로 한 번에 간다. 자리는 S.tpm = [{ n, x, z }] (온라인에서는 서버가 자리와 주문서를 맡는다: op tmset · tmdel · tmgo).
 //   던전은 그 던전의 마법나침반을 가방에 지녔을 때만 (기억하기 · 던전 안에서 쓰기 · 던전 안으로 가기 모두)
 const TM = { del: -1, busy: 0 }, tmNeed = (x, z) => { const D = dunOf(x, z); return D && !(have('cmp_' + D[0]) > 0) ? D : null; }, tmMkt = (x, z) => x > 12000 && z > 12000;
@@ -7688,6 +7710,8 @@ const tmShow = () => { if (dlgKind === 'mark' && $('modal').classList.contains('
 async function tmSet() { const D = tmNeed(P.x, P.z), L = S.tpm || []; if (P.dead || TM.busy) return; if (D) return tmSay(D); if (tmMkt(P.x, P.z)) return toast('시장에서는 자리를 기억할 수 없습니다'); if (L.length >= MARKN) return toast(`자리는 ${MARKN}곳까지 기억할 수 있습니다`); const n = tmName(); TM.del = -1;
   if (ONL) { TM.busy = 1; const r = await svOp('tmset', { n }); TM.busy = 0; if (r.err) return svErr(r); } else { S.tpm = L.concat({ n, x: +P.x.toFixed(2), z: +P.z.toFixed(2), ...(WORLD && WORLD.mapv ? { v: WORLD.mapv } : null) }); save(); } toast('자리를 기억했습니다'); log(`「${n}」 자리를 기억했습니다.`); tmShow(); }
 async function tmDel(i) { if (!(S.tpm || [])[i] || TM.busy) return; if (TM.del !== i) { TM.del = i; tmShow(); return; } TM.del = -1; if (ONL) { TM.busy = 1; const r = await svOp('tmdel', { i }); TM.busy = 0; if (r.err) return svErr(r); } else { S.tpm.splice(i, 1); save(); } tmShow(); }
+async function tpField(n) { const z = tpFields().find(o => o.n === n), c = tpFee(); if (!z || P.dead || TM.busy || pulled(1)) return; if (S.gold < c) return toast('루엔이 부족합니다'); let to = z.tp;
+  if (ONL) { TM.busy = 1; const r = await svOp('tpgo', { n }); TM.busy = 0; if (r.err) return svErr(r); to = [r.r.x, r.r.z]; if (P.dead) return; } else { S.gold -= c; save(); } closeDlg(); teleport(to[0], to[1], z.n); }
 async function tmGo(i) { const m = (S.tpm || [])[i]; if (!m || P.dead || TM.busy || pulled(1)) return; const D = tmNeed(P.x, P.z) || tmNeed(m.x, m.z); if (D) return tmSay(D); if (!have('tp_mark')) return toast(IT.tp_mark.n + '이(가) 없습니다'); TM.del = -1; let to = !m.v && inWas(m.x, m.z) ? startAt() : [m.x, m.z];
   if (ONL) { TM.busy = 1; const r = await svOp('tmgo', { i }); TM.busy = 0; if (r.err) return svErr(r); to = [r.r.x, r.r.z]; if (P.dead) return; } else { take('tp_mark', 1); save(); } closeDlg(); teleport(to[0], to[1], m.n); }
 // the bag's item window floats beside the clicked item (right of it, or left when there is no room), inside the character window
@@ -7810,6 +7834,7 @@ const closeDlg = () => { $('modal').classList.remove('on'); INV.sel = ''; INV.dr
 document.addEventListener('click', e => { if (!INV.sel || !e.target || !e.target.closest || e.target.closest('.ipop') || e.target.closest('[data-a]')) return; INV.sel = ''; INV.drop = ''; INV.ct = 0; if ($('modal').classList.contains('on') && /^(menu|bag|char)$/.test(dlgKind)) openDlg(dlgKind); });
 $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a;
   if (k === 'tms') { tmSet(); return; } if (k.startsWith('tmg:')) { tmGo(+k.slice(4)); return; } if (k.startsWith('tmd:')) { tmDel(+k.slice(4)); return; }
+  if (k.startsWith('tf:') && WORLD) { tpField(k.slice(3)); return; }
   if (k.startsWith('tp:') && WORLD) { const T = WORLD.towns[+k.slice(3)]; if (!T || T.lk) { zlSay(); return; } const c = tpCost(tpHere(), T); if (S.gold < c) { toast('루엔이 부족합니다'); return; } S.gold -= c; $('modal').classList.remove('on'); const a = T.a || T.p; teleport(a[0], a[1], T.n); return; }
   if (k === 'close') closeDlg();
   else if (ONL && /^(sb_|buy1$|buy10$|buyS$|ss_)/.test(k)) svShop(k);
@@ -7823,6 +7848,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k.startsWith('cst_')) { CASH.tab = k.slice(4); CASH.pop = CASH.got = CASH.pay = null; const g = $('dlg').querySelector('.cs-main'); if (g) g.scrollTop = 0; SND.ui('click'); openDlg('cash'); }
   else if (k.startsWith('cp_')) { CASH.pop = k.slice(3); CASH.q = 1; CASH.got = CASH.pay = null; SND.ui('click'); openDlg('cash'); }
   else if (k.startsWith('cpay_')) { CASH.pay = +k.slice(5); CASH.pop = CASH.got = null; SND.ui('click'); openDlg('cash'); }
+  else if (k.startsWith('cfree_')) { if (CASH.busy) return; const i = +k.slice(6); CASH.busy = 1; svOp('cpay', { i }).then(x => { CASH.busy = 0; CASH.pay = null; if (x.err) svErr(x); else { SND.ui('open'); toast(`캐시 ${fmt(x.r.add)}을 받았습니다`); log(`[캐시 상점] 시험 기간 무료 캐시 ${fmt(x.r.add)}`); } if (dlgKind === 'cash' && $('modal').classList.contains('on')) openDlg('cash'); }); }
   else if (k === 'cpx') { CASH.pop = CASH.got = CASH.pay = null; openDlg('cash'); }
   else if (k.startsWith('cq_')) { CASH.q = Math.max(1, Math.min(10, CASH.q + +k.slice(3))); openDlg('cash'); }
   else if (k.startsWith('cbuy_')) { cashBuy(k.slice(5)); openDlg('cash'); }
@@ -8350,6 +8376,13 @@ const LIV_AN = ['idle', 'walk', 'atk', 'skill', 'hit', 'death', 'pick'], LIV_MOD
 const livSend = o => { const w = LIV.ws; if (w && w.readyState === 1) w.send(JSON.stringify(o)); };
 const livAp = () => ({ mo: morOf(), lk: LK, ly: myLayers(), lv: S.lv, ttl: S.ttl || '', gd: S.gd && S.gd.n || '', ...(DRU && SUM.length ? { su: SUM.filter(p => !p.dead).map(p => OSUK[p.sum] + p.stg).sort().join('') } : {}) });
 function livStart() { livUI(); livConnect(); }
+// the server goes down for a new version and says so with the seconds left (server/src/farewell.js): a box with the time, the same in the log, and afterwards that all goes on from the same place
+const DN = { on: 0, t: 0, el: null, tm: 0, sv: 0 };
+function dnSet(n) { n = Math.max(0, Math.min(600, n | 0)); DN.t = performance.now() + n * 1000; log(DN.on ? `서버를 다시 켜기까지 ${n}초 남았습니다.` : `새 버전을 넣기 위해 ${n}초 뒤 서버를 다시 켭니다. 있던 자리에서 이어집니다.`); if (!DN.on || n <= 10) toast(`${n}초 뒤 서버를 다시 켭니다`, 3000); DN.on = 1; DN.sv = 0;
+  if (!DN.el) { DN.el = document.createElement('div'); DN.el.id = 'dnbar'; DN.el.innerHTML = '<b>서버 다시 켜기</b><span></span>'; document.body.appendChild(DN.el); } clearInterval(DN.tm); DN.tm = setInterval(dnTick, 250); dnTick(); }
+function dnTick() { if (!DN.on) return clearInterval(DN.tm); const n = Math.ceil((DN.t - performance.now()) / 1000); DN.el.lastChild.textContent = LIV && LIV.on && n > 0 ? `${n}초 남음 · 있던 자리에서 이어집니다` : '다시 켜는 중입니다. 저절로 이어집니다'; if (n <= 2 && !DN.sv) { DN.sv = 1; try { save(); saveFlush(); } catch (e) {} } if (n < -300) dnEnd(1); }
+function dnGone() { log('서버를 다시 켜는 중입니다. 저절로 이어지니 잠시 기다려 주세요.'); dnTick(); }
+function dnEnd(q) { DN.on = 0; clearInterval(DN.tm); if (DN.el) DN.el.remove(); DN.el = null; if (q) return; log('서버가 다시 켜졌습니다. 있던 자리에서 이어집니다.'); setTimeout(() => { VLT = 0; verLook(1); }, 4000); }   /* and the page of the new version, if it is out already */
 function livConnect() {
   clearTimeout(LIV.timer); if (LIV.stop) return; const old = LIV.ws; LIV.ws = null; if (old) { old.onclose = old.onmessage = null; try { old.close(); } catch (e) {} }
   let ws; try { ws = new WebSocket(ONL.api.replace(/^http/i, 'ws').replace(/\/api$/, '/live')); } catch (e) { return livRetry(); }
@@ -8357,7 +8390,7 @@ function livConnect() {
   ws.onopen = () => { LIV.up = true; const a = livAp(); LIV.apK = JSON.stringify(a); LIV.vwK = ''; livSend({ t: 'hi', v: 1, hv: 1, tok: ONL.tok(), cid: S.cid, x: Math.round(P.x * 100), z: Math.round(P.z * 100), d: P.dir, ap: a, det: detV(), sid: ONL.sid, from: ONL.from, re: LIV.joined ? 1 : 0 }); };
   ws.onmessage = e => { LIV.rx = performance.now(); let m; try { m = JSON.parse(e.data); } catch (er) { return; } livMsg(m); };
   ws.onerror = () => {};
-  ws.onclose = () => { if (LIV.ws !== ws) return; const was = LIV.on; LIV.ws = null; LIV.up = LIV.on = false; livClear(); if (was) log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); livRetry(); };
+  ws.onclose = () => { if (LIV.ws !== ws) return; const was = LIV.on; LIV.ws = null; LIV.up = LIV.on = false; livClear(); if (was) { if (DN.on) dnGone(); else log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); } livRetry(); };
 }
 // ---- player against player and 성향 (online only; the server judges everything: server/src/pvp.js). The client names one player per blow (ph),
 //   draws what the server answers (pa: what my blow took · ph: a blow on me · pn: why not) and shows the names: 평범 · 보라 (struck first) · 카오틱 (red).
@@ -8462,7 +8495,7 @@ function livBack() { if (!LIV || LIV.stop) return; const w = LIV.ws, go = () => 
 // kills and saves that did not get through wait up to 20 s for their next turn: when the server is there again they go at once
 function svAgain() { if (SV.kq.length || SV.kr.length) { clearTimeout(SV.kT); SV.kT = setTimeout(svKillGo, 300); } if (ONL && ONL.tm) { clearTimeout(ONL.tm); ONL.tm = 0; ONL.later(S.cid, 300); } }
 if (LIV) addEventListener('online', livBack);
-function livRetry() { clearTimeout(LIV.timer); if (LIV.stop) return; const d = Math.min(8000, 1000 * Math.pow(2, LIV.tries++)) * (0.75 + Math.random() * 0.5); livChip(ONL.mt ? TRI.err.maint : '연결이 끊겨 다시 잇는 중', 1); LIV.timer = setTimeout(livConnect, d); }
+function livRetry() { clearTimeout(LIV.timer); if (LIV.stop) return; const d = DN.on && LIV.tries < 60 ? (LIV.tries++, 1500 + Math.random() * 1500) : Math.min(8000, 1000 * Math.pow(2, LIV.tries++)) * (0.75 + Math.random() * 0.5); livChip(ONL.mt ? TRI.err.maint : DN.on ? '서버를 다시 켜는 중' : '연결이 끊겨 다시 잇는 중', 1); LIV.timer = setTimeout(livConnect, d); }
 function livChip(t, bad) { const c = LIV.chip; if (!c) return; c.textContent = t || ''; c.style.display = t ? '' : 'none'; c.classList.toggle('bad', !!bad); }
 /* the same account came in somewhere else: that is where the character is played now. This page, left open, went on sending its own old save every minute and laid it over the new one - gear, skill slots,
    even a skill just learned from a book. Now it sends nothing more, until someone comes back to it: then it takes the save as it is on the server and starts anew */
@@ -8500,10 +8533,12 @@ function livMsg(m) {
     case 'pg': return ptLoot(m);
     case 'pty': return ptMsg(m);
     case 'gx': return gdTaken(m);
-    case 'ok': if (ONL) { ONL.mine(); ONL.rq = m.rq ? 1 : 0; } if (m.wild) svmOn(); LIV.id = m.id; LIV.took = 0; LIV.sh = [0, 0, 0]; LIV.lw = 0; LIV.on = true; if (P.dead && (DU.in || DU.dead > clock)) LIV.mv[0] = NaN;   /* the line dropped while one lay in a duel: the server is told, and stands them up */ LIV.tries = 0; svAgain(); LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중입니다.`); } return;
+    case 'ok': if (DN.on) dnEnd(); if (!LIV.joined) updAuto(); if (ONL) { ONL.mine(); ONL.rq = m.rq ? 1 : 0; } if (m.wild) svmOn(); LIV.id = m.id; LIV.took = 0; LIV.sh = [0, 0, 0]; LIV.lw = 0; LIV.on = true; if (P.dead && (DU.in || DU.dead > clock)) LIV.mv[0] = NaN;   /* the line dropped while one lay in a duel: the server is told, and stands them up */ LIV.tries = 0; svAgain(); LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중입니다.`); } return;
     case 'cnt': LIV.n = m.n; return livCount();
     case 'own': return ownSet(m);   /* the owner set prices or drops: they count from this moment */
     case 'chat': return livHear(m);
+    case 'dn': return dnSet(m.s);
+    case 'sl': return log('서버가 잠시 바빠 움직임이 늦을 수 있습니다. 곧 나아집니다.');
     case 'pong': return;
     case 'bye': if (m.c === 'else') return svElse(); if (m.c === 'dup') return livElse(); return livEnd(m.c === 'shut' ? '이 계정은 지금 접속할 수 없습니다' : m.c === 'over' ? '시험 기간이 끝났습니다. 함께해 주셔서 고맙습니다' : m.c === 'left' ? '탈퇴한 계정입니다' : m.c === 'del' ? '삭제를 기다리는 캐릭터라 연결이 끊어졌습니다' : '서버와의 연결이 끊어졌습니다');
     case 'err': return livErr(m.c);

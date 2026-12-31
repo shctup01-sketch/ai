@@ -185,7 +185,7 @@ class Control {
   // ---- settings: what is switched on (read only; no keys, no tokens)
   settings() { const c = this.cfg, E = this.env, C = this.mapcopy, when = t => new Date(t + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
     return { rows: [ ...(C ? [{ k: 'MAPCOPY', name: '새 지도 전의 저장 자료 복사', v: C.ok ? C.file ? `복사함 (${when(C.t)}, 캐릭터 ${C.chars}명)` : '복사할 것이 없었음' : '못 함', bad: C.ok ? 0 : 1, why: C.ok ? C.file ? `새 지도로 처음 켜질 때 서버가 스스로 한 벌 떠서 다시 열어 확인했습니다. 파일: backup/${C.file}` : '새 지도로 처음 켜질 때 저장된 계정과 캐릭터가 없었습니다.' : `새 지도로 처음 켜질 때 저장 자료를 복사하지 못했습니다. (${C.err})` }] : []),
-      { k: 'CASH_TEST', name: '시험 결제 (캐시 무료 충전)', v: c.CASH_TEST !== '0' ? '켜짐' : '꺼짐', bad: c.CASH_TEST !== '0' ? 1 : 0, why: '정식으로 열기 전에 꼭 꺼야 합니다. 켜져 있으면 누구나 캐시를 공짜로 채울 수 있어요.' },
+      { k: 'CASH_TEST', name: '시험 결제 (캐시 무료 충전)', v: c.CASH_TEST !== '0' ? '켜짐' : this.trial && this.trial.free() ? '켜짐 (시험 기간)' : '꺼짐', bad: c.CASH_TEST !== '0' ? 1 : 0, why: this.trial && this.trial.free() && c.CASH_TEST === '0' ? '시험 기간에만 캐시를 돈 없이 채울 수 있습니다. 「시험 운영」에서 끄거나 시험용 표시를 끄면 함께 꺼집니다.' : '정식으로 열기 전에 꼭 꺼야 합니다. 켜져 있으면 누구나 캐시를 공짜로 채울 수 있어요.' },
       { k: 'PAYMENT', name: '실제 결제 연결', v: '아직 없음', bad: 0, why: '결제 회사와 연결되면 여기에 표시됩니다.' },
       { k: 'WILD', name: '몬스터를 서버가 움직임', v: c.WILD === '0' ? '꺼짐' : '켜짐', bad: c.WILD === '0' ? 1 : 0, why: '꺼져 있으면 사냥 판정을 각자 화면에 맡기게 되어 속임수에 약해집니다.' },
       ...(this.trial ? [{ k: 'CAP', name: '동시 접속 상한', v: this.trial.c.cap ? this.trial.c.cap + '명' : '정하지 않음', bad: 0, why: '이 수가 차면 새로 들어오지 못합니다. 시험 운영 화면에서 바꿉니다. 비워 두면 아래의 서버 한도만 걸립니다.' }] : []), { k: 'MAX_PLAYERS', name: '동시 접속 한도', v: c.MAX_PLAYERS ? c.MAX_PLAYERS + '명' : '없음', bad: 0, why: '서버 설정값입니다. 이 수가 차면 새로 들어오지 못합니다. 위의 상한이 더 작으면 그 수를 따릅니다. 끊긴 지 3분 안에 돌아오는 사람과 운영자 계정은 들어옵니다.' },
@@ -196,12 +196,12 @@ class Control {
 
   // ---- the first screen: seven lights (0 green · 1 yellow · 2 red) and four big numbers
   summary() {
-    const t = this.now(), D = this.drops('draen'), B = this.bosses('draen'), Ec = this.economy(7), P = this.people(), A = this.all("SELECT sev, COUNT(*) n FROM alerts WHERE state != 'done' GROUP BY sev"), open = A.reduce((a, r) => a + r.n, 0), cash = this.cfg.CASH_TEST !== '0';
+    const t = this.now(), D = this.drops('draen'), B = this.bosses('draen'), Ec = this.economy(7), P = this.people(), A = this.all("SELECT sev, COUNT(*) n FROM alerts WHERE state != 'done' GROUP BY sev"), open = A.reduce((a, r) => a + r.n, 0), cash = this.cfg.CASH_TEST !== '0', free = !!(this.trial && this.trial.free());
     const today = Ec.days[Ec.days.length - 1] || { in: 0, out: 0 }, L = (k, name, s, say) => ({ k, name, s, say });
     const dl = this.light(D.rows, D.early), off = D.rows.filter(r => r.goal && !D.early && (r.forecast / r.goal > 1.3 || r.forecast / r.goal < 0.5)).map(r => r.name);
     const bl = this.bossLight(B.rows), el = this.ecoLight(Ec), pl = P.cap && P.peak >= P.cap * 0.9 ? 1 : 0, sl = P.tick && (P.tick.overruns > 0 || P.tick.max > 50) ? 1 : 0, al = A.some(r => r.sev >= 2) ? 2 : open ? 1 : 0;
     return { now: t, lights: [
-      L('pay', '결제', cash ? 2 : 0, cash ? '시험 결제가 켜져 있습니다. 정식으로 열기 전에 꺼야 해요.' : '시험 결제가 꺼져 있습니다.'),
+      L('pay', '결제', cash ? 2 : free ? 1 : 0, cash ? '시험 결제가 켜져 있습니다. 정식으로 열기 전에 꺼야 해요.' : free ? '시험 기간이라 캐시를 무료로 채울 수 있습니다. 정식으로 열면 꺼집니다.' : '시험 결제가 꺼져 있습니다.'),
       L('drops', '드랍 공급', dl, D.early ? '이번 주가 시작된 지 하루가 안 되어 아직 판단하지 않습니다.' : dl ? `목표에서 벗어난 것: ${off.join(', ')}` : '귀한 물건이 목표만큼 나오고 있습니다.'),
       L('alerts', '이상 징후', al, open ? `살펴볼 일이 ${open}건 있습니다.` : '살펴볼 일이 없습니다.'),
       L('boss', '보스', bl, bl ? '오래 안 잡힌 보스가 있거나 한 혈맹이 거의 다 잡고 있습니다.' : '보스가 제때 잡히고 있습니다.'),
