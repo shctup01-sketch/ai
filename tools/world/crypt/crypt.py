@@ -322,6 +322,7 @@ def monsters(C, D):
             if T['lv'] >= e['lv']: e.update(exp=min(e['exp'], T['exp']), gold=min(e['gold'], T['gold']))   # one that comes down to this level gives no more than it does now
             e['gc'] = 0 if T['gc'] == 4 else T['gc']                                              # 4: the small coin of the beasts up to Lv15
             if T['name'] != n: e['n0'] = T['name']
+            if T.get('mr') is not None: e['mr'] = T['mr'] + math.floor(e['lv'] / 2 + 0.5) - math.floor(T['lv'] / 2 + 0.5)   # half the level, and what its kind has over that
         if '경험치 몫' in q: e['exp'] = round(e['exp'] * q['경험치 몫'])
         e.update(q.get('고침', {}))                                                              # its own numbers in place of the middle ones
         mt[k] = e
@@ -629,15 +630,26 @@ def way_down(A, PR, name, shut):                # the stairs that lead down, as 
     return dict(width=q['들어서는 자리']['너비_m'])
 
 
+def longer(a, before, after, patch=0, seed=5):    # a picture of the ground carried on past its sides (rows and columns to add before and after), with what lies elsewhere in it: its last row drawn out would lie there as straight stripes. The two run into each other over F metres: evenly, or (patch) in patches of so many metres, each of one of the two
+    F = 26 if patch else 56
+    for ax in (0, 1):
+        for side, n in ((1, after[ax]), (0, before[ax])):
+            if n <= 0: continue
+            v = a if ax else a.T; v = v if side else v[:, ::-1]; h, w = v.shape; at = w // 5; m = w - F - at; q = np.arange(F + n) % (2 * m); src = v[:, at + np.minimum(q, 2 * m - 1 - q)]; t = np.repeat((((np.arange(F) + 0.5) / F)[None]), h, 0); t = t * t * (3 - 2 * t)
+            if patch: r = np.random.default_rng(seed + ax * 2 + side).random((h // patch + 3, F // patch + 3), np.float32); r = np.asarray(Image.fromarray(r).resize((r.shape[1] * patch, r.shape[0] * patch), Image.BICUBIC))[:h, :F]; t = np.clip((t - (r - 0.5) * 1.1 - 0.5) * 9 + 0.5, 0, 1); t[:, 0] = 0; t[:, -1] = 1
+            v = np.concatenate([v[:, :w - F], v[:, w - F:] * (1 - t) + src[:, :F] * t, src[:, F:]], 1); v = v if side else v[:, ::-1]; a = v if ax else v.T
+    return a
+
+
 def yard_floor(A, PR, name):                    # the graveyard's ground as handed over: the pieces of its broken road and of the chapel's paving, each a file of its own, laid flat; returns how much bare earth shows in the dry grass and how light the ground is, a metre apart on the area's own squares
     d = os.path.join(arg('--bundles', ''), name); q = load(os.path.join(d, '자료.json')); o = q['0,0 의 자리(묘지 배치도 3)']; m = q['바탕 섞기']; at = [round(v + w) for v, w in zip(o, m['왼쪽 위 (0,0 에서 m)'])]
     for i, p in enumerate(q['조각']):
         n = f'c5_road_{i}'; x, z = round((o[0] + p['x']) * 16) / 16, round((o[1] + p['z']) * 16) / 16; src = next(f for f in (os.path.join(d, '조각', p['그림']), os.path.join(d, p['그림'])) if os.path.exists(f)); assert list(Image.open(src).size) == list(p['크기']), p['그림']
         PR.files[f'q_{n}.webp'] = open(src, 'rb').read(); PR.P[n] = dict(b=n, c='floor', s=[0, 0, 0, *p['크기'], round(p['왼쪽 위(점)'][0] - (x - o[0]) * K, 2), round(p['왼쪽 위(점)'][1] - (z - o[1]) * K * SP, 2)], t=0, ppm=K, jit=0, im=f'q_{n}.webp', gl=1); A.place(n, x, z, '예배당')
 
-    def lay(f):
-        a = np.asarray(Image.open(os.path.join(d, '바탕', f)).convert('L'), np.float32); j, i = np.arange(A.nz * B + 1) + A.bj * B - A.oz - at[1], np.arange(A.nx * B + 1) + A.bi * B - A.ox - at[0]; return a[np.clip(np.round(j).astype(int), 0, a.shape[0] - 1)[:, None], np.clip(np.round(i).astype(int), 0, a.shape[1] - 1)[None]]
-    return lay(m['그림'][0]), lay(m['그림'][1])
+    def lay(f, patch=0):
+        a = np.asarray(Image.open(os.path.join(d, '바탕', f)).convert('L'), np.float32); j, i = np.arange(A.nz * B + 1) + A.bj * B - A.oz - at[1], np.arange(A.nx * B + 1) + A.bi * B - A.ox - at[0]; j, i = np.round(j).astype(int), np.round(i).astype(int); b, e = (max(0, -j[0]), max(0, -i[0])), (max(0, j[-1] + 1 - a.shape[0]), max(0, i[-1] + 1 - a.shape[1])); return longer(a, b, e, patch)[(j + b[0])[:, None], (i + b[1])[None]]
+    return lay(m['그림'][0], 4), lay(m['그림'][1])
 
 
 def chapel_walls(A, PR, name, shut):            # the walls of the ruined chapel, as handed over: their shadow in one picture under everybody (half the size it is shown at), then the walls, eight slices to a picture, each slice with the depth it stands at

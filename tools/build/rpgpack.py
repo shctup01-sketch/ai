@@ -29,7 +29,7 @@ rel = lambda p: os.path.relpath(p, ROOT).replace(os.sep, '/')
 groups = collections.OrderedDict()   # pack path -> [file paths]
 HERE = os.path.dirname(os.path.abspath(__file__))
 # the page and its scripts without their comments; if this cannot run, they are published as they are
-try: subprocess.run(['node', '--expose-internals', os.path.join(HERE, 'strip.js')] + [os.path.join(ROOT, f) for f in ('index.html', 'audio.js', 'element.js', 'codex.js', 'sw.js', 'ui/dragon.js', 'ui/dragon.css') if os.path.exists(os.path.join(ROOT, f))], check=True, timeout=120)
+try: subprocess.run(['node', '--expose-internals', os.path.join(HERE, 'strip.js')] + [os.path.join(ROOT, f) for f in ('index.html', 'audio.js', 'element.js', 'codex.js', 'region.js', 'sw.js', 'ui/dragon.js', 'ui/dragon.css') if os.path.exists(os.path.join(ROOT, f))], check=True, timeout=120)
 except Exception as e: print('::warning::comments stay in: %s' % e)
 
 W = os.path.join(ROOT, 'world'); WATERS = sorted(f for f in os.listdir(W) if re.match(r'w[ts]_-?\d+_-?\d+_.*\.webp$', f))
