@@ -1636,7 +1636,7 @@ const DW = { helm: { 천: 5, 가죽: 10, 뼈: 15, 철: 30, 강철: 40, '오크 �
 const TWN = { A: '그라드 야영지', S: '왕도 세리아', W: '하르벤 마을', M: '네벨 마을', H: '베스카 마을' };
 const GEARX = 20;   // 상점에서 파는 완제 장비 값은 표의 20배 (되팔 때 값은 표 기준 그대로)
 const pr2 = (it, p) => { const b = Array.isArray(p) ? p[0] : p; if (Array.isArray(p)) it.tw = TWN[p[1]]; if (b) { it.pr = b * GEARX; it.sv = Math.floor(b * 0.4); } return it; };
-/* s, l: the old strike pair (small / large target). Monster size no longer matters: one strike value, the middle of the two (wl is kept as a copy) */
+/* s, l: one strike value, the middle of the two. ws: on a small body, wl: on a big one; the same unless a weapon has its own wl after its line */
 const iW = (id, n, wt, s, l, hit, add, w, safe, mat, cls, p, o) => IT[id] = pr2({ n, k: 'wpn', wt, ws: [1, Math.round((s + l) / 2), 0], wl: [1, Math.round((s + l) / 2), 0], hit, add, w, safe, mat, cls, o: o || {}, two: wt === 'bow' || wt === 'staff' }, p);
 /* 리니지 클래식식 MR 강화: 망토 1당 +2, 투구·금속 갑옷 1당 +1, 로브·방패·셔츠는 그대로 */
 const mrPer = it => it.mrE != null ? it.mrE : it.k === 'cloak' ? 2 : it.k === 'helm' || it.k === 'armor' ? 1 : 0;   /* 강화 1당 오르는 MR: 아이템에 mrE가 있으면 그 값, 없으면 망토 2 · 투구와 갑옷(로브 포함) 1 */
@@ -1644,10 +1644,10 @@ const iA = (id, n, k, ac, w, safe, mat, cls, p, o, set) => IT[id] = pr2({ n, k, 
 const iC = (id, n, k, cls, p, o, uq) => IT[id] = pr2({ n, k, w: DW[k], cls, o, acc: 1, uq }, p);
 // ---- 한손검
 iW('sw_app', '견습 장검', 's1', 6, 8, 1, 0, 40, 6, '철', 'ka', 50);
-iW('sw_wind', '하르벤 장검', 's1', 8, 10, 2, 1, 40, 6, '철', 'ka', 800);
-iW('sw_miner', '광부의 넓은 검', 's1', 7, 13, 1, 1, 70, 6, '철', 'ka', 0);
-iW('sw_kobold', '코볼트족 강철검', 's1', 10, 12, 3, 2, 45, 6, '강철', 'ka', [1500, 'A'], { str: 1 });
-iW('sw_bandit', '도적의 곡도', 's1', 13, 9, 4, 2, 35, 6, '철', 'ka', 0);
+iW('sw_wind', '하르벤 장검', 's1', 12, 12, 3, 1, 40, 6, '철', 'ka', 1500);
+iW('sw_miner', '광부의 넓은 검', 's1', 11, 11, 2, 1, 70, 6, '철', 'ka', 2000, { dr: 1, hp: 30 });
+iW('sw_kobold', '코볼트족 강철검', 's1', 6, 6, 5, 4, 45, 6, '강철', 'ka', [1500, 'A'], { str: 1 });
+iW('sw_bandit', '도적의 곡도', 's1', 13, 13, 3, 2, 35, 6, '철', 'ka', 2000); IT.sw_bandit.wl = [1, 7, 0];   /* quick on the small, light on the big */
 iW('sw_oath', '서약단의 검', 's1', 12, 15, 4, 3, 50, 6, '은', 'ka', [7000, 'A']);
 iW('sw_seria', '세리아 근위검', 's1', 14, 16, 5, 3, 40, 6, '강철', 'ka', [11000, 'S']);
 iW('sw_orc', '검은엄니 대도', 's1', 15, 17, 5, 4, 60, 6, '오크 강철', 'ka', 0, { str: 1, hp: 30 });
@@ -2243,13 +2243,14 @@ function take(id, n) { n = n || 1; if (have(id) < n) return 0; if (CNT[id]) cAdd
 // ---- names, descriptions, icons. Icons: the painted icon of that kind of item, tinted by material (each item does not have its own painting yet)
 const iname = b => { const it = IT[b.id]; return it.st ? it.n : (it.acc ? '' : `+${b.en || 0} `) + it.n; };
 const OPT = { str: 'STR +', dex: 'DEX +', con: 'CON +', int: 'INT +', wis: 'WIS +', all: '모든 능력치 +', hp: 'HP +', mp: 'MP +', mr: 'MR +', ev: '회피 +', dr: '대미지 감소 ', sp: '주문력 +', hit: '명중 +', dmg: '추가 대미지 +', ac: 'AC −', mpr: 'MP 회복 +', hpr: 'HP 회복 +', wc: '소지 무게 +', reach: '공격 거리 +', ef: '불 속성 방어 +', ew: '물 속성 방어 +', ea: '바람 속성 방어 +', ee: '땅 속성 방어 +' };
+const span = d => `${d[0] + d[2]}~${d[0] * d[1] + d[2]}`, strikeTx = it => span(it.ws) !== span(it.wl) ? `작은 몸집 ${span(it.ws)}, 큰 몸집 ${span(it.wl)}` : span(it.ws);
 const OPTP = { mv: '이동 속도 +', cf: '제작 수수료 −', ud: '은에 약한 몬스터에게 주는 피해 +', udr: '은에 약한 몬스터에게 받는 피해 −', back: '뒤에서 공격하면 피해 +', multi: '한 번 더 발사할 확률 ', mpls: '주문 피해의 MP 흡수 ', fire: '불 마법 피해 +' };
 const PRT = { drain: n => 'HP 흡수 ' + n, hit: n => '추가 피해 ' + n, stun: n => n + '초 기절 (우두머리 제외)', slow: n => n + '초 둔화', poison: n => `독 (5초 동안 1초마다 ${n})`, chain: n => `체인 라이트닝 (최대 ${n}마리)` };
 const optTxt = o => Object.keys(o).map(k => k === 't' ? ntm(o.t) : ELEM.DEF.indexOf(k) > 0 ? `${ELEM.NAME[ELEM.DEF.indexOf(k)]} 속성 방어 +${o[k] * (ELEM.N.def || 0)}% (마법에만)` : k === 'pr' ? `공격 시 ${Math.round(o.pr[0] * 100)}% 확률로 ${PRT[o.pr[1]](o.pr[2])}` : k === 'ls' ? `입힌 피해의 ${o.ls}%를 HP로 회복` : OPTP[k] ? OPTP[k] + o[k] + '%' : OPT[k] + o[k]).join(', ');
 const clsTxt = it => it.who !== undefined ? it.who === 'krdm' ? '모든 직업' : [...it.who].map(c => ({ k: '기사', r: '레인저', d: '드루이드', m: '마법사' })[c]).join('·') + ' 전용' : it.k === 'wpn' && it.wt === 's1' ? '기사 전용' : it.k === 'wpn' && it.wt === 'staff' ? '드루이드·마법사 전용' : it.k === 'wpn' && it.wt === 'bow' ? '레인저 전용' : it.k === 'wpn' && it.wt === 'dg' ? '아직 다룰 수 있는 직업 없음' : !it.cls || it.cls.length > 2 ? '모든 직업' : it.cls.split('').map(c => ({ k: '기사', a: it.dj ? '드루이드' : '레인저·드루이드', m: '마법사' })[c]).join('·') + ' 전용';
 const arTx = it => `화살 대미지 ${it.ar[0]}~${it.ar[1]}${it.aud ? ` · 언데드에게 대미지 +${it.aud}%` : ''} · 레인저가 활을 쏠 때마다 하나씩 쓴다`;
 function idesc(it, b) { if (it.st) { const d = (it.ar ? arTx(it) : it.bp ? BP[it.bp].d + (S.bf[it.bp] > 0 ? ` · 남은 시간 ${Math.ceil(S.bf[it.bp] / 60)}분` : '') : it.use === 'learn' ? skTx(it.d, it.cls === CID ? S.lv : 0) : it.d) + (it.use === 'pixie' ? pxDesc(it) : ''); return (d ? d + '<br>' : '') + `무게 ${it.w}`; } const L = [], en = b ? b.en || 0 : 0;
-  if (it.k === 'wpn' && it.wt === 'staff') L.push(`지팡이 · 주문력 +${it.add + en} (속성 마법 +${(it.add + en) * 10}%, 강화 1당 주문력 +1)`); else if (it.k === 'wpn') L.push(`${WTYPE[it.wt]} · 타격 ${it.ws[2] ? `${it.ws[0] + it.ws[2]}~${it.ws[1] + it.ws[2]}` : it.ws[1]} · 명중 ${it.hit + en >= 0 ? '+' : ''}${it.hit + en} · ${it.wt === 'staff' ? '주문력' : '추가 대미지'} +${it.add + en}`); else L.push(KNAME[it.k] + (it.ac != null ? ` · AC ${it.ac + en}` : ''));
+  if (it.k === 'wpn' && it.wt === 'staff') L.push(`지팡이 · 주문력 +${it.add + en} (속성 마법 +${(it.add + en) * 10}%, 강화 1당 주문력 +1)`); else if (it.k === 'wpn') L.push(`${WTYPE[it.wt]} · 타격 ${strikeTx(it)} · 명중 ${it.hit + en >= 0 ? '+' : ''}${it.hit + en} · ${it.wt === 'staff' ? '주문력' : '추가 대미지'} +${it.add + en}`); else L.push(KNAME[it.k] + (it.ac != null ? ` · AC ${it.ac + en}` : ''));
   if (it.sil && ELEM.N.sil) L.push(`은 무기, 은에 약한 몬스터에게 피해 +${ELEM.N.sil}%`);
   if (b && b.mg && ENCH[b.mg]) L.push(enchTxt(b.mg)); const o = optTxt(it.o); if (o) L.push(o + (it.k !== 'wpn' && it.o.mr && !it.acc ? (mrPer(it) ? ` (강화 1당 MR +${mrPer(it)}${en ? ` · 지금 MR +${it.o.mr + en * mrPer(it)}` : ''})` : ' (강화해도 MR은 그대로)') : '')); if (it.set) L.push(`${SETS[it.set].name}(${SETS[it.set].n}부위): ${optTxt(SETS[it.set].o)}`);
   L.push(`${it.mat ? '재질 ' + it.mat + ' · ' : ''}무게 ${it.w}${it.acc ? ' · 강화 불가' : ' · 안전 +' + it.safe} · ${clsTxt(it)}${it.lv > 1 ? ` · 착용 Lv${it.lv}` : ''}`);
@@ -3292,7 +3293,7 @@ const OWNO = { oac: 'ac', ohit: 'hit' }, OWNK = ['str', 'dex', 'con', 'int', 'wi
 function ownItems(m) { const G = OWN.g || (OWN.g = {}); for (const id in G) { const s = id.slice(0, 4) === 'set:' ? SETS[id.slice(4)] : IT[id], b = G[id]; for (const k in b) if (b[k] === undefined) delete s[k]; else s[k] = b[k]; }
   for (const id in m) { const st = id.slice(0, 4) === 'set:', x = st ? SETS[id.slice(4)] : IT[id], v = m[id]; if (!x || !v) continue; if (x.ar) { if (!G[id]) G[id] = { ar: x.ar, aud: x.aud }; x.ar = [v.lo, v.hi]; x.aud = v.aud; continue; } if (!G[id]) { G[id] = st ? { n: x.n, o: x.o } : { o: x.o, ws: x.ws, wl: x.wl, hit: x.hit, add: x.add, ac: x.ac, mrE: x.mrE, safe: x.safe, w: x.w, lv: x.lv, who: x.who, sil: x.sil }; const b = !st && OWN.base && OWN.base.it[id]; if (b && b[1] == null) b[1] = sellP({ ...x, pr: b[0], sv: null }); if (!st && x.sv == null) x.sv = sellP(x); }
     const o = Object.assign({}, G[id].o); for (const k of OWNK) { const r = OWNO[k] || k; if (v[k]) o[r] = v[k]; else delete o[r]; } if (o.pr && v.prP !== undefined) { if (v.prP > 0) o.pr = [v.prP / 100, o.pr[1], v.prV]; else delete o.pr; } x.o = o; if (st) { x.n = v.n; continue; }
-    if (x.k === 'wpn') { x.ws = [1, v.hi - v.lo + 1, v.lo - 1]; x.wl = x.ws.slice(); x.hit = v.hit; x.add = v.add; if (v.sil !== undefined) x.sil = v.sil; } else { if (v.ac !== undefined) { x.ac = v.ac; x.mrE = v.mrE; } const w = x.cls || 'kam', was = (w.includes('k') ? 'k' : '') + (w.includes('a') ? x.dj ? 'd' : 'rd' : '') + (w.includes('m') ? 'm' : ''); if (v.who !== was) x.who = v.who; }
+    if (x.k === 'wpn') { x.ws = [1, v.hi - v.lo + 1, v.lo - 1]; x.wl = v.hi2 === undefined ? x.ws.slice() : [1, v.hi2 - v.lo2 + 1, v.lo2 - 1]; x.hit = v.hit; x.add = v.add; if (v.sil !== undefined) x.sil = v.sil; } else { if (v.ac !== undefined) { x.ac = v.ac; x.mrE = v.mrE; } const w = x.cls || 'kam', was = (w.includes('k') ? 'k' : '') + (w.includes('a') ? x.dj ? 'd' : 'rd' : '') + (w.includes('m') ? 'm' : ''); if (v.who !== was) x.who = v.who; }
     if (v.safe !== undefined) x.safe = v.safe; x.w = v.w; x.lv = v.lv; } }
 /* 아이템과 세트의 이름 (server/src/ownname.js): 늘 처음 이름에서 다시 얹는다. 다른 물건의 설명에 적힌 이름도 함께 바뀐다 */
 function ownNames(m) { const F = OWN.n0 || (OWN.n0 = {}), at = k => k.slice(0, 4) === 'set:' ? SETS[k.slice(4)] : IT[k], f = k => k.slice(0, 4) === 'set:' ? 'name' : 'n'; for (const k in F) at(k)[f(k)] = F[k]; for (const k in m) { const x = at(k); if (!x || typeof m[k] !== 'string') continue; if (!(k in F)) F[k] = x[f(k)]; x[f(k)] = m[k]; } IT.pixie1.n = IT.pixie.n;
@@ -3301,12 +3302,12 @@ function ownNames(m) { const F = OWN.n0 || (OWN.n0 = {}), at = k => k.slice(0, 4
 function nt(s) { const F = OWN.n0; if (!F || !Object.keys(F).some(k => IT[k] && IT[k].n !== F[k])) return s; const M = new Map(); for (const id in IT) { const n = F[id] || IT[id].n; if (n && (!M.has(n) || F[id])) M.set(n, IT[id].n); } const L = [...M.keys()].filter(n => s.includes(n)).sort((a, b) => b.length - a.length); if (!L.length) return s;
   return s.replace(new RegExp('(' + L.map(n => n.replace(/[^가-힣A-Za-z0-9 ]/g, '\\$&')).join('|') + ')(?:(을|를|이|가|은|는|과|와|으로|로)(?![가-힣]))?', 'g'), (m, n, p) => M.get(n) + (p ? josa(M.get(n), p) : '')); }
 /* 몬스터의 능력치와 이름 (server/src/ownmob.js): 늘 처음 값에서 다시 얹는다. 이미 나와 있는 몬스터는 태어날 때의 레벨 · AC · 마법 저항을 그대로 쓴다 */
-const OWNM = ['lv', 'hp', 'dmg', 'hitB', 'ac', 'mr', 'aggro', 'ag0', 'calm', 're', 'exp', 'gd', 'pc', 'lv0', 'rd', '_mg', 'name', 'n0', 'elt', 'sil'], RESP = [3.3, 6];   /* RESP: re x 3 x (0.8 ~ 1.4), and 6 seconds lying there */
-/* el: the element and the mark of silver where the owner set them, [elt, sil]. The first ones (element.js) are laid under them here, once every region has laid its own */
+const OWNM = ['lv', 'hp', 'dmg', 'hitB', 'ac', 'mr', 'aggro', 'ag0', 'calm', 're', 'exp', 'gd', 'pc', 'lv0', 'rd', '_mg', 'name', 'n0', 'elt', 'sil', 'big'], RESP = [3.3, 6];   /* RESP: re x 3 x (0.8 ~ 1.4), and 6 seconds lying there */
+/* el: the element and the mark of silver where the owner set them, and the body, [elt, sil, big]. The first ones (element.js) are laid under them here, once every region has laid its own */
 function ownMobs(v, nm, el) { el = el || {}; ELEM.lay(MT); const F = OWN.m0 || (OWN.m0 = {}); for (const m of mobs) if (m.kind === 'wolf' && MT[m.type] && !m._mg && (F[m.type] || v[m.type])) m._mg = mobMag(m);
   for (const k in F) { const T = MT[k], b = F[k]; for (const f of OWNM) if (b[f] === undefined) delete T[f]; else T[f] = b[f]; delete F[k]; }
   for (const k of new Set([...Object.keys(v), ...Object.keys(nm), ...Object.keys(el)])) { const T = MT[k], o = v[k]; if (!T || !T.name) continue; goldC(T); const pc = paceOf(T), b = (mobMag({ type: k }), F[k] = {}); for (const f of OWNM) b[f] = T[f];
-    if (typeof nm[k] === 'string') { T.n0 = T.name; T.name = nm[k]; } if (el[k]) { T.elt = el[k][0]; T.sil = el[k][1]; } if (!o) continue; const rd = raidOf(k);
+    if (typeof nm[k] === 'string') { T.n0 = T.name; T.name = nm[k]; } if (el[k]) { T.elt = el[k][0]; T.sil = el[k][1]; if (el[k][2] !== undefined) T.big = el[k][2]; } if (!o) continue; const rd = raidOf(k);
     T.lv0 = T.lv; T.lv = o.lv; if (rd) T.rd = { hp: o.hp, rg: o.rg, dm: o.dm }; else T.hp = o.hp; if (o.lo !== undefined && (!rd || o.dm !== rd.dm)) T.dmg = [1, o.hi - o.lo + 1, o.lo - 1]; if (o.hit !== undefined) T.hitB = o.hit; T.ac = o.ac; T.mr = o.mr; T._mg = { mr: o.mr };
     if (o.ag !== undefined) { T.aggro = o.ag; if (o.ag > 0) { T.ag0 = o.ag; T.calm = 0; } } if (Math.abs(o.mv - pc) > 0.00501) T.pc = o.mv; if (o.re !== undefined && o.re !== Math.round(T.re * RESP[0] + RESP[1])) T.re = (o.re - RESP[1]) / RESP[0]; T.exp = o.exp / (T.tank || 1); if (o.gd) T.gd = o.gd; }
   for (const m of mobs) if (m.kind === 'wolf' && MT[m.type]) m.name = MT[m.type].name; }
@@ -3631,7 +3632,8 @@ function setup() {
 // weapon traits (offline rules): what is weak to silver takes more from a silver weapon, a blow from behind (the target is not facing the hero) hurts more
 const isUD = m => m.kind === 'wolf' && !!(MT[m.type] || {}).sil;
 const behind = m => { if (m.kind !== 'wolf') return false; const a = m.dir * Math.PI / 4; return Math.sin(a) * (P.x - m.x) + Math.cos(a) * (P.z - m.z) < 0; };
-function dmgRoll(m, sk) { const d = ST.ws, crit = Math.random() * 100 < ST.crit;
+const isBig = m => !!m && m.kind === 'wolf' && !!(MT[m.type] || {}).big;
+function dmgRoll(m, sk) { const d = isBig(m) ? ST.wl : ST.ws, crit = Math.random() * 100 < ST.crit;
   let v = (crit ? d[0] * d[1] : dice(d[0], d[1])) + d[2] + ST.dmg + (P.buff > 0 ? 5 : 0) + (P.sb && P.sb.k_berserk > 0 ? 10 : 0) + (P.lionT > clock ? 5 : 0) + (P.sb && P.sb.n_wild > 0 ? 6 : 0) + (S.bf.w > 0 && CID === 'mage' ? BP.w.sp : 0) + arHit(m, crit);
   if (sk === 's1') v += dice(2, 12) + 10; else if (sk === 's2') v += dice(1, 10);
   let w = 0; if (!NET) { let k = elMul(m, 0); w = elW(k); if (ST.ud && isUD(m)) k += ST.ud / 100; if (RGR() && P.arN && IT[P.arN].aud && isUD(m)) k += IT[P.arN].aud / 100; if (ST.back && behind(m)) k += ST.back / 100; if (ST.fire && CID === 'mage') k += ST.fire / 100; if (k > 1) v = Math.round(v * k); }

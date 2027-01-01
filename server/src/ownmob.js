@@ -7,7 +7,7 @@ const RAID = GD.RAID || (GD.RAID = {}), RESP = [3.3, 6];   /* wild.js: re x 3 x 
 const KEYS = Object.keys(MT).filter(t => MT[t].name && !/^(pet|f_)|^scare/.test(t)), isKey = new Set(KEYS), MT0 = {}, RAID0 = {};
 for (const k of KEYS) MT0[k] = MT[k]; for (const k in RAID) RAID0[k] = RAID[k];
 const N0 = {}; for (const k of KEYS) N0[k] = MT[k].name;
-const EL0 = {}; for (const k of KEYS) EL0[k] = { elt: MT[k].elt, sil: MT[k].sil };
+const EL0 = {}; for (const k of KEYS) EL0[k] = { elt: MT[k].elt, sil: MT[k].sil, big: MT[k].big };
 const TWIN = {}; for (const k of KEYS) (TWIN[N0[k]] = TWIN[N0[k]] || []).push(k);   /* the same creature under more than one number: one name */
 const num = n => n.toLocaleString('en-US'), r1 = n => Math.round(n * 10) / 10, r2 = n => Math.round(n * 100) / 100;
 // name, smallest, largest, step, unit
@@ -30,11 +30,11 @@ function build(k, v) { const T0 = MT0[k], D = B[k], T = Object.assign({}, T0), c
   T.lv0 = T0.lv; T.lv = v.lv; if (!RAID0[k] && ch('hp')) T.hp = v.hp; if (ch('lo') || ch('hi')) T.dmg = [1, v.hi - v.lo + 1, v.lo - 1]; if (ch('hit')) T.hitB = v.hit; if (ch('ac')) T.ac = v.ac; if (ch('mr')) T.mr = v.mr; if (ch('cd')) T.cdm = v.cd / D.cd; if (ch('rng')) T.rg = v.rng; if (ch('mv')) T.pace = v.mv;
   if (ch('ag')) { T.aggro = v.ag; if (v.ag > 0) { T.ag0 = v.ag; T.calm = 0; } } if (ch('re')) T.re = (v.re - RESP[1]) / RESP[0]; if (ch('exp')) T.exp = v.exp / (T0.tank || 1); if (ch('gp') || ch('g0') || ch('g1') || GLV(T) !== GLV(T0)) T.gd = [v.gp / 100, begin(k, v.g0), v.g1, Math.max(GD.GOLDMAX * GLV(T0), v.g1), GLV(T0), v.g0]; return T; }
 const raidOf = (k, v) => { const R = RAID0[k], D = B[k]; return R && Object.assign({}, R, { hp: v.hp, rg: v.rg }, v.lo !== D.lo || v.hi !== D.hi ? { dm: 1 } : {}); };
-function put() { for (const k of KEYS) { const v = ST.v.get(k), s = v ? JSON.stringify(v) : '', was = ST.mk.get(k) || ''; if (s !== was) { ST.mk.set(k, s); MT[k] = v ? build(k, v) : MT0[k]; if (RAID0[k]) RAID[k] = v ? raidOf(k, v) : RAID0[k]; } } for (const k of KEYS) { const h = TWIN[N0[k]][0], e = ST.e.get(h) || EL0[k]; MT[k].name = ST.n.get(h) || N0[k]; MT[k].elt = e.elt; MT[k].sil = e.sil; } }
+function put() { for (const k of KEYS) { const v = ST.v.get(k), s = v ? JSON.stringify(v) : '', was = ST.mk.get(k) || ''; if (s !== was) { ST.mk.set(k, s); MT[k] = v ? build(k, v) : MT0[k]; if (RAID0[k]) RAID[k] = v ? raidOf(k, v) : RAID0[k]; } } for (const k of KEYS) { const h = TWIN[N0[k]][0], e = ST.e.get(h) || EL0[k]; MT[k].name = ST.n.get(h) || N0[k]; MT[k].elt = e.elt; MT[k].sil = e.sil; MT[k].big = e.big; } }
 
 // ---- what the numbers mean: heroes of the monster's level in the usual gear of that level, plain blows alone
 const mix = [['k', '기사'], ['r', '레인저'], ['d', '드루이드'], ['m', '마법사']], WAIT = 4.5;   /* walking from one to the next */
-function versus(k, v, lv) { const T0 = MT0[k], R = RAID0[k], foe = { lv: v.lv, ac: v.ac, mr: v.mr, hitB: v.hit || 0, lo: v.lo || 0, hi: v.hi || 0, cd: v.cd || 2.65, magic: T0.rng === 2, ani: T0.ani, elt: MT[k].elt, sil: MT[k].sil }; const o = mix.map(([c]) => [c, ...[[0, 0], [7, 4]].flatMap(en => { const q = might(c, lv, en, foe, mrEv); const net = q.dps - (R ? v.rg : 0); return [net > 0 ? r1(v.hp / net) : -1, T0.ani ? 0 : r1(q.taken), q.hp]; })]);
+function versus(k, v, lv) { const T0 = MT0[k], R = RAID0[k], foe = { lv: v.lv, ac: v.ac, mr: v.mr, hitB: v.hit || 0, lo: v.lo || 0, hi: v.hi || 0, cd: v.cd || 2.65, magic: T0.rng === 2, ani: T0.ani, elt: MT[k].elt, sil: MT[k].sil, big: MT[k].big }; const o = mix.map(([c]) => [c, ...[[0, 0], [7, 4]].flatMap(en => { const q = might(c, lv, en, foe, mrEv); const net = q.dps - (R ? v.rg : 0); return [net > 0 ? r1(v.hp / net) : -1, T0.ani ? 0 : r1(q.taken), q.hp]; })]);
   const r = { lv, c: o }; if (R) { r.n = R.n; r.min = R.min; r.sec = R.n * R.c > v.rg ? Math.round(v.hp / (R.n * R.c - v.rg)) : -1; r.enr = R.enr; } else { const t = o.reduce((s, x) => s + x[1], 0) / o.length, kh = 3600 / (t + WAIT); r.kh = Math.round(kh); r.xh = Math.round(kh * v.exp); r.gh = Math.round(kh * goldAvg(v, k)); } return r; }
 const means = (k, v) => { const D = B[k], lv = Math.min(100, v.lv), a = versus(k, v, lv), b = versus(k, D, D.lv); if (!RAID0[k]) { a.xp = b.xh ? Math.round(a.xh / b.xh * 100) : a.xh ? -1 : 100; a.gp = b.gh ? Math.round(a.gh / b.gh * 100) : a.gh ? -1 : 100; } return a; };
 
@@ -82,19 +82,20 @@ class OwnMobName {
   pub() { const o = {}; for (const [k, n] of ST.n) for (const q of TWIN[N0[k]]) o[q] = n; return o; }
   view() { const mobs = {}, w = this.world(), there = new Set(((w || {}).bosses || []).map(b => b[0])); for (const k of HEAD) for (const q of TWIN[N0[k]]) if (!(w && (GD.TECH || {})[q] && !there.has(q)))   /* as with its numbers (OwnMob.view) */ mobs[q] = { h: k, n: MT[k].name, d: N0[k] }; return { rev: this.own.rev, max: NAMEMAX, mobs }; }
 }
-// ---- 속성: of every creature (elt 0 무 · 1 불 · 2 물 · 3 바람 · 4 땅, sil 1: weak to silver) and, under the key RULE, the four numbers they go by (element.js N). Those of one name have one element
+// ---- 속성과 몸집: of every creature (elt 0 무 · 1 불 · 2 물 · 3 바람 · 4 땅, sil 1: weak to silver, big 1: a big body) and, under the key RULE, the four numbers they go by (element.js N). Those of one name have one element
 const RULE = '#', EF = { up: ['이기는 속성 피해', 0, 100], down: ['지는 속성 피해 감소', 0, 90], sil: ['은 무기의 피해', 0, 100], def: ['속성 방어 한 단계', 0, 45] };
 class OwnElem {
   constructor() { this.name = '속성'; }
   has(k) { return k === RULE || isKey.has(k) && TWIN[N0[k]][0] === k; }
   def(k) { return Object.assign({}, k === RULE ? ELEM.N0 : EL0[k]); }
-  norm(k, v) { if (!v || typeof v !== 'object' || Array.isArray(v)) return null; const o = {}, L = k === RULE ? EF : { elt: ['', 0, 4], sil: ['', 0, 1] }; for (const f in L) { const n = v[f]; if (!Number.isInteger(n) || n < L[f][1] || n > L[f][2]) return null; o[f] = n; } return o; }
+  up(k, v, d) { if (k !== RULE && this.has(k)) for (const o of [v, d]) if (o && typeof o === 'object' && o.big === undefined) o.big = EL0[k].big; }   /* from before 몸집 */
+  norm(k, v) { if (!v || typeof v !== 'object' || Array.isArray(v)) return null; if (k !== RULE && v.big === undefined) v = Object.assign({}, v, { big: EL0[k].big }); const o = {}, L = k === RULE ? EF : { elt: ['', 0, 4], sil: ['', 0, 1], big: ['', 0, 1] }; for (const f in L) { const n = v[f]; if (!Number.isInteger(n) || n < L[f][1] || n > L[f][2]) return null; o[f] = n; } return o; }
   check() { return { err: [], warn: [] }; }
-  val(k, v) { return k === RULE ? `이기는 속성 +${v.up}%, 지는 속성 −${v.down}%, 은 무기 +${v.sil}%, 속성 방어 한 단계 −${v.def}%` : ELEM.NAME[v.elt] + (v.sil ? ', 은에 약함' : ''); }
+  val(k, v) { return k === RULE ? `이기는 속성 +${v.up}%, 지는 속성 −${v.down}%, 은 무기 +${v.sil}%, 속성 방어 한 단계 −${v.def}%` : ELEM.NAME[v.elt] + (v.sil ? ', 은에 약함' : '') + (v.big ? ', 몸집 큼' : ', 몸집 작음'); }
   say(k, v) { return `${k === RULE ? '속성 규칙' : MT[k].name + ' 속성'}: ${this.val(k, v)}`; }
   first(k) { return this.val(k, this.def(k)); }
   apply(map) { ST.e = new Map([...map].filter(([k]) => k !== RULE)); ELEM.set(map.get(RULE)); put(0); }
-  pub() { const m = {}; for (const [h, e] of ST.e) for (const q of TWIN[N0[h]]) m[q] = [e.elt, e.sil]; return { n: Object.assign({}, ELEM.N), m }; }
+  pub() { const m = {}; for (const [h, e] of ST.e) for (const q of TWIN[N0[h]]) m[q] = [e.elt, e.sil, e.big]; return { n: Object.assign({}, ELEM.N), m }; }
   view() { const mobs = {}; for (const h of HEAD) for (const q of TWIN[N0[h]]) mobs[q] = { h, v: this.own.cur('elem', h), d: this.def(h) }; return { rev: this.own.rev, key: RULE, F: EF, names: ELEM.NAME, beats: ELEM.BEATS, n: this.own.cur('elem', RULE), n0: this.def(RULE), mobs }; }
 }
 module.exports = { OwnMob, OwnMobName, OwnElem, B, N0, KEYS, F, fields, means };

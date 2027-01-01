@@ -1,6 +1,7 @@
 'use strict';
 /* 속성: one small table for the page and the server (server/src/econ.js), so that both count alike.
    A monster has elt (0 무, 1 불, 2 물, 3 바람, 4 땅) and sil (1: weak to silver); a weapon has sil (1: of silver); a piece of gear has ef ew ea ee, 속성 방어 against 불 물 바람 땅.
+   big (1: a big body): a weapon may strike the big harder or softer than the small (ws, wl).
    물 beats 불, 불 beats 땅, 땅 beats 바람, 바람 beats 물. What the element and the silver give is added together, never multiplied. */
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ELEM = make(); })(typeof self !== 'undefined' ? self : this, () => {
   /* the four numbers, in per cent: magic of the winning element, magic of the losing one, silver on what is weak to it, one step of 속성 방어. 0: that part is off. The owner may change them (server/src/ownmob.js OwnElem) */
@@ -32,7 +33,9 @@
       + 'x_gorgon_queen x_bone_tyrant'
   }, SIL = 'w15 wscout w16 w18 w26 w27 w28 w29 w30 x_bone_sailor boss_crypt x_bone_deck x_bone_mate x_bone_captain w48 x_tomb_king w58 x_succubus w66 w67 '
       + 'x_bone_tyrant w70';
+  /* big: a boss, whatever is painted 1.3 times or more, and these. A person, a summons, a hero in another shape: small */
+  const BIG = ['h_golem', 'x_beetle_war'], bigOf = (k, T) => T.boss || T.dragon || T.sc >= 1.3 || BIG.includes(k) ? 1 : 0;
   const T0 = {}; for (const e in ELT) for (const k of ELT[e].split(' ')) (T0[k] = T0[k] || [0, 0])[0] = +e; for (const k of SIL.split(' ')) (T0[k] = T0[k] || [0, 0])[1] = 1;
-  const lay = MT => { for (const k in MT) { const T = MT[k]; if (!T || !T.name) continue; const t = T0[k] || [0, 0]; if (T.elt == null) T.elt = t[0]; if (T.sil == null) T.sil = t[1]; } };
+  const lay = MT => { for (const k in MT) { const T = MT[k]; if (!T || !T.name) continue; const t = T0[k] || [0, 0]; if (T.elt == null) T.elt = t[0]; if (T.sil == null) T.sil = t[1]; if (T.big == null) T.big = bigOf(k, T); } };
   return { N, N0, TOP, NAME, KEY, DEF, BEATS, T0, SPELL, MAT, no, rel, mul, most, cut, low, set, spell, silver, lay };
 });
