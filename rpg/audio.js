@@ -63,7 +63,7 @@
     const g = chain(dst || MUS, pan, 0.55); g.gain.value = v; s.connect(body); body.connect(top); top.connect(g); s.start(t); }
 
   // ---------- recorded samples (snd/*.mp3, tools/fx/snd.py; CC0 packs from opengameart.org) ----------
-  const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'k1', 'r1', 'b1', 'b2', 'b3', 'p1', 'ch1', 'ch2', 'ch3', 'ch4'];   /* p1: drinking a potion */   // recordings the owner supplied: k1 the knight's sword slash, r1 many arrows flying by (arrow rain), b1-b3 shield impacts (block, one at random)
+  const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'k1', 'r1', 'b1', 'b2', 'b3', 'p1', 'ch1', 'ch2', 'ch3', 'ch4', 'cn1', 'cn2', 'cn3', 'cd1', 'cd2', 'cd3'];   /* p1: drinking a potion */   // recordings the owner supplied: k1 the knight's sword slash, r1 many arrows flying by (arrow rain), b1-b3 shield impacts (block, one at random)
   SND.smpN = () => Object.keys(SMP).length;
   // SND.addr (index.html): the address the published game keeps a sound under, so the copy on the device is used
   const snd = p => (SND.addr ? SND.addr(p) : Promise.resolve(p)).then(u => SND.net ? SND.net(u).then(b => ({ arrayBuffer: () => b })) : fetch(u));   /* SND.net (index.html): asks again after a moment without signal */
@@ -138,11 +138,12 @@
       for (let i = 0; i < 5; i++) noise({ t: now() + i * rnd(0.015, 0.03), type: 'bandpass', q: 6, f: [rnd(4200, 6800)], a: 0.001, d: 0.04, v: 0.07 * o.v }); },   // mail rings
     fall(o) { const t = now() + 0.28; tone({ t, f: [80, 36], a: 0.006, d: 0.34, v: 0.5 * o.v, pan: o.pan }); noise({ t, type: 'lowpass', q: 0.6, f: [800, 180], a: 0.01, d: 0.38, v: 0.34 * o.v, pan: o.pan }); noise({ t: t + 0.02, type: 'bandpass', q: 1.2, f: [1800, 700], a: 0.01, d: 0.12, v: 0.14 * o.v, pan: o.pan }); },   // the body coming down
     // picking something up: a hand into a leather pouch — two rustles and the soft pat of it landing; coins add a short close jingle
-    pickup(o, kind) { const t = now() + 0.02;
+    pickup(o, kind) { const t = now() + 0.02; if (kind === 'gold' && sample(['cn1', 'cn2', 'cn3'], { v: 0.62 * o.v, pan: o.pan, rev: 0.06 })) return;   /* 루엔: real coins (snd/cn*, tools/fx/coin.py) gathered into a pouch */
       noise({ t, type: 'bandpass', q: 0.8, f: [2600, 900], a: 0.012, d: 0.09, v: 0.2 * o.v, pan: o.pan }); noise({ t: t + 0.075, type: 'bandpass', q: 0.9, f: [1700, 650], a: 0.012, d: 0.07, v: 0.15 * o.v, pan: o.pan });
       noise({ t: t + 0.13, type: 'lowpass', q: 0.6, f: [520, 170], a: 0.004, d: 0.08, v: 0.26 * o.v, pan: o.pan }); tone({ t: t + 0.13, f: [130, 68], a: 0.004, d: 0.09, v: 0.2 * o.v, pan: o.pan, lp: 380 });
       if (kind === 'gold') for (let i = 0; i < 4; i++) bell({ t: t + 0.11 + i * rnd(0.025, 0.045), f: rnd(3300, 5200), d: rnd(0.06, 0.11), v: 0.03 * o.v, pan: o.pan, p: [[1, 1, 1], [2.4, 0.6, 0.7], [4.1, 0.3, 0.4]] }); },
-    coins(o, n) { const t = now() + 0.35; for (let i = 0; i < (n || 5); i++) bell({ t: t + rnd(0, 0.45) + i * 0.05, f: rnd(2900, 4300), d: rnd(0.12, 0.25), v: 0.028 * o.v, pan: o.pan, p: [[1, 1, 1], [2.4, 0.6, 0.7], [4.1, 0.3, 0.4]] }); },
+    coins(o, n) { const t = now() + 0.35, big = n > 8; if (sample(['cd1', 'cd2', 'cd3'], { t, v: (n < 5 ? 0.4 : big ? 0.62 : 0.5) * o.v, pan: o.pan, rev: 0.1 })) { if (big) { sample(['cd1', 'cd2', 'cd3'], { t: t + 0.09, v: 0.5 * o.v, rate: 0.9, pan: o.pan, rev: 0.12 }); sample(['cn1', 'cn2', 'cn3'], { t: t + 0.2, v: 0.4 * o.v, rate: 0.92, pan: o.pan, rev: 0.12 }); } return; }   /* they fall on the earth and knock against each other */
+      for (let i = 0; i < (n || 5); i++) bell({ t: t + rnd(0, 0.45) + i * 0.05, f: rnd(2900, 4300), d: rnd(0.12, 0.25), v: 0.028 * o.v, pan: o.pan, p: [[1, 1, 1], [2.4, 0.6, 0.7], [4.1, 0.3, 0.4]] }); },
     // a buff taking hold: its own recording (key = the buff), or the older synthesized sound while the file is still on its way
     buf(o, k) { if (SMP['bf_' + k]) { const src = A.createBufferSource(); src.buffer = SMP['bf_' + k]; const g = chain(SFX, o.pan, 0.18); g.gain.value = 0.85 * o.v; src.connect(g); src.start(now()); return; } if (!/^n_/.test(k)) bfLoad(k);
       const f = { cry: 'warcry', k_def: 'wall', k_wall: 'wall', k_guard: 'wall', k_berserk: 'warcry', k_will: 'will', hawk: 'hawk', a_wind: 'wind', a_reaper: 'mark', m_mshield: 'mshield', m_haste: 'haste', focus: 'focus', m_stop: 'stop', bless: 'gulp0', holy: 'gulp0', n_ward: 'nward', n_guard: 'nguard', n_mend: 'nmend' }[k]; if (FX[f]) FX[f](o); },

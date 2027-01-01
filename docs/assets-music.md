@@ -24,3 +24,7 @@
 | 167913 | Steel chain soft drop | ani_music |
 
 ch1 던지기 · ch2 박히기 · ch3 끌기 · ch4 감아 조이기.
+
+## 루엔 소리 (rpg/snd/cn1–cn3, cd1–cd3)
+
+실제 동전 녹음을 낮고 묵직하게 다듬어 겹쳤습니다(`tools/fx/coin.py`). 재료는 Kenney의 RPG Audio(kenney.nl, CC0)의 handleCoins, handleCoins2, dropLeather, handleSmallLeather입니다. cn은 집어서 주머니에 넣기, cd는 바닥에 떨어지기.

@@ -295,7 +295,7 @@ def numbers(C):                                 # HP, attack, experience and coi
     med = lambda v: (lambda s: (s[(len(s) - 1) // 2] + s[len(s) // 2]) / 2)(sorted(v)); table = {}
 
     def row(lv, el):
-        def of(l): return [T for k, T in MT.items() if not T['boss'] and not T['ani'] and not T['dragon'] and T['exp'] > 0 and T['lv'] == l and bool(T['elite']) == el and (k in here if lv <= 25 else True) and k[0] in 'wxh']
+        def of(l): return [T for k, T in MT.items() if not T['boss'] and not T['ani'] and not T['dragon'] and T['exp'] > 0 and T['lv'] == l and bool(T.get('fst')) == el and (k in here if lv <= 25 else True) and k[0] in 'wxh']
         for r in range(5):
             L = [T for l in range(lv - r, lv + r + 1) if (l <= 25) == (lv <= 25) for T in of(l)]
             if len(L) >= (3 if r == 0 else 1): break                                              # fewer than three of that level: those one level up and down count too
@@ -315,8 +315,8 @@ def monsters(C, D):
     for n, q in C['몬스터'].items():
         if n not in lv: continue
         k, el, T = q['열쇠'], star[n], G['MT'].get(q['열쇠']); r = row(lv[n], el); tank = (T or {}).get('tank') or 0
-        e = dict(name=n, lv=lv[n], hp=round(r['hp'] * (tank or 1)), exp=round(r['exp']), gold=round(r['gold']), dmg=r['dmg'], ac=round(r['ac']), hitB=round(r['hitB']), elite=1 if el else 0, tank=tank)
-        e['aggro'] = 3.2 if el else 0 if T is None or T['elite'] else T['aggro']; e['ag0'] = 3.2
+        e = dict(name=n, lv=lv[n], hp=round(r['hp'] * (tank or 1)), exp=round(r['exp']), gold=round(r['gold']), dmg=r['dmg'], ac=round(r['ac']), hitB=round(r['hitB']), tank=tank, **({'fst': 1} if el else {}))
+        e['aggro'] = 3.2 if el else 0 if T is None or T.get('fst') else T['aggro']; e['ag0'] = 3.2
         if T is None: e.update(q['새로'], new=1)
         else:
             if T['lv'] >= e['lv']: e.update(exp=min(e['exp'], T['exp']), gold=min(e['gold'], T['gold']))   # one that comes down to this level gives no more than it does now
