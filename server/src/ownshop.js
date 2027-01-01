@@ -5,7 +5,7 @@
 const { same } = require('./owner'), E = require('./econ'), { GD, IT, SHOP_USE, RCP, CNT, CSP } = E, PMAX = 100000000, SVMAX = E.SVMAX, FEE_MIN = 0.7;   /* 제작비 할인은 30%까지 */
 const isBook = id => /^bk_/.test(id) && IT[id].use === 'learn';
 // what is bought and sold at a shop: gear, materials, potions, scrolls, books. Not what the cash shop sells, not compasses and their parts
-const OUT = id => /^(c_|pet_|cp_|cmp_)/.test(id) || id === 'pixie1' || id === 'tp_mark' || !!(CSP || {})[id];
+const OUT = id => /^(c_|pet_|cp_|cmp_)/.test(id) || id === 'pixie1' || id === 'tp_mark' || isBook(id) && (GD.HOLD || []).includes(id) || !!(CSP || {})[id];
 const KEYS = Object.keys(IT).filter(id => IT[id].n && !OUT(id) && (IT[id].pr > 0 || IT[id].sv > 0 || IT[id].k === 'mat' || (CNT || {})[id]));
 const isKey = new Set(KEYS), sold0 = new Set(SHOP_USE), BASE = {}; for (const id of KEYS) BASE[id] = { on: IT[id].pr > 0 && (sold0.has(id) || !IT[id].st || IT[id].use === 'learn') ? 1 : 0, pr: IT[id].pr || 0, sv: IT[id].sv || 0 };
 const HOLD = new Set(GD.HOLD || []);   /* kept back for now (index.html HOLD): not to be put on sale */

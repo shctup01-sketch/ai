@@ -307,7 +307,7 @@ function matDet(id) { const it = IT[id], src = IDX[id] || [], use = USE[id] || [
     ${!src.length && !RC[id] ? canGet(id) ? '<p class="hint">지금은 얻을 수 없습니다.</p>' : `<p class="hint">이 재료는 ${FARLAND}.</p>` : ''}
     <h5>쓰는 곳 <small>${use.length ? use.length + '가지' : ''}</small></h5>${use.length ? `<div class="cx-drops">${use.map(u => `<button class="cx-dr" data-a="cxgo_craft_${u}"><span class="cx-di">${iIcon(u)}</span><b>${esc(IT[u].n)}<small>${CRK[crCat(u)]} · ${WHO[RC[u][0][0]]}</small></b><em>×${(RC[u].map(r => r.slice(4).find(([m]) => m === id)).find(Boolean) || [0, 1])[1]}</em></button>`).join('')}</div>` : '<p class="hint">이 재료를 쓰는 제작법이 없습니다.</p>'}`; }
 const CLS3 = [['knight', '기사', 'knight_m'], ['archer', '레인저', 'archer_f'], ['druid', '드루이드', 'druid_m'], ['mage', '마법사', 'mage_f']];   /* the druid's skills lie in the archers' book of the code (job 'd') and have a page of their own here */
-const clsK = s => s.job === 'd' ? 'druid' : s.cls, clsL = c => (SKD[c === 'druid' ? 'archer' : c] || []).filter(s => clsK(s) === c);
+const clsK = s => s.job === 'd' ? 'druid' : s.cls, clsL = c => (SKD[c === 'druid' ? 'archer' : c] || []).filter(s => clsK(s) === c && !s.hold);
 const DRUIDX = s => `<h5>드루이드의 소환과 치유</h5>
   <p class="hint">· 드루이드는 지팡이를 들고 싸우며 일반 공격이 없습니다. 쏜 랜스와 루트 스파이크, 그리고 소환수로 사냥합니다.</p>
   ${s.k !== '소환' ? `<p class="hint">· 함께 부를 수 있는 소환수: ${G.PETCAP.map(([lv, n]) => `Lv${lv}부터 ${n}마리`).join(', ')}. 같은 소환수는 한 마리만 부릅니다.</p>` : ''}

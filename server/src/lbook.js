@@ -9,7 +9,7 @@ const WEEK = 7 * 86400e3, RULE = '#', NEW = 40000, GAP = 10, MOST = 12, num = n 
 const N0 = { on: 1, lo: 1, hi: 2, t: 10000, b: 14, L: [['bk_knight_s2', 'w23'], ['bk_archer_a_reaper', 'w30'], ['bk_mage_m_haste', 'w28'], ['bk_archer_n_wild', 'h_golem']] };
 const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 const SK = {}; for (const c in GD.SKD || {}) for (const s of GD.SKD[c]) if (s.bk && s.lv > 1 && !s.gift) SK[s.bk] = Object.assign({ cls: c }, s);
-const isBook = id => own(SK, id) && own(IT, id), isMob = k => own(MT, k) && !!MT[k].name && !MT[k].boss && !MT[k].ani && !MT[k].dragon && !/^(pet|f_)/.test(k);
+const isBook = id => own(SK, id) && own(IT, id) && !(GD.HOLD || []).includes(id), isMob = k => own(MT, k) && !!MT[k].name && !MT[k].boss && !MT[k].ani && !MT[k].dragon && !/^(pet|f_)/.test(k);
 const copy = v => Object.assign({}, v, { L: v.L.map(r => r.slice()) });
 
 // what the owner sets (owner.js)

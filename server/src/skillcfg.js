@@ -21,6 +21,7 @@ const BK = GD.BK || { BKSV: { 5: 100, 10: 300, 15: 800, 20: 3000, 25: 6000 } };
 /* a drop-only book with no place of its own in the tables drops by its grade: the higher the grade, the harder the ground (monster levels) and the boss */
 const GBAND = [[11, 24], [21, 34], [31, 42], [51, 61], [62, 70]], GBOSS = [[1, 10], [11, 20], [21, 30], [31, 65], [66, 70]];
 const DEF0 = [['bk_knight_s2', 'w23'], ['bk_archer_a_reaper', 'w30'], ['bk_mage_m_haste', 'w28'], ['bk_archer_n_wild', 'h_golem']];   /* until the control room's list is read (lbook.js N0) */
+const HOLD = new Set(GD.HOLD || []);   /* books kept back for now (index.html hold): neither given, sold nor dropped, and not named in the control room */
 const WAIT = new Set(['archer:n_quake']);   /* a book that stands in no table and gets no automatic place either: it drops only where the owner puts it by hand */ const WEEK0 = 2, PMAX = 100000000, CLSN = { knight: '기사', archer: '레인저 · 드루이드', mage: '마법사' }, JOBN = { r: '레인저', d: '드루이드' };
 const svOf = (src, lv, pr) => src === 'drop' ? SVMAX : src === 'shop' ? Math.min(SVMAX, Math.floor(pr * 0.2)) : lv < 30 ? BK.BKSV[lv] || 1000 : SVMAX;
 
@@ -51,7 +52,7 @@ class SkillCfg {
   of(key) { return BY[key] || null; }
   svAt(key) { const o = BY[key], v = this.v[key]; return svOf(this.srcOf(v), o.lv, v.price); }
   svOf0(key) { const o = BY[key]; return svOf(this.srcOf(o.def), o.lv, o.def.price); }
-  cur(o) { if (o.bk && this.far.has(o.bk)) return { grade: 4, base: 0, shop: 0, price: 0 }; const c = this.m[o.key]; return c ? { grade: c.grade, base: c.base, shop: c.shop, price: c.price } : Object.assign({}, o.def); }
+  cur(o) { if (o.bk && HOLD.has(o.bk)) return { grade: o.def.grade, base: 0, shop: 0, price: 0 }; if (o.bk && this.far.has(o.bk)) return { grade: 4, base: 0, shop: 0, price: 0 }; const c = this.m[o.key]; return c ? { grade: c.grade, base: c.base, shop: c.shop, price: c.price } : Object.assign({}, o.def); }
   srcOf(v) { return v.base ? 'base' : v.shop ? 'shop' : 'drop'; }
   // the settings into the game's own tables (what the shop sells, what levelling teaches), and the automatic drop places
   apply() { this.v = Object.create(null);
@@ -65,14 +66,14 @@ class SkillCfg {
   booksAt(t, lv) { return this.autoAt(t, lv).map(o => o.n); }
   // ---- used by the drop rolls
   // the chance of a book line of a drop table (0: this book does not drop any more)
-  chance(bk, boss) { const o = BYBK[bk]; if (!o) return -1; const v = this.v[o.key]; if (v.base || this.far.has(bk)) return 0; const g = GRADES[v.grade]; return boss ? g.boss : g.mob; }
+  chance(bk, boss) { const o = BYBK[bk]; if (!o) return -1; const v = this.v[o.key]; if (v.base || HOLD.has(bk) || this.far.has(bk)) return 0; const g = GRADES[v.grade]; return boss ? g.boss : g.mob; }
   // how the weekly goal of a weekly-share book line scales with its grade
   weekMul(bk) { const o = BYBK[bk]; return o ? GRADES[this.v[o.key].grade].week / WEEK0 : 1; }
   // a book from the automatic places of this monster, or null (one roll; mul: the control room's multiplier)
   // T: the monster's own table, when it was born before its level was changed
   roll(type, R, mul, T) { const L = T && MT[type] && T.lv !== MT[type].lv ? this.autoOf(type, T.lv) : this.auto[type]; if (!L) return null; let x = R() / (mul > 0 ? mul : 1); for (const [bk, p] of L) { if (x < p) return bk; x -= p; } return null; }
   // ---- what the game gets (no chances): only what differs from the first values
-  pub() { const o = {}; for (const bk of this.far.keys()) { const s = BYBK[bk], d = s && s.def; if (s && (d.grade !== 4 || d.base || d.shop)) o[s.key] = [4, 'drop', 0]; } for (const k in this.m) { if (this.far.has(BY[k].bk)) continue; const v = this.m[k]; o[k] = [v.grade, v.base ? 'base' : v.shop ? 'shop' : 'drop', v.price]; } return o; }
+  pub() { const o = {}; for (const bk of this.far.keys()) { const s = BYBK[bk], d = s && s.def; if (s && (d.grade !== 4 || d.base || d.shop)) o[s.key] = [4, 'drop', 0]; } for (const k in this.m) { if (this.far.has(BY[k].bk) || HOLD.has(BY[k].bk)) continue; const v = this.m[k]; o[k] = [v.grade, v.base ? 'base' : v.shop ? 'shop' : 'drop', v.price]; } return o; }
   // ---- what the control room shows
   // where a book comes from as things are: its lines in the drop tables, or its automatic places, and over both what the owner set by hand
   // (owndrop.js, E.OWN): 0 takes a monster away, a number keeps it or adds it (such a line has no weekly share). Monsters of one name are one entry.
@@ -84,9 +85,9 @@ class SkillCfg {
     for (const [t, p] of L) { if (w && (GD.TECH || {})[t] && !(w.bosses || []).some(b => b[0] === t)) continue; const n = (MT[t] || {}).name || t, k = n + p.boss, was = by.get(k); if (!was) by.set(k, { n, ...p }); else if (p.wk) was.wk = 1; }
     return [...by.values()]; }
   view() { return { grades: GRADES.map(g => ({ k: g.k, n: g.n, mob: Math.round(1 / g.mob), week: g.week, boss: Math.round(1 / g.boss) })), bands: GBAND.map((b, i) => `Lv${b[0]}~${b[1]} 몬스터 · Lv${GBOSS[i][0]}~${GBOSS[i][1]} 우두머리`), classes: CLSN, jobs: JOBN,
-    skills: ALL.map(o => { const v = this.v[o.key], c = this.m[o.key]; return { key: o.key, cls: o.cls, n: o.n, lv: o.s.rl || o.lv, job: o.job, lock: o.lock, far: o.bk && this.far.has(o.bk) ? 1 : 0, grade: v.grade, base: v.base, shop: v.shop, price: v.price, def: o.def, changed: c ? { by: c.by, at: c.at } : null, places: this.places(o, v) }; }) }; }
+    skills: ALL.filter(o => !HOLD.has(o.bk)).map(o => { const v = this.v[o.key], c = this.m[o.key]; return { key: o.key, cls: o.cls, n: o.n, lv: o.s.rl || o.lv, job: o.job, lock: o.lock, far: o.bk && this.far.has(o.bk) ? 1 : 0, grade: v.grade, base: v.base, shop: v.shop, price: v.price, def: o.def, changed: c ? { by: c.by, at: c.at } : null, places: this.places(o, v) }; }) }; }
   // ---- changes (by: the administrator's id)
-  set(key, b, by, quiet) { const o = typeof key === 'string' ? BY[key] : null; if (!o || !b || typeof b !== 'object') return { err: 'bad_input' }; if (o.lock) return { err: 'locked' }; if (o.bk && this.far.has(o.bk)) return { err: 'lbook' };
+  set(key, b, by, quiet) { const o = typeof key === 'string' ? BY[key] : null; if (!o || !b || typeof b !== 'object') return { err: 'bad_input' }; if (o.lock || HOLD.has(o.bk)) return { err: 'locked' }; if (o.bk && this.far.has(o.bk)) return { err: 'lbook' };
     const grade = Number(b.grade), base = b.base ? 1 : 0, shop = !base && b.shop ? 1 : 0, price = shop ? Math.round(Number(b.price)) : 0;
     if (!Number.isInteger(grade) || !GRADES[grade] || (shop && !(price >= 1 && price <= PMAX))) return { err: 'bad_input' };
     const was = this.cur(o), v = { grade, base, shop, price }, same = k => was[k] === v[k];
