@@ -34,7 +34,7 @@ class OwnLegend {
   apply(map) { this.v = map.get(RULE) || this.def(); }
   /* to the game: the pieces, and where they come from (f: the grounds; b: these bosses) */
   pub() { const v = this.v; return v.on ? { ids: v.ids.slice(), f: v.hi > 0 ? 1 : 0, b: v.b > 0 ? BOSSES.filter(k => this.stands(k)) : [] } : undefined; }
-  view() { return { rev: this.own.rev, key: RULE, v: this.own.cur('legend', RULE), v0: this.def(), most: MOST, boss: BOSSES.map(k => [MT[k] ? MT[k].name : k, this.stands(k) ? 1 : 0]), gear: Object.keys(IT).filter(fit).map(id => [id, IT[id].n, IT[id].k]).sort((a, b) => a[1].localeCompare(b[1], 'ko')) }; }
+  view() { return { rev: this.own.rev, key: RULE, v: this.own.cur('legend', RULE), v0: this.def(), most: MOST, boss: BOSSES.filter(k => this.stands(k)).map(k => MT[k].name), gear: Object.keys(IT).filter(fit).map(id => [id, IT[id].n, IT[id].k]).sort((a, b) => a[1].localeCompare(b[1], 'ko')) }; }
 }
 
 class Legend {
