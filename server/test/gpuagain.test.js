@@ -16,3 +16,7 @@ test('while the memory is still away it waits', () => { const { ev } = page(); e
 test('everybody near is dressed again in their own look', () => {
   const { X, ev } = page(); X.dispatchEvent = () => true; X.Event = function () { }; ev('g.isContextLost = () => false'); ev(`others.length = 0; others.push({ live: 1, type: 'x_a', ly: [] }, { live: 1, type: 'x_b', ly: [] }); CHL = { x_a: { ka: KA, dir: '' } }; CHL.x_b = CHL.x_a; globalThis.__n = []; const c0 = compPlan; compPlan = t => (__n.push(t), { files: () => [], one: () => new Promise(() => {}) }); 0`);
   ev('gpuAgain()'); assert.deepStrictEqual(JSON.parse(ev(`JSON.stringify([__n.filter(t => t[0] === 'x'), others.map(o => o.skey)])`)), [['x_a', 'x_b'], ['L|x_a|', 'L|x_b|']]); });
+test('the ground of a block is asked for again under the name its files have', () => {
+  const { X, ev } = page(); X.dispatchEvent = () => true; X.Event = function () { }; ev('g.isContextLost = () => false');
+  ev(`globalThis.__f = []; WORLD = { blocks: { '-1_-4': [1, 1, { n: 'c5_-1_-4', f: [1] }], '2_3': [1, 1, { f: [1] }] } }; flGet = (b, k) => { __f.push(k); return new Promise(() => {}); }; WBLK.clear(); WBLK.set('a', { bi: -1, bj: -4, st: 1, fl: [1] }); WBLK.set('b', { bi: 2, bj: 3, st: 1, fl: [1] }); 0`);
+  ev('gpuAgain()'); assert.deepStrictEqual(JSON.parse(ev('JSON.stringify(__f)')), ['c5_-1_-4', '2_3']); });
