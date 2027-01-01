@@ -387,7 +387,7 @@ test('weekly share of the enchant scrolls is by level band, and the week turns o
 test('a hero 10 levels above a monster never gets its enchant scroll; the weekly chance is used as given', () => {
   const R = seeded(14), wk = { p: () => 1, got() { this.n = (this.n || 0) + 1; } };
   for (let i = 0; i < 10000; i++) { const [LT] = E.loot({ type: 'golem' }, HERO(40), 1, R, wk); assert.ok(!has(LT, 'scrW')); }
-  const [LT] = E.loot({ type: 'golem', elite: true }, HERO(14), 1, R, wk); assert.ok(has(LT, 'scrW')); assert.equal(wk.n, 1);
+  const [LT] = E.loot({ type: 'golem' }, HERO(14), 1, R, wk); assert.ok(has(LT, 'scrW')); assert.equal(wk.n, 1);
 });
 
 test('루엔 scales with the monster level band, cap included', () => {
@@ -400,7 +400,7 @@ test('루엔 scales with the monster level band, cap included', () => {
 });
 
 test('루엔 comes from people-shaped monsters only: beasts, bugs, spirits, golems and the giant ones give none above the first grounds (Lv15), and a little in them', () => {
-  const none = k => { const T = E.MT[k], R = seeded(16); assert.ok(T, k); for (let i = 0; i < 3000; i++) assert.equal(E.goldRoll({ type: k, elite: i % 7 === 0 }, T, 0, 1, R)[0], 0, T.name); };
+  const none = k => { const T = E.MT[k], R = seeded(16); assert.ok(T, k); for (let i = 0; i < 3000; i++) assert.equal(E.goldRoll({ type: k }, T, 0, 1, R)[0], 0, T.name); };
   const byName = n => Object.keys(E.MT).find(k => (E.MT[k].n0 || E.MT[k].name) === n && !E.MT[k].ani);
   const some = k => { const T = E.MT[k], R = seeded(17); let s = 0; for (let i = 0; i < 3000; i++) s += E.goldRoll({ type: k }, T, 0, 1, R)[0]; assert.ok(s > 0, T.name); };
   for (const n of ['들쥐', '어린 늑대', '멧돼지', '회색 늑대', '광산 박쥐', '붉은갓 버섯지기', '들판 까마귀', '나무 정령', '허수아비 골렘', '돌 정령', '갑충 전사', '바위 트롤', '프랑켄슈타인', '쇠가죽 황소', '엄니뿔 거수', '벼랑 하피', '묘지 망령', '잿빛 송곳니']) { const T = E.MT[byName(n)]; assert.ok(T, n); if (T.lv > 15 || T.boss) none(byName(n)); else { assert.equal(T.gc, 4, n); some(byName(n)); } }

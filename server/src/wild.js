@@ -106,8 +106,8 @@ class Wild {
   // fill: somebody has just arrived there. Returns null when there is no place for it now
   spawn(s, chase, fill, way) {   /* way(x, z): where it comes in from, for a place that is on somebody's screen (enter) */
     let type = s.type, x, z, w = null; if (s.Z) { const b = this.born(s, fill, way); if (b && way && !(w = way(b[1], b[2]))) return null; if (!b) return null; [type, x, z] = b; } else if (s.fa) { const b = this.graze(s, fill); if (!b) return null; [x, z] = b; } else [x, z] = s.jit ? this.free(s.x, s.z) : [s.x, s.z];
-    const T = MT[type], R = this.R, el = !T.boss && !T.elite && !T.ani && R() < (GD.eliteP || 0.05), rd = (GD.RAID || {})[type] || null, hp = rd ? rd.hp : el ? Math.round(T.hp * 1.4) : T.hp;
-    const m = { id: this.nid++, sl: this.fsl.length ? this.fsl.pop() : this.nsl++, np: null, q: 0, off: 0, lag: 0, type, T, el, dm: el ? 1.15 : 1, x, z, home: [x, z], born: [x, z], d: Math.floor(R() * 8), a: A.idle, aT: 0, hp, max: hp, r: 0.38 * (T.sc || 1), lv: T.lv,
+    const T = MT[type], R = this.R, rd = (GD.RAID || {})[type] || null, hp = rd ? rd.hp : T.hp;
+    const m = { id: this.nid++, sl: this.fsl.length ? this.fsl.pop() : this.nsl++, np: null, q: 0, off: 0, lag: 0, type, T, dm: 1, x, z, home: [x, z], born: [x, z], d: Math.floor(R() * 8), a: A.idle, aT: 0, hp, max: hp, r: 0.38 * (T.sc || 1), lv: T.lv,
       st: 'idle', wait: 1 + R() * 3, wt: null, cool: 0, tgt: null, seek: 0, by: new Map(), dead: 0, site: s, awayT: 0, stun: 0, slow: 0, path: null, pathT: 0, losT: 0, seeT: 0, mv: 1, hitDone: 0, av: null, root: 0, pcT: 0 };
     if (w) { m.x = w[0]; m.z = w[1]; m.st = 'home'; m.inn = 1; }   /* inn: still walking in */
     if (rd) { m.raid = rd; m.dm = rd.dm; m.rb = new Map(); m.cbT = 0; m.lastT = 0; m.rT = 0; m.swT = 0; m.enr = 0; m.ret = 0; const Z = this.T.zoneAt(x, z); m.far = !BR.on ? 0 : (BR.of || {})[type] || (Z && Z.k === 4 ? BR.cave : BR.field); }   /* a boss is a fight for many (raidOf in the game's table) */
@@ -242,7 +242,7 @@ class Wild {
       let tot = 0; for (const v of m.by.values()) tot += v; const need = tot / (m.raid.n * 4), kid = m.id + ':' + Math.round(this.now());
       const part = new Map(m.by); if (m.hl) for (const [cid, h] of m.hl) part.set(cid, (part.get(cid) || 0) + h.v);   /* a healer's share: what they healed beside what they struck */
       for (const [cid, v] of part) if (v >= need && v > 0) this.ticket(cid, { t: m.type, e: 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id, rd: 1, kid, top: best, T: m.T }); return; }
-    if (best) this.ticket(best, { t: m.type, e: m.el ? 1 : 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id, T: m.T });
+    if (best) this.ticket(best, { t: m.type, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id, T: m.T });
   }
   // the grounds of the first levels lie beside those of high ones. A monster does not set on somebody who stands on ground low for it (by the ground, not by the person's level), wherever it is itself,
   // and lets go of one who goes there, unless that one, their party or their summons have struck it (by) or the knight's taunt holds it. Whoever strikes it is answered as ever. Not for a 우두머리, nor in a dungeon
@@ -385,8 +385,8 @@ class Wild {
   }
   // is this one (of near) shown to a player? had: they have it already - then a little farther, so that nothing comes and goes at the edge
   shown(p, m, had) { const x = Math.abs(m.x - p.x / 100), z = Math.abs(m.z - p.z / 100); const ax = Math.max(SF.AX, (p.sx || 0) + 1); return m.T.ani ? had ? x < ax + 4 && z < SF.AZ + 4 : x < ax && z < SF.AZ : had || m.T.boss || x < SF.X && z < SF.Z; }
-  // the monsters a player is shown, as rows: [id, type, x cm, z cm, dir, anim, hp, max, flags (1 elite, 2 comes in seeking, 4 frozen stiff, 8 after somebody, from 16 on: LK), its own numbers or 0, tenths of a second it is still coming up]
-  row(m) { const own = m.T !== MT[m.type] && (m.T.lv !== MT[m.type].lv || m.T.ac !== MT[m.type].ac || m.T.mr !== MT[m.type].mr) ? [m.T.lv, m.T.ac, m.T.mr] : 0, up = m.up > REGION.RISE.W ? Math.max(1, Math.round((m.up - REGION.RISE.W) * 10)) : 0; return [m.id, m.type, Math.round(m.x * 100), Math.round(m.z * 100), m.d, this.code(m), Math.ceil(m.hp), m.max, (m.el ? 1 : 0) | (m.seek ? 2 : 0) | (m.chill > 0 ? 4 : 0) | (m.st === 'chase' ? 8 : 0) | (m.lk | 0) << 4].concat(up ? [own, up] : own ? [own] : []); }   /* the last: one born before the owner changed its kind keeps its numbers */
+  // the monsters a player is shown, as rows: [id, type, x cm, z cm, dir, anim, hp, max, flags (2 comes in seeking, 4 frozen stiff, 8 after somebody, from 16 on: LK), its own numbers or 0, tenths of a second it is still coming up]
+  row(m) { const own = m.T !== MT[m.type] && (m.T.lv !== MT[m.type].lv || m.T.ac !== MT[m.type].ac || m.T.mr !== MT[m.type].mr) ? [m.T.lv, m.T.ac, m.T.mr] : 0, up = m.up > REGION.RISE.W ? Math.max(1, Math.round((m.up - REGION.RISE.W) * 10)) : 0; return [m.id, m.type, Math.round(m.x * 100), Math.round(m.z * 100), m.d, this.code(m), Math.ceil(m.hp), m.max, (m.seek ? 2 : 0) | (m.chill > 0 ? 4 : 0) | (m.st === 'chase' ? 8 : 0) | (m.lk | 0) << 4].concat(up ? [own, up] : own ? [own] : []); }   /* the last: one born before the owner changed its kind keeps its numbers */
   squares() { let g = this.mg; const C = 32; if (!g) { g = this.mg = new Map(); for (const m of this.mobs.values()) { const k = Math.floor(m.x / C) * 65536 + Math.floor(m.z / C); let c = g.get(k); if (!c) g.set(k, c = []); c.push(m); } } return g; }   /* the monsters in squares of 32 m: built once a tick, used by every player */
   near(p) { const px = p.x / 100, pz = p.z / 100, L = [], C = 32, g = this.squares();
     const i0 = Math.floor((px - SF.FX) / C), i1 = Math.floor((px + SF.FX) / C), j0 = Math.floor((pz - SF.FZ) / C), j1 = Math.floor((pz + SF.FZ) / C);

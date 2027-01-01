@@ -194,7 +194,7 @@ function gainExp(d, v, pets) { const sh = pets ? petShare(d, v, pets) : 0; d.exp
 const goldC = T => T.gc;
 const GLV = T => T.boss || T.lv > 40 ? 1 : T.lv <= 10 ? 0.6 : T.lv <= 20 ? 1 : T.lv <= 30 ? 1.4 : 1.8;   // 루엔 레벨 배수 (최대치도 같은 배수)
 function goldRoll(m, T, jack, gm, R) { gm = gm || 1; const O = T.gd, Rr = O ? O[0] > 0 ? O : null : T.boss && goldC(T) ? [1, 250, 400] : GOLDR[goldC(T)], lm = O ? 1 : GLV(T), mx = O ? O[3] : GOLDMAX * lm; let g = 0, jg = 0;   /* gd: set by the owner (ownmob.js), as it is given: no multiplier of the level on top. [how often, where the roll begins, the most, the cap, for the bags, the least that is given] */
-  if (Rr && R() < Math.min(1, (Rr[0] + (m.elite ? 0.1 : 0)) * (1 + (gm - 1) / 2))) g = (Rr[1] + (Rr[2] - Rr[1]) * Math.pow(R(), T.boss ? 0.7 : 2.2)) * (m.elite && !T.boss ? 1.5 : 1) * gm * lm;
+  if (Rr && R() < Math.min(1, Rr[0] * (1 + (gm - 1) / 2))) g = (Rr[1] + (Rr[2] - Rr[1]) * Math.pow(R(), T.boss ? 0.7 : 2.2)) * gm * lm;
   if (jack) jg = (jack >= 20 ? 150 + R() * 250 : 40 + R() * 160) * (O ? O[4] : lm);
   g = g > 0 ? Math.round(Math.max(O ? O[5] : 20, Math.min(g, mx))) : 0; jg = Math.round(Math.min(jg, mx - g)); return [g, jg]; }
 const GEARK = k => k[0] === '@' ? !['@s', '@z', '@e', '@b'].includes(k) : k !== '$' && IT[k] && !IT[k].st && IT[k].k !== 'use';
@@ -204,15 +204,15 @@ function canWear(it, cls, job) { return it.who !== undefined ? it.who.includes(c
 // a knight holding anything but a one-handed sword: it goes to the bag (even a full one) and the best sword carried, or a plain one, takes its place; the same as the client
 const swordOnly = d => { const w = d.eq && d.eq.wpn; if (!w || !IT[w.id] || IT[w.id].wt === 's1') return false; if (!Array.isArray(d.bag)) d.bag = []; d.bag.push(w); let j = -1; d.bag.forEach((b, i) => { if (b && IT[b.id] && IT[b.id].wt === 's1' && (j < 0 || IT[b.id].sv > IT[d.bag[j].id].sv)) j = i; }); d.eq.wpn = j < 0 ? { id: 'sw_app', en: 0 } : d.bag.splice(j, 1)[0]; return true; };
 // 우두머리는 전용 표(BOSSDROP), 그 밖은 DROP. 여섯째 칸이 있는 줄은 주간 몫(명품 L · 스킬북 B · 강화 주문서 Z D):
-// wk.p(줄)이 이번 주 확률을 주면 그 값을, 아니면 표의 첫 주 값을 쓴다. 정예·버프 배수 없음, 강화 주문서는 레벨이 10 이상 낮은 몬스터에게서 안 나온다
+// wk.p(줄)이 이번 주 확률을 주면 그 값을, 아니면 표의 첫 주 값을 쓴다. 버프 배수 없음, 강화 주문서는 레벨이 10 이상 낮은 몬스터에게서 안 나온다
 const OWN = new Map();   /* monsters whose gear the owner set (owndrop.js): type → { L: its lines, X: its extra ones } */
 function loot(m, d, drm, R, wk) {
-  const T = m.T || MT[m.type] || {}, B = (BOSSDROP || {})[m.type], D = B ? [0, 1, B] : DROP[m.type] || DROP[T.drop] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, cls = clsOf(d.ch), far = int(d.lv) - (T.lv || 1) >= 10;
+  const T = m.T || MT[m.type] || {}, B = (BOSSDROP || {})[m.type], D = B ? [0, 1, B] : DROP[m.type] || DROP[T.drop] || DROP.w01, L = [], cls = clsOf(d.ch), far = int(d.lv) - (T.lv || 1) >= 10;
   const add = (id, n) => { if (!IT[id]) return; const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0;
   const mineOf = G => G.filter(id => IT[id] && canWear(IT[id], cls, d.job));
   const O = OWN.get(m.type); for (const r of O ? O.L : D[2]) { if (!r || !r[0]) continue; const q = r[5]; if (far && (q === 'Z' || q === 'D' || r[7])) continue; let p = r[1], wm = 0, rr = r;
     if (wk && wk.bk && r[0][0] === 'b' && r[0][1] === 'k') { const g = wk.bk(r[0], !!B || !!T.boss); if (g === 0) continue; if (g > 0 && !r[6]) { rr = r.slice(); rr[1] = p = g; } }   /* 스킬북: 등급이 확률을 정한다 (기본 제공이 된 스킬의 책은 안 나온다; 직접 지정한 줄은 정한 확률) */
-    if (q) { const w = wk ? wk.p(rr) : -1; if (w >= 0) { p = w; wm = 1; } } else if (p < 1) p *= em * (r[0] === '$' ? 1 : drm);
+    if (q) { const w = wk ? wk.p(rr) : -1; if (w >= 0) { p = w; wm = 1; } } else if (p < 1) p *= r[0] === '$' ? 1 : drm;
     if (p < 1 && wk && wk.mul && !wm) p = Math.min(1, p * (r[6] ? wk.ev ? wk.ev(r, !!B) : 1 : wk.mul(r, !!B)));   /* 운영실 배율 · 전체 드랍 이벤트 (확정 드랍은 그대로). 주간 몫 줄은 wk.p가 배율을 이미 넣어 돌려준다(목표 × 배율, 상한 안) */
     if (R() >= p) continue; if (q && wk && wk.got) wk.got(rr);
     const n = r[2] ? r[2] + Math.floor(R() * (r[3] - r[2] + 1)) : 1, k = r[0];
@@ -223,7 +223,7 @@ function loot(m, d, drm, R, wk) {
     else add(k, n); }
   for (const [id, c, n] of O ? O.X : XDROP[m.type] || []) if (R() < c) add(id, n || 1);
   if (wk && wk.auto) { const id = wk.auto(m.type, R, !!B); if (id && !(O && O.M.has(id))) add(id, 1); }   /* 드랍표에 자리가 없는 드랍 전용 스킬북 */
-  if (!T.ani) { const D = dunOf(m.x, m.z); if (D && R() < GD.CPART) add('cp_' + D[0], 1); if (T.lv >= 15 && T.gc >= 1 && T.gc <= 3 && R() < GD.MARKP) add('tp_mark', 1); }   /* 나침반 부품과 축순: 정예·버프 배수 없이 */
+  if (!T.ani) { const D = dunOf(m.x, m.z); if (D && R() < GD.CPART) add('cp_' + D[0], 1); if (T.lv >= 15 && T.gc >= 1 && T.gc <= 3 && R() < GD.MARKP) add('tp_mark', 1); }   /* 나침반 부품과 축순: 버프 배수 없이 */
   return [L.map(([id, n]) => { return [id, n, IT[id].st ? null : { en: IT[id].acc || R() > 0.1 ? 0 : 1 + (R() * 3 | 0) }]; }), jack];
 }
 

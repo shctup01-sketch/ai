@@ -4,7 +4,7 @@ const test = require('node:test'), assert = require('node:assert'), { MT, DROP, 
 const LV = { h_thief: 1, h_straw: 2, h_kelp: 3, h_spider: 3, h_wreck: 3, h_barnacle: 4, h_lizard: 5, h_grunt: 5, h_toad: 8, h_poacher: 11, h_bandit: 21 };
 
 test('the new monsters: their levels, none attacks first, each gives money and has a table of its own', () => {
-  for (const k in LV) { const T = MT[k]; assert.equal(T.lv, LV[k], k); assert.equal(T.aggro, 0, k); assert.ok(T.gc >= 1, k); assert.equal(T.elite + T.boss, 0, k); assert.ok(DROP[k], k); for (const r of DROP[k][2]) assert.ok(r[0][0] === '@' || r[0] === '$' || IT[r[0]], k + ' ' + r[0]); }
+  for (const k in LV) { const T = MT[k]; assert.equal(T.lv, LV[k], k); assert.equal(T.aggro, 0, k); assert.ok(T.gc >= 1, k); assert.equal(T.boss, 0, k); assert.ok(DROP[k], k); for (const r of DROP[k][2]) assert.ok(r[0][0] === '@' || r[0] === '$' || IT[r[0]], k + ' ' + r[0]); }
   assert.equal(MT.h_bandit.gc, 3);
 });
 
@@ -22,7 +22,7 @@ test('EXP to the next level: Lv10 to 12 ask more, the rest as before', () => { c
 
 test('those that took the places of others: as strong, and worth as much, as those were; what they leave besides the material and the weekly piece is the same (the potion goes by the name: tools/drops/potions.py)', () => {
   const POT = ['pc', 'ps', 'pw', 'pm'], worth = k => DROP[k][2].reduce((a, r) => a + (r[0][0] === '@' || r[0] === '$' || r[5] === 'L' || POT.includes(r[0]) ? 0 : r[1] * ((r[2] || 1) + (r[3] || 1)) / 2 * IT[r[0]].sv), 0);
-  for (const [a, b] of [['h_grunt', 'golem'], ['h_toad', 'gspider'], ['h_golem', 'w25'], ['h_kelp', 'h_wreck'], ['h_poacher', 'w11']]) { const A = MT[a], B = MT[b]; assert.deepEqual([A.lv, A.hp, A.ac, A.hitB, A.dmg, A.gold, A.gc, A.elite, A.aggro, A.re, A.mr], [B.lv, B.hp, B.ac, B.hitB, B.dmg, B.gold, B.gc, B.elite, B.aggro, B.re, B.mr], a);
+  for (const [a, b] of [['h_grunt', 'golem'], ['h_toad', 'gspider'], ['h_golem', 'w25'], ['h_kelp', 'h_wreck'], ['h_poacher', 'w11']]) { const A = MT[a], B = MT[b]; assert.deepEqual([A.lv, A.hp, A.ac, A.hitB, A.dmg, A.gold, A.gc, A.aggro, A.re, A.mr], [B.lv, B.hp, B.ac, B.hitB, B.dmg, B.gold, B.gc, B.aggro, B.re, B.mr], a);
     assert.equal(A.exp * (A.tank || 1), B.exp * (B.tank || 1), a); assert.ok(Math.abs(worth(a) - worth(b)) < 1e-9, a + ' ' + worth(a) + ' ' + worth(b)); assert.deepEqual([DROP[a][0], DROP[a][1]], [DROP[b][0], DROP[b][1]]); const rest = k => DROP[k][2].filter(r => !/^m_/.test(r[0]) && !POT.includes(r[0]) && r[0] !== 'ck_wolf'); assert.deepEqual(rest(a), rest(b), a); }
 });
 

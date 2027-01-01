@@ -25,7 +25,7 @@ class Ops {
   // ctx: { cid, srv, pos: [x, z] | null (live position), cash, glv (guild level), setCash(v) }
   run(name, d, a, ctx) { const f = this['op_' + name]; if (!f || typeof a !== 'object' || !a) return { err: 'bad_op' }; return f.call(this, d, a, ctx); }
 
-  // ---- kills: [{ t: type, x, z, e: elite?, s: scarecrow? }] — what died where. EXP, 루엔 and items are rolled here
+  // ---- kills: [{ t: type, x, z, s: scarecrow? }] — what died where. EXP, 루엔 and items are rolled here
   op_kill(d, a, ctx) {
     const L = Array.isArray(a.k) ? a.k.slice(0, 40) : [], now = this.now(), sv = d._sv, R = this.R, out = []; let up = 0;
     for (const k of L) {
@@ -42,22 +42,22 @@ class Ops {
       }
       if (!tk && (E.GD.RAID || {})[k.t]) { out.push({ no: 'boss' }); continue; }   /* a boss is a fight for many, kept by the server's own count: there is no claiming one */
       if (T.boss && !tk) { const bk = ctx.srv + ':' + k.t; const B = this.bossStore; if ((this.boss.get(bk) || (B ? B.get('ops:' + ctx.srv, k.t) : 0) || 0) >= bossAt(k.t, now)) { out.push({ no: 'boss' }); continue; } this.boss.set(bk, now); if (B) B.set('ops:' + ctx.srv, k.t, now); }   // 한 번의 출몰에 한 번만: 잡은 뒤로 다음 출몰 시각이 지나야 한다
-      const mlv = Math.max(T.lv - 3, Math.min(T.lv + 3, int(k.lv) || T.lv)), elite = !!k.e && !T.boss && !T.ani && (tk || bucket(sv, 'el', 0.02, 3, 1, now)), rw = elite ? 1.5 : 1, m = { type: k.t, T, elite, lv: T.lv, x, z };
+      const mlv = Math.max(T.lv - 3, Math.min(T.lv + 3, int(k.lv) || T.lv)), m = { type: k.t, T, lv: T.lv, x, z };
       const part = tk && tk.sh > 0 ? tk.sh : 1; if (!T.ani) sv.al = PVP.afterHunt(sv.al, T, this.pvp, part);   /* 성향: every monster killed is a step toward 라우풀 (pvp.js) */
-      const g = E.gainExp(d, !num(T.exp) ? 0 : Math.max(1, Math.round(num(T.exp) * rw * (T.tank || 1) * E.expMul(d.lv, mlv) * E.cbm(d, 'xp', now, ctx.glv) * part)), a.pets); up += g.up;
+      const g = E.gainExp(d, !num(T.exp) ? 0 : Math.max(1, Math.round(num(T.exp) * (T.tank || 1) * E.expMul(d.lv, mlv) * E.cbm(d, 'xp', now, ctx.glv) * part)), a.pets); up += g.up;
       if (tk && tk.ps) { out.push({ exp: g.v, sh: g.sh, ps: 1, drops: [] }); continue; }   /* a party member's part of a kill someone else of the party earned: EXP alone. The kill itself (counts, spoils, guild) is that one's */
       const W = this.weekly, U = this.tune, K = this.skc, bkw = r => K && r[5] === 'B' ? K.weekMul(r[0]) : 1, wk = (W || U || K) && { p: W ? r => W.p(ctx.srv, r, T, now, (U ? U.mulFor(r, !!T.boss) : 1) * bkw(r)) : () => -1, got: W ? r => W.got(ctx.srv, r, T, now) : null, mul: U ? (r, boss) => U.mulFor(r, boss) : null, ev: U ? (r, boss) => U.evFor(r, boss) : null,
         bk: K ? (id, boss) => K.chance(id, boss) : null, auto: K ? (t, R, boss) => K.roll(t, R, U ? U.mult(boss ? 'book_boss' : 'book_mob') : 1, T) : null }; if (W && !T.boss) W.count(ctx.srv, T, int(d.lv), now); if (ctx.st && !(tk && tk.rd)) ctx.st.kill(ctx.srv, k.t, now);   // 주간 몫: 종별 처치 수를 세고 이번 주 확률을 쓴다
-      if (tk && tk.rd) { out.push({ exp: g.v, sh: g.sh, el: 0, drops: this.raidDrops(ctx, tk, m, T, d, wk, x, z, now) }); d.kills = int(d.kills) + 1; continue; }   /* a boss fought by many: the EXP is this one's, the spoils lie on the ground for all */
+      if (tk && tk.rd) { out.push({ exp: g.v, sh: g.sh, drops: this.raidDrops(ctx, tk, m, T, d, wk, x, z, now) }); d.kills = int(d.kills) + 1; continue; }   /* a boss fought by many: the EXP is this one's, the spoils lie on the ground for all */
       const [LT, jack] = E.loot(m, d, E.cbm(d, 'dr', now, 0), R, wk), [gold, jg] = E.goldRoll(m, T, jack, E.cbm(d, 'gd', now, 0), R), drops = [], pt = this.sharers(tk, ctx), G = new Map();
       /* each thing goes to one of those who share (pt: the party members near the kill), by lot; 루엔 in equal parts, what is left over to the one who earned it. Alone, or in a party that agreed so: all to that one */
       const put = (cid, o, j) => { const di = ++this.did; this.dropsOf(cid).set(di, Object.assign({ x, z, t: now }, o)); const w = { d: di, id: o.id, n: o.n, e: o.e, j }; if (cid === ctx.cid) drops.push(w); else { if (!G.has(cid)) G.set(cid, []); G.get(cid).push(w); } };
       if (gold + jg > 0) { const all = gold + jg, one = Math.floor(all / pt.length), j = jg ? (jack >= 20 ? 2 : 1) : 0; for (const c of pt) { const n = c === ctx.cid ? all - one * (pt.length - 1) : one; if (n > 0) put(c, { id: 'gold', n }, j); } }
       for (const [id, n, e] of LT) { const c = pt.length > 1 ? pt[Math.floor(R() * pt.length) % pt.length] : ctx.cid; put(c, { id, n, e }); if (ctx.st) ctx.st.drop(ctx.srv, c, id, n, !!T.boss || !!T.dragon, k.t, now); }
-      for (const [c, L] of G) this.onParty(c, { t: 'pg', x, z, ty: k.t, el: elite ? 1 : 0, n: ctx.nm, L });
+      for (const [c, L] of G) this.onParty(c, { t: 'pg', x, z, ty: k.t, n: ctx.nm, L });
       if (ctx.st && (T.boss || T.dragon)) ctx.st.boss(ctx.srv, k.t, 'kill', ctx.cid, ctx.gid, LT.map(x => [x[0], x[1]]), now);
       d.kills = int(d.kills) + 1;
-      out.push({ exp: g.v, sh: g.sh, el: elite ? 1 : 0, drops });
+      out.push({ exp: g.v, sh: g.sh, drops });
     }
     return { r: { k: out, up } };
   }

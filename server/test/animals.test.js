@@ -22,8 +22,9 @@ test('every thing the animals used to leave is still left by some monster', () =
   const of = id => Object.keys(GD.DROP).filter(k => MT[k] && !MT[k].ani && GD.DROP[k][2].some(r => r[0] === id)); for (const id of ['hp1', 'ps', 'pm', 'pw', 'pc', 'm_hide', 'm_shard', 'sw_wind', 'gl_leather', 'ar_scale', 'st_oak', 'sd_big', 'hm_iron', 'ar_sap', 'bw_hunter', 'scrA']) assert.ok(of(id).length, id);
 });
 
-test('no elites; nobody is attacked, not even one who asked to be noticed by all or who strikes; a taunt is not heeded', () => {
-  for (const k in KIND) { const G = field({ sd: 3 }); for (let i = 0; i < 60; i++) assert.equal(G.put(k, ...FIELD).el, false); G.W.mobs.clear(); const m = G.put(k, ...FIELD), p = P(FIELD[0] + 1, FIELD[1], { det: 1 }); m.hp = m.max = 1e6;
+test('all of one kind are alike (정예 was taken out, 2027-01-01)', () => { const G = field({ sd: 3 }); for (const k of ['golem', 'w12', 'hare', 'sheep']) for (let i = 0; i < 200; i++) { const m = G.put(k, ...FIELD); assert.equal(m.max, m.T.hp, k); assert.equal(m.dm, 1); assert.equal(G.W.row(m)[8] & 1, 0); G.W.mobs.clear(); } });
+test('nobody is attacked, not even one who asked to be noticed by all or who strikes; a taunt is not heeded', () => {
+  for (const k in KIND) { const G = field({ sd: 3 }), m = G.put(k, ...FIELD), p = P(FIELD[0] + 1, FIELD[1], { det: 1 }); m.hp = m.max = 1e6;
     assert.deepEqual(G.run(6, [p]), [], k); assert.deepEqual(G.W.taunt(p, 8, 6), []); let i = 0; assert.deepEqual(G.run(20, [p], () => { if (i++ % 20 === 0) G.W.hurt(p, m, 1); assert.notEqual(m.st, 'chase'); p.x = m.x * 100 + 50; p.z = m.z * 100; }), [], k); }
 });
 
@@ -40,4 +41,4 @@ test('running it keeps to open ground, out of the town and within reach of its p
   assert.ok(START);
 });
 
-test('it dies like any other and the one who struck it gets the kill', () => { const G = field(), m = G.put('sheep', ...FIELD), p = P(FIELD[0] + 1, FIELD[1]); G.W.hurt(p, m, 5); assert.ok(!m.dead); G.W.hurt(p, m, 5); assert.ok(m.dead); assert.equal(G.K.k.t, 'sheep'); assert.equal(G.K.k.e, 0); });
+test('it dies like any other and the one who struck it gets the kill', () => { const G = field(), m = G.put('sheep', ...FIELD), p = P(FIELD[0] + 1, FIELD[1]); G.W.hurt(p, m, 5); assert.ok(!m.dead); G.W.hurt(p, m, 5); assert.ok(m.dead); assert.equal(G.K.k.t, 'sheep'); assert.ok(!('e' in G.K.k)); });

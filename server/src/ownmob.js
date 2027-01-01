@@ -65,7 +65,7 @@ class OwnMob {
   view() { const w = this.world(), Z = {}, open = new Set(), kills = {}, t = this.now(); if (w) { for (const z of w.zones || []) if (Array.isArray(z.m) && !z.lk) for (const q of new Set(z.m)) { (Z[q] = Z[q] || []).push(z.n); open.add(q); } for (const b of w.bosses || []) open.add(b[0]); for (const f of w.fauna || []) open.add(f[0]); }
     if (this.stats) { const { dayOf } = require('./stats'), d1 = dayOf(t); this.stats.flush && this.stats.flush(t); for (const r of this.stats.d.prepare('SELECT mob, SUM(n) n FROM kills_day WHERE day >= ? AND day < ? GROUP BY mob').all(d1 - 7, d1)) kills[r.mob] = r.n; }
     /* a boss with skills of its own (TECH) that stands in no world yet is not named */
-    const mobs = KEYS.filter(k => !(GD.TECH || {})[k] || open.has(k)).map(k => { const T = MT0[k], v = this.own.cur('mob', k), L = {}; for (const f of fields(k)) { const a = lim(k, f); if (a[0] !== F[f][1] || a[1] !== F[f][2]) L[f] = a; } return { k, n: nameNow(k), n0: N0[k], kind: T.boss ? 'boss' : T.ani ? 'ani' : 'mob', el: T.elite && !T.boss ? 1 : 0, open: !w || open.has(k) ? 1 : 0, z: Z[k] || [], kw: kills[k] || 0, f: fields(k), v, d: B[k], lim: L, m: means(k, v), rd: RAID0[k] ? 1 : 0, hr: BOSS_HR[k] ? BOSS_HR[k].length : 0, tw: TWIN[N0[k]].length }; }).sort((a, b) => a.v.lv - b.v.lv || a.n.localeCompare(b.n, 'ko'));
+    const mobs = KEYS.filter(k => !(GD.TECH || {})[k] || open.has(k)).map(k => { const T = MT0[k], v = this.own.cur('mob', k), L = {}; for (const f of fields(k)) { const a = lim(k, f); if (a[0] !== F[f][1] || a[1] !== F[f][2]) L[f] = a; } return { k, n: nameNow(k), n0: N0[k], kind: T.boss ? 'boss' : T.ani ? 'ani' : 'mob', open: !w || open.has(k) ? 1 : 0, z: Z[k] || [], kw: kills[k] || 0, f: fields(k), v, d: B[k], lim: L, m: means(k, v), rd: RAID0[k] ? 1 : 0, hr: BOSS_HR[k] ? BOSS_HR[k].length : 0, tw: TWIN[N0[k]].length }; }).sort((a, b) => a.v.lv - b.v.lv || a.n.localeCompare(b.n, 'ko'));
     return { rev: this.own.rev, F, mix, mobs, zones: w ? (w.zones || []).filter(z => (z.m || []).length && !z.lk).map(z => ({ n: z.n, lv: z.lv, hi: z.hi || z.lv })) : [] }; }
 }
 
@@ -75,7 +75,7 @@ class OwnMobName {
   has(k) { return isKey.has(k) && TWIN[N0[k]][0] === k; }
   def(k) { return { n: N0[k] }; }
   norm(k, v) { const n = v && typeof v === 'object' ? nameOk(v.n) : null; return n ? { n } : null; }
-  check(next, ch) { const err = []; for (const c of ch) { if (/^정예 /.test(c.v.n)) err.push('「정예」로 시작하는 이름은 정예 몬스터에게 저절로 붙어요. 다른 이름을 적어 주세요.'); for (const q of HEAD) if (q !== c.key && next(q).n === c.v.n) { err.push(`이미 쓰는 이름이에요: 「${c.v.n}」 (Lv${MT[q].lv} 몬스터${N0[q] !== c.v.n ? ', 처음 이름 ' + N0[q] : ''})`); break; } } return { err, warn: [] }; }
+  check(next, ch) { const err = []; for (const c of ch) { for (const q of HEAD) if (q !== c.key && next(q).n === c.v.n) { err.push(`이미 쓰는 이름이에요: 「${c.v.n}」 (Lv${MT[q].lv} 몬스터${N0[q] !== c.v.n ? ', 처음 이름 ' + N0[q] : ''})`); break; } } return { err, warn: [] }; }
   val(k, v) { return `「${v.n}」`; }
   say(k, v) { return `${N0[k]}: 이름 「${v.n}」`; }
   first(k) { return `「${N0[k]}」`; }

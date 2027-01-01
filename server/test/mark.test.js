@@ -42,9 +42,9 @@ test('fifty parts and no fee make a compass, forty-nine do not; it cannot be tra
   const M = require('../src/market'), P = require('../src/pvp'); assert.equal(M.tradable('cmp_lava'), false); assert.equal(M.tradable('cp_lava'), true); assert.equal(P.mayFall({ id: 'cmp_lava' }), false);
 });
 
-test('drops: a part once in 500 kills in its own dungeon only, elites and boosts alike; the scroll from humanoids of level 15 up', () => {
+test('drops: a part once in 500 kills in its own dungeon only, boosts or not; the scroll from humanoids of level 15 up', () => {
   const R = seeded(3), d = mk(), N = 200000, big = Object.keys(E.MT).find(k => E.MT[k].gc === 1 && E.MT[k].lv >= 20 && !E.MT[k].boss && E.GD.DROP[k]), beast = Object.keys(E.MT).find(k => E.MT[k].gc === 4);
-  const run = (type, pos, elite) => { const c = {}; for (let i = 0; i < N; i++) for (const [id, n] of E.loot({ type, elite, lv: 1, x: pos[0], z: pos[1] }, d, 2, R, null)[0]) c[id] = (c[id] || 0) + n; return c; };
+  const run = (type, pos) => { const c = {}; for (let i = 0; i < N; i++) for (const [id, n] of E.loot({ type, lv: 1, x: pos[0], z: pos[1] }, d, 2, R, null)[0]) c[id] = (c[id] || 0) + n; return c; };
   const a = run(big, GOB, true); assert.ok(Math.abs(a.cp_gob / N - 0.002) < 0.0004, String(a.cp_gob)); assert.equal(a.cp_kob, undefined); assert.ok(Math.abs(a.tp_mark / N - 0.003) < 0.0005, String(a.tp_mark));
   const b = run(beast, FIELD, false); assert.equal(b.tp_mark, undefined); assert.ok(!Object.keys(b).some(k => k.startsWith('cp_')));
 });
