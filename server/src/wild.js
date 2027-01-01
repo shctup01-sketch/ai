@@ -9,6 +9,7 @@ const { GD, ELEM } = require('./econ');
 const { bossAt } = require('./bosstime'), RG = require('./regen'), TC = require('./tech'), { REGION } = require('./region');
 const MT = GD.MT, MIX = GD.SPAWN_MIX || {}, BR = GD.BOSS_RULE || { on: 1, cave: 25, field: 40, mend: 0.1, of: {} };   // BR: on: whether bosses keep to their lairs at all (far 0: this one does not); how far from its lair a boss goes (metres; of: one boss's own), and what part of its health it gets back a second on the way home
 const CROWD_R = 40, CROWD_ACT = 30, MORE = { young: 'young', wolves: 'boar', grey: 'gspider' };   /* the first hunting grounds: one more of these at every hearth of their ground (ten people start there at once) */
+const HUT = 20;   // seconds a struck monster keeps coming from far away (60 m, not 24)
 const FGT = 10;   // seconds after the last blow, given or taken, before a monster may mend: nothing heals in the middle of a fight (bosses keep their own rule: raid)
 // Everything here goes by the small map, which is the same for everybody: monsters are there within X, Z (metres to either side) of a player, whatever they look at the game on. They come back only within that and
 // out of everybody's screen (SZ up and down, the same for all; to the sides each one's own half, p.sx: what the page says, SX when it says nothing or less, SXM at most), and those that nobody is within FX, FZ of go: a monster after AWAY seconds, an animal after AWAYA. PLACE: how far from its site one is born.
@@ -205,7 +206,7 @@ class Wild {
     if (pull && !boss && Number.isFinite(pull[0]) && Number.isFinite(pull[1]) && Math.hypot(pull[0] - p.x / 100, pull[1] - p.z / 100) <= Math.hypot(m.x - p.x / 100, m.z - p.z / 100) + 0.5 && Math.hypot(pull[0] - m.x, pull[1] - m.z) <= 11.5 && !this.T.blocked(pull[0], pull[1], Math.min(m.r, 0.3)) && (!this.T.clearLine || this.T.clearLine(m.x, m.z, pull[0], pull[1], Math.min(m.r, 0.3))))   /* toward the puller, no farther than the chain, over open ground all the way */ { m.x = pull[0]; m.z = pull[1]; m.path = null; m.wt = null; if (!(m.tnU > now)) { m.st = 'chase'; m.tgt = p; } else if (m.st === 'wander') m.st = 'idle'; }
     if (m.T.ani) { m.st = 'flee'; m.tgt = null; m.path = null; m.wt = null; m.fwT = 0; m.flP = pet || p; m.flT = now + ANI.run; if (m.hp <= 0) this.kill(m); return; }
     if (pet) { if (m.st !== 'chase' || !m.tgt || m.tgt.dead || (!m.tgt.pet && now > m.pcT && !(m.psN > 2) && !(m.tnP === m.tgt && m.tnU > now))) { m.st = 'chase'; m.tgt = pet; m.path = null; } }
-    else { m.pcT = now + 3; if (m.tgt && m.tgt.pet) m.psN = (m.psN | 0) + 1; if (m.st !== 'chase' || !m.tgt || m.tgt.dead || m.tgt.pet) { m.st = 'chase'; m.tgt = p; m.path = null; } } m.prov = Math.max(m.prov || 0, now + 4);
+    else { m.pcT = now + 3; if (m.tgt && m.tgt.pet) m.psN = (m.psN | 0) + 1; if (m.st !== 'chase' || !m.tgt || m.tgt.dead || m.tgt.pet || !boss && m.tgt !== p && !m.by.has(m.tgt.cid) && !(m.tnP === m.tgt && m.tnU > now)) { m.st = 'chase'; m.tgt = p; m.path = null; } } m.hutT = now + HUT;   /* one that was only after somebody turns on the first who strikes it */ m.prov = Math.max(m.prov || 0, now + 4);
     if (m.hp <= 0) this.kill(m);
   }
   // the knight's taunt (live.js cast has judged the skill): every monster within r metres turns on them, whoever it was after, and nobody's summon draws it away for sec seconds.
@@ -335,7 +336,7 @@ class Wild {
       if (m.far) Q = this.keep(m, now, dt, Q, Q ? Math.hypot(Q.x / 100 - m.x, Q.z / 100 - m.z) : 0);
       const qx = Q ? Q.x / 100 : 0, qz = Q ? Q.z / 100 : 0, dP = Q ? Math.hypot(qx - m.x, qz - m.z) : 1e9; let rg_ = null;
       if (Q && m.st === 'chase' && dP < RING.D) { let L = this.hn.get(Q); if (!L) this.hn.set(Q, L = []); L.push(m); if (m.rgQ !== Q) { m.rgQ = Q; m.rgN = ++this.rgN; m.sa = null; } rg_ = this.ho.get(Q); if (rg_ && rg_.length > 1) this.ring(Q, rg_, now); else { m.sa = null; m.sm = 0; } } else if (m.rgQ) { m.rgQ = null; m.sa = null; m.sm = 0; }
-      if (!m.far && m.st === 'chase' && dP > (m.seek ? 60 : 24)) { m.seek = 0; m.tgt = null; if (this.low(m, m.x, m.z)) { m.st = 'home'; m.path = null; } /* led onto low ground it does not settle there: it goes back to its place */ else { m.st = 'idle'; m.home = [m.x, m.z]; m.wait = 1 + this.R() * 2; } }
+      if (!m.far && m.st === 'chase' && dP > (m.seek || now < (m.hutT || 0) ? 60 : 24)) {   /* hutT: struck a moment ago it comes however far off the one who struck it stands (owner, 2 Jan 2027) */ m.seek = 0; m.tgt = null; if (this.low(m, m.x, m.z)) { m.st = 'home'; m.path = null; } /* led onto low ground it does not settle there: it goes back to its place */ else { m.st = 'idle'; m.home = [m.x, m.z]; m.wait = 1 + this.R() * 2; } }
       if (m.raid && TC.step(this, m, now, Q, out)) continue;   /* one of the two things some bosses do beside it (tech.js) */
       // the attack: wind up, land on its hit frame (the sheet's timing), then recover
       if (m.a === A.atk) { const at = (m.av && Tt.avt && Tt.avt[m.av]) || Tt.at || [450, 900];

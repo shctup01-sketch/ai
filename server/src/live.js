@@ -135,6 +135,7 @@ class Live {
   full(acc) { const n = this.limit(); if (!n || this.byAcc.size < n) return false; return !(acc && (this.byAcc.has(acc) || Date.now() - (this.wentT.get(acc) || 0) <= BACK_S * 1e3 || this.isMaster(acc))); }
   went(acc) { const t = Date.now(), M = this.wentT; M.delete(acc); M.set(acc, t); for (const [a, w] of M) { if (t - w <= BACK_S * 1e3) break; M.delete(a); } }
   // where a character stands now (metres), if it is connected: the API checks kills and pickups against it
+  downOf(cid) { for (const p of this.all) if (p.id && p.cid === cid) return !!(p.dead || p.down); return false; }
   posOf(cid) { for (const p of this.all) if (p.id && p.cid === cid) return [p.x / 100, p.z / 100]; return null; }
   // one jump to a place the hero had remembered (op tmgo): false if nobody can stand there
   jumpTo(cid, x, z) { const T = this.terrain, p = [...this.all].find(q => q.id && q.cid === cid); if (!p || p.dead || T && (T.blocked(x, z, 0.05) || T.lockLv && T.locked(x, z))) return false; p.go = { x, z, t: Date.now() / 1000 + 6 }; return true; }
@@ -508,6 +509,7 @@ class Live {
   pace() { const c = this.pc, o = { tickMs: +c.ms.toFixed(3), tickMax: +c.max.toFixed(3), tickMaxAll: +c.maxAll.toFixed(3), ticks: c.n, tickTotalMs: Math.round(c.total), overruns: c.over }; c.max = 0; return o; }
   tick() {
     this.tk++; if (this.tk % 5 === 0) this.party.tick(Date.now() / 1000);
+    if (this.tk % 10 === 4 && this.spoils) this.spoils.tell(this.all, (p, o) => this.send(p, o), this.gidOf);   /* what lies on the ground near each (ops.js) */
     for (const r of this.realms.values()) { if (!r.wild || !r.ps.size) continue; const ps = [...r.ps.values()];
       for (const p of ps) if ((p.id + this.tk) % 50 === 0) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* each player once every 5 s, spread over the ticks instead of everyone in one */
       const now = Date.now() / 1000;

@@ -1,0 +1,26 @@
+'use strict';
+// 버리기: 가방에서 끌어낸 물건은 캐릭터 옆 바닥에 놓이고 누구나 줍는다. 남에게 넘길 수 없는 물건은 바닥에 놓이지 않는다
+const test = require('node:test');
+const assert = require('node:assert');
+const { Ops } = require('../src/ops');
+const { Tickets } = require('../src/tickets');
+const { page } = require('./page');
+
+function world() { let now = 1e9; const clock = () => now, O = new Ops({ where: null, tickets: new Tickets(clock), R: () => 0.5, now: clock }), sent = []; O.onGround = (srv, x, z, m) => sent.push(m);
+  const d = { ch: 'knight_m', lv: 20, gold: 10, pot: 120, bag: [{ id: 'sw_kobold', en: 6, mg: 'm_chain', u: 1 }, { id: 'tp_home', n: 37, u: 2 }, { id: 'pet_fox', n: 1, u: 3 }], _sv: {} };
+  return { O, d, sent, go: (a, c) => O.run('toss', d, a, Object.assign({ cid: 'p1', srv: 'draen', pos: [5, 5] }, c)), pass: s => { now += s * 1000; }, clock }; }
+
+test('a part of a stack lies beside the hero, and whoever comes may pick it up', () => { const g = world(), r = g.go({ c: 'b1', id: 'tp_home', n: 12, f: 1.5708 }); assert.ok(r.r && r.r.d, JSON.stringify(r)); assert.equal(g.d.bag[1].n, 25);
+  const o = g.O.ground.get(r.r.d); assert.equal(o.n, 12); const far = Math.hypot(o.x - 5, o.z - 5); assert.ok(far > 1 && far < 2.2, 'beside: ' + far); assert.ok(o.x > 5, 'on the side it was let go'); assert.equal(g.sent[0].ty, 'ts');
+  const b = { ch: 'mage_f', lv: 5, gold: 0, bag: [], _sv: {} }, p = g.O.run('pick', b, { d: [r.r.d] }, { cid: 'p2', srv: 'draen', pos: [6, 5] }); assert.equal(p.r.got[0].id, 'tp_home'); assert.equal(b.bag[0].n, 12); assert.equal(g.O.run('pick', g.d, { d: [r.r.d] }, { cid: 'p1', srv: 'draen', pos: [5, 5] }).r.got[0].no, 'gone'); });
+test('a sword keeps its enchant and its spell on the ground; potions come out of their own count', () => { const g = world(), r = g.go({ c: 'b0', id: 'sw_kobold', n: 1, f: 0 }), b = { ch: 'knight_f', lv: 5, gold: 0, bag: [], _sv: {} }; assert.equal(g.d.bag.length, 2); g.O.run('pick', b, { d: [r.r.d] }, { cid: 'p2', srv: 'draen', pos: [5, 5] }); assert.equal(b.bag[0].en, 6); assert.equal(b.bag[0].mg, 'm_chain');
+  const p = g.go({ c: 'c_hp1', id: 'hp1', n: 120, f: 0 }); assert.ok(p.r, JSON.stringify(p)); assert.equal(g.d.pot | 0, 0); });
+test('never more than is there, never another thing than was seen, never by one who lies dead or is nowhere', () => { const g = world(); for (const a of [{ c: 'b1', id: 'tp_home', n: 38 }, { c: 'b1', id: 'tp_home', n: 0 }, { c: 'b1', id: 'tp_home', n: -3 }, { c: 'b0', id: 'tp_home', n: 1 }, { c: 'b9', id: 'tp_home', n: 1 }, { c: 'zz', id: 'tp_home', n: 1 }]) { const n0 = JSON.stringify(g.d.bag), r = g.go(a); if (a.n === 38) { assert.equal(r.r.n, 37, 'all there is, not more'); assert.equal(g.d.bag.length, 2); g.d.bag.splice(1, 0, { id: 'tp_home', n: 37, u: 2 }); } else { assert.ok(r.err, JSON.stringify([a, r])); assert.equal(JSON.stringify(g.d.bag), n0); } }
+  assert.equal(g.go({ c: 'b1', id: 'tp_home', n: 1 }, { down: true }).err, 'toss_no'); assert.equal(g.go({ c: 'b1', id: 'tp_home', n: 1 }, { pos: null }).err, 'toss_no'); assert.equal(g.d.bag[1].n, 37); });
+test('what may not change hands does not lie on the ground: refused first, gone for good when that is meant', () => { const g = world(); assert.equal(g.go({ c: 'b2', id: 'pet_fox', n: 1 }).err, 'toss_gone'); assert.equal(g.d.bag.length, 3); const r = g.go({ c: 'b2', id: 'pet_fox', n: 1, gone: 1 }); assert.equal(r.r.gone, 1); assert.equal(g.O.ground.size, 0); assert.equal(g.d.bag.length, 2); });
+test('it lies some minutes, then it is gone; who comes later is told of it once', () => { const g = world(), r = g.go({ c: 'b1', id: 'tp_home', n: 1, f: 0 }), got = [], p = { id: 9, cid: 'p2', x: 600, z: 500, srv: 'draen', dead: false }; p.realm = { id: 'draen' };
+  for (let i = 0; i < 5; i++) { g.O.tell([p], (q, o) => got.push(o), () => null); g.pass(1); } assert.equal(got.length, 1, JSON.stringify(got)); assert.equal(got[0].q, 1); assert.equal(got[0].L[0].d, r.r.d); assert.ok(got[0].L[0].l > 200); assert.equal(got[0].L[0].s, 1); g.pass(400); g.O.tell([p], (q, o) => got.push(o), () => null); assert.equal(g.O.run('pick', { ch: 'mage_f', lv: 5, gold: 0, bag: [], _sv: {} }, { d: [r.r.d] }, { cid: 'p2', srv: 'draen', pos: [5, 5] }).r.got[0].no, 'gone'); });
+
+test('the page: the window asks how many, a precious thing is asked twice, and what lies there is left by the auto hunt', () => { const { ev } = page({ search: '?play=knight_m' });
+  ev("toast = () => {}; blocked = () => false; S.bag = [{ id: 'tp_home', n: 37, u: 2 }, { id: 'sw_kobold', en: 7, u: 1 }]; tsOpen('b0', 1); 0"); assert.equal(ev('TSB.o.max'), 37); assert.equal(ev('TSB.o.lies'), true); ev('TSB.el.querySelector = () => ({ value: 1 }); tsGo(); 0'); assert.equal(ev('S.bag[0].n'), 36); assert.equal(ev('drops.length'), 1); assert.equal(ev('drops[0].mine'), 1); assert.equal(ev('auWant(drops[0])'), false); assert.ok(ev('drops[0].tx - P.x') > 0.8);
+  ev("tsOpen('b1', -1); TSB.el.querySelector = () => null; tsGo(); 0"); assert.equal(ev('S.bag.length'), 2, 'asked once more'); ev('tsGo(); 0'); assert.equal(ev('S.bag.length'), 2, 'a double press is no answer'); ev('TSB.o.sure -= 1000; tsGo(); 0'); assert.equal(ev('S.bag.length'), 1); assert.equal(ev('drops.length'), 2); });

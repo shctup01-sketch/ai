@@ -9,7 +9,7 @@ const { int, num } = E, CNT = E.GD.CNT;
 
 const HPR = lv => 12 * (30 + 6 * lv);            // monster HP a hero may put down per second, generous (area spells, pets)
 const PVP = require('./pvp'), PX = require('./pixie'), { REGION } = require('./region');
-const DROP_LIFE = 300e3, ROLLED = 1800e3, PRIO = 30e3, PICK_R = 6, { bossAt } = require('./bosstime');
+const DROP_LIFE = 300e3, ROLLED = 1800e3, PRIO = 30e3, PICK_R = 6, TOSSN = 60, GC = 48, GNEAR = 42, { bossAt } = require('./bosstime');
 // a token bucket kept inside the character's server-only state
 function bucket(sv, k, rate, burst, cost, now) { const b = sv[k] || (sv[k] = { v: burst, t: now }); b.v = Math.min(burst, b.v + (now - b.t) / 1000 * rate); b.t = now; if (b.v < cost) return false; b.v -= cost; return true; }
 
@@ -80,7 +80,15 @@ class Ops {
       if (this.onGround) this.onGround(ctx.srv, x, z, { t: 'gd', x, z, ty: m.type, w: PRIO / 1000, L: G.L }); }
     return G.L.filter(o => this.ground.has(o.d)).map(o => Object.assign({ w: this.first(this.ground.get(o.d), ctx, now) }, o)); }
   // a thing a fallen 카오틱 dropped (pvp.js): on the ground at once for anyone standing by it, like a boss's spoils after their first 30 s
-  dropHere(srv, x, z, o) { const now = this.now(), di = ++this.did; this.ground.set(di, { id: o.id, n: o.n, e: o.e || null, x, z, t: now - PRIO, t0: now, srv, top: null, gid: 0, ty: 'pk' }); if (this.onGround) this.onGround(srv, x, z, { t: 'gd', x, z, ty: 'pk', w: 0, L: [{ d: di, id: o.id, n: o.n, e: o.e || null, j: 0, g: 1 }] }); return di; }
+  // (or what someone threw away: w.ty 'ts', by whom, and where they stood)
+  dropHere(srv, x, z, o, w = {}) { const now = this.now(), di = ++this.did, ty = w.ty || 'pk'; if (this.ground.size > 200) this.sweep(now); this.ground.set(di, { id: o.id, n: o.n, e: o.e || null, x, z, t: now - PRIO, t0: now, srv, top: null, gid: 0, ty, by: w.by || '' }); const m = { t: 'gd', x, z, ty, w: 0, L: [{ d: di, id: o.id, n: o.n, e: o.e || null, j: 0, g: 1, l: (DROP_LIFE - PRIO) / 1000 }] }; if (w.from) { m.fx = w.from[0]; m.fz = w.from[1]; } if (this.onGround) this.onGround(srv, x, z, m); return di; }
+  sweep(now) { for (const [k, v] of this.ground) if (now - v.t > DROP_LIFE) this.ground.delete(k); }
+  // what lies on the ground for everyone is told to those who stand by when it falls. Whoever comes later hears of it here: once as they come near, and all of it again every 12 s, for a page forgets what lay about when it is carried
+  // off. ps: everyone in the world (live.js, once a second). By squares of GC metres, so that a crowd and a field full of things cost no more than what lies near each
+  tell(ps, send, gidOf) { const now = this.now(); this.sweep(now); if (!this.ground.size) return; const M = new Map(), key = (s, x, z) => s + '|' + x + '|' + z; for (const [di, g] of this.ground) { const k = key(g.srv, Math.floor(g.x / GC), Math.floor(g.z / GC)); let L = M.get(k); if (!L) M.set(k, L = []); L.push([di, g]); }
+    for (const p of ps) { if (!p.cid || !p.realm) continue; const x = p.x / 100, z = p.z / 100, cx = Math.floor(x / GC), cz = Math.floor(z / GC), was = p.gS || null, all = (p.gN = (p.gN | 0) + 1) % 12 === 0, S = new Set(), L = [];
+      for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) for (const [di, g] of M.get(key(p.realm.id, i, j)) || []) { if (Math.hypot(g.x - x, g.z - z) > GNEAR) continue; S.add(di); if (!all && was && was.has(di)) continue; const w = now - g.t >= PRIO ? 0 : this.first(g, { cid: p.cid, gid: gidOf ? gidOf(p.cid) || 0 : 0 }, now); L.push({ d: di, id: g.id, n: g.n, e: g.e, j: 0, x: g.x, z: g.z, w, l: Math.round((g.t + DROP_LIFE - now) / 1000), s: g.ty === 'ts' ? 1 : undefined }); }   /* s: it lies just there, and is not strewn about as a boss's spoils are */
+      p.gS = S.size ? S : null; for (let i = 0; i < L.length; i += 60) send(p, { t: 'gd', q: 1, L: L.slice(i, i + 60) }); } }
   // seconds this one still has to wait for a boss drop (0: may pick it up now)
   first(o, ctx, now) { return now - o.t >= PRIO || ctx.cid === o.top || (o.gid && ctx.gid === o.gid) ? 0 : Math.ceil((PRIO - (now - o.t)) / 1000); }
   op_pick(d, a, ctx) {
@@ -89,7 +97,7 @@ class Ops {
       if (gr) {   /* a boss's spoils on the ground: still there, this realm, standing by it (the server's own word for where), and one's turn */
         if (now - gr.t > DROP_LIFE) { this.ground.delete(+id); got.push({ d: id, no: 'gone' }); continue; } if (gr.srv !== ctx.srv) { got.push({ d: id, no: 'gone' }); continue; }
         if (!ctx.pos || Math.hypot(ctx.pos[0] - gr.x, ctx.pos[1] - gr.z) > PICK_R) { got.push({ d: id, no: 'far' }); continue; } const w = this.first(gr, ctx, now); if (w > 0) { got.push({ d: id, no: 'prio', w }); continue; }
-        if (gr.id === 'gold') d.gold = int(d.gold) + gr.n; else { const it = IT[gr.id]; if (!(CNT[gr.id] || (it.st && E.have(d, gr.id) > 0) || gr.lb) && E.bagUsed(d) >= E.bagN(d)) { got.push({ d: id, no: 'full' }); continue; } E.give(d, gr.id, gr.n, gr.e); if (ctx.st) ctx.st.drop(ctx.srv, ctx.cid, gr.id, gr.n, true, gr.ty, now); }
+        if (gr.id === 'gold') d.gold = int(d.gold) + gr.n; else { const it = IT[gr.id]; if (!(CNT[gr.id] || (it.st && E.have(d, gr.id) > 0) || gr.lb) && E.bagUsed(d) >= E.bagN(d)) { got.push({ d: id, no: 'full' }); continue; } E.give(d, gr.id, gr.n, gr.e); if (ctx.st) { if (gr.ty !== 'ts') ctx.st.drop(ctx.srv, ctx.cid, gr.id, gr.n, true, gr.ty, now); else if (gr.by !== ctx.cid) ctx.st.trade(ctx.srv, gr.id, gr.n, 0, 'trade', gr.by, ctx.cid); } }   /* put down by one, taken up by another: it changed hands as by a trade for nothing */
         if (gr.lg) this.legend.got(gr, ctx, now);
         this.ground.delete(+id); got.push(gr.lg ? { d: id, id: gr.id, n: gr.n, [gr.lb ? 'lb' : 'lg']: 1 } : { d: id, id: gr.id, n: gr.n }); if (this.onGround) this.onGround(ctx.srv, gr.x, gr.z, { t: 'gx', d: +id }); continue; }
       const o = dm.get(+id); if (!o) { got.push({ d: id, no: 'gone' }); continue; }
@@ -111,15 +119,28 @@ class Ops {
     const c = n * (it.lot || 1);   /* lot: so many for the one price (arrows) */ d.gold = int(d.gold) - cost; E.give(d, id, c); return { r: { id, n: c, cost } };
   }
   // c: 'c_<counter>' or 'b<bag index>' (as the client's cells), n: how many (0 = all)
-  op_sell(d, a) {
-    const c = String(a.c || ''); let id, b = null, max;
+  // a bag cell as the page names it ('c_<id>' a counter, 'b<i>' a place in the bag, a.id what should lie there), a.n how many of it (0: all): { id, b, max, n } or { err }
+  cell(d, a) { const c = String(a.c || ''); let id, b = null, max;
     if (c.startsWith('c_')) { id = c.slice(2); if (!CNT[id]) return { err: 'bad_cell' }; max = E.cGet(d, id); }
     else { b = /^b\d+$/.test(c) && (d.bag || [])[+c.slice(1)]; if (!b || !IT[b.id] || (a.id && a.id !== b.id)) return { err: 'bad_cell' }; id = b.id; max = IT[id].st ? int(b.n) || 1 : 1; }
-    const n = int(a.n) ? Math.min(int(a.n), max) : max, it = IT[id]; if (n <= 0) return { err: 'none' };
+    const n = int(a.n) ? Math.min(int(a.n), max) : max; return n > 0 ? { id, b, max, n } : { err: 'none' }; }
+  out(d, o) { if (o.b) { if (int(o.b.n) > o.n) o.b.n = int(o.b.n) - o.n; else d.bag.splice(d.bag.indexOf(o.b), 1); } else E.cSet(d, o.id, o.max - o.n); }
+  op_sell(d, a) {
+    const o = this.cell(d, a); if (o.err) return o; const { id, n } = o, it = IT[id];
     if (a.sell && num(a.sv === undefined ? SV0[id] : a.sv) !== int(it.sv)) return priced(id);
-    if (b) { if (int(b.n) > n) b.n = int(b.n) - n; else d.bag.splice(d.bag.indexOf(b), 1); } else E.cSet(d, id, max - n);
+    this.out(d, o);
     const g = a.sell ? Math.min(E.SVMAX, int(it.sv)) * n : 0; d.gold = int(d.gold) + g; return { r: { id, n, gold: g } };
   }
+  // thrown away: it lies a step beside whoever let it go (a.f: to which side), for anyone to pick up, like what a fallen 카오틱 drops. What may not change hands (market.js) cannot lie there: it is gone for good, and only if
+  // the page said so (a.gone). The server knows where they stand; the dead and whoever is not in the world put nothing down
+  op_toss(d, a, ctx) { const o = int(a.n) > 0 ? this.cell(d, a) : { err: 'none' }; if (o.err) return o; const { id, b, n } = o;
+    if (!PVP.mayLie(b || { id })) { if (!a.gone) return { err: 'toss_gone' }; this.out(d, o); return { r: { id, n, gone: 1 } }; }
+    const p = ctx.pos; if (!p || ctx.down) return { err: 'toss_no' }; const now = this.now(); if (!bucket(d._sv || (d._sv = {}), 'ts', 0.5, 30, 1, now)) return { err: 'toss_many' };
+    const near = []; for (const g of this.ground.values()) if (g.srv === ctx.srv && Math.hypot(g.x - p[0], g.z - p[1]) < 12) near.push(g); if (near.length >= TOSSN) return { err: 'toss_full' };
+    const T = this.where && this.where.T, free = (x, z) => !T || !T.blocked(x, z, 0.3) && !T.blocked((x + p[0]) / 2, (z + p[1]) / 2, 0.1); let at = null, f = num(a.f);
+    for (const gap of [0.5, 0]) { for (const r of [1.6, 2, 1.1]) { for (const k of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, 3.14]) { const x = p[0] + Math.sin(f + k) * r, z = p[1] + Math.cos(f + k) * r; if (free(x, z) && !near.some(g => Math.hypot(g.x - x, g.z - z) < gap)) { at = [x, z]; break; } } if (at) break; } if (at) break; }
+    at = (at || p).map(v => Math.round(v * 100) / 100); const e = b && !IT[id].st ? {} : null; if (e) for (const k of Object.keys(b)) if (!/^(id|n|u|by)$/.test(k)) e[k] = b[k];
+    this.out(d, o); return { r: { id, n, d: this.dropHere(ctx.srv, at[0], at[1], { id, n, e }, { ty: 'ts', by: ctx.cid, from: p }) } }; }
   op_bagx(d) { const i = int(d.bx), c = BAGX[i]; if (c == null) return { err: 'max' }; if (int(d.gold) < c) return { err: 'gold' }; d.gold = int(d.gold) - c; d.bx = i + 1; return { r: { bx: d.bx, cost: c } }; }
 
   // ---- enchanting an equipped piece: safe up to its safe level, then a falling chance; a failure destroys it

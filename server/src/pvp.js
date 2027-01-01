@@ -64,6 +64,8 @@ class Fights { constructor(W) { this.W = W; this.M = new Map(); this.lim = 256; 
 // what may fall: gear and goods that can change hands. Never cash-shop things, test gear (the mark tw on the piece; an item's own tw is only the town that sells it), or the counters (potions on the belt, scrolls)
 const CASH = new Set(Object.values(CSP || {}).flatMap(p => (p.got || []).map(g => g[0])));
 const mayFall = b => !!b && !!IT[b.id] && tradable(b.id) && !CASH.has(b.id) && !b.tw && !CNT[b.id] && b.id !== 'bl_test';
+// what someone throws away may lie on the ground for others under the same rule, and the counters too (potions on the belt, scrolls). What may not is gone
+const mayLie = b => !!b && !!IT[b.id] && tradable(b.id) && !CASH.has(b.id) && !b.tw && b.id !== 'bl_test';
 const expShare = (al, S) => al <= -AL_MAX ? S.expFull : al < 0 ? S.expChaos : S.expLoss;
 // a fall, written into the saved character d. Returns { exp, drop: {id, n, e} | null }
 function fall(d, S, R) { const sv = d._sv = d._sv || {}, al = +sv.al || 0, out = { exp: 0, drop: null }; if (int(d.lv) < S.minLv) return out;
@@ -76,4 +78,4 @@ function fall(d, S, R) { const sv = d._sv = d._sv || {}, al = +sv.al || 0, out =
       out.drop = { id: b.id, n, e }; } }
   if (out.exp || out.drop) sv.gs = (sv.gs || 0) + 1; return out; }
 
-module.exports = { Fights, settings, status, step, afterKill, afterHunt, dropChance, expShare, blow, fall, mayFall, clampAl, AL_MAX };
+module.exports = { Fights, settings, status, step, afterKill, afterHunt, dropChance, expShare, blow, fall, mayFall, mayLie, clampAl, AL_MAX };
