@@ -4,7 +4,7 @@ const test = require('node:test'), assert = require('node:assert');
 
 test('the HP on the screen of one who keeps striking: what the server says less the last second\'s blows, also of a boss that heals in the fight; of another monster as it was', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '../../rpg/index.html'), 'utf8').replace(/\r/g, ''), cut = n => { const i = src.indexOf('\nfunction ' + n + '('); return src.slice(i, src.indexOf('\n/*', i + 1) < 0 ? undefined : Math.min(...['\n/*', '\nfunction ', '\n//'].map(e => src.indexOf(e, i + 1)).filter(k => k > 0))); };
-  const play = (heal, dps, sec) => { const E = new Function(`let clock = 0; const AF = {}, SVM = { ids: new Map(), hq: new Map() }, P = {}, MT = {}, svmDie = m => { m.dead = true; }; ${cut('svmUpd')}\n${cut('svmHit')}\nreturn { SVM, svmUpd, svmHit, at: t => { clock = t; } };`)(),
+  const play = (heal, dps, sec) => { const E = new Function(`let clock = 0; const AF = {}, SVM = { ids: new Map(), hq: new Map() }, P = {}, MT = {}, svmDie = m => { m.dead = true; }; ${cut('fkBack')}\n${cut('svmUpd')}\n${cut('svmHit')}\nreturn { SVM, svmUpd, svmHit, at: t => { clock = t; } };`)(),
     max = 16800, m = { sv: 1, hp: max, lhp: max, sentT: -9, anim: 'walk' }, out = [], wire = []; E.SVM.ids.set(1, m); let hp = max, low = 0, fell = 0, sent = 0;
     for (let i = 0; i < sec * 20 && hp > 0; i++) { const t = i / 20; E.at(t); if (i % 10 === 0) { m.hp = Math.max(0, m.hp - dps / 2); if (m.hp <= 0 && hp > dps * 1.3) fell++; }
       if (i % 2 === 0) { E.svmHit(m); for (const q of E.SVM.hq.values()) { wire.push([t + 0.15, q[1]]); sent += q[1]; } E.SVM.hq.clear(); }
