@@ -2,7 +2,7 @@
 #   world/k_<i>_<j>.webp   바닥 타일 (25 m x 25 m, 1021 x 490 점).  world.json 의 mkt.gt 가 자리와 크기를 알려 준다
 #   world/p185~p187.webp   새 물건 그림 모음 (서쪽, 북쪽, 동쪽),  props.json 과 o_48_48..o_49_49.bin 에 새 물건을 더하고, 광장 안의 되풀이되던 풀과 자갈 그림만 뺀다
 #   world/g_48_48..webp    멀리서 보는 바닥(낮은 화질, 작은 지도)도 새 바닥으로
-# 걸을 수 있는 칸(d_*.png)과 자판대 자리(lots), 상인, 문은 안 건드린다.
+# 걸을 수 있는 칸(d_*.png)과 좌판 자리(lots), 상인, 문은 안 건드린다.
 import sys, os, json, math
 import numpy as np
 from PIL import Image

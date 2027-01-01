@@ -37,7 +37,7 @@ const MKP = [   // name, model, fit, front yaw (rad), variants (deg), cls, extra
 window.MKFR = window.MKFR || {};   // per-model front correction found by looking at the test shots
 for (const [name, id, fit, fr, va, cls, ex] of MKP) { mkLoad(id, name);
   C(name, va.length, i => { mkPut(id, fit, va[i], (window.MKFR[id] ?? fr), ex && ex.tint); const o = Object.assign({ cls, foot: (ex && ex.rad) ? undefined : 'hull' }, ex || {}); delete o.tint; return o; }); }
-// the 자판대 item's icon (not packed into the world: tools/world/mkicon step in mkmarket's notes)
+// the 좌판 item's icon (not packed into the world: tools/world/mkicon step in mkmarket's notes)
 C('zz_ic_vend', 1, () => { mkPut('mk_vend', ['w', 1.9], -32, 0); return { cls: 'bld', shadow: false }; });
 C('zz_ic_vend_s', 1, () => { mkPut('mk_vend_s', ['w', 1.9], -32, 0); return { cls: 'bld', shadow: false }; });
 C('zz_ic_vend_l', 1, () => { mkPut('mk_vend_l', ['w', 1.9], -32, 0); return { cls: 'bld', shadow: false }; });

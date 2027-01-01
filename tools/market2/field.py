@@ -110,7 +110,7 @@ def main():
     for c in (-15.3, 15.3): ln([(256 + c, z) for z in np.arange(z0 + 1.5, z1 - 1.5, 0.62) if ok(256 + c, z) and abs(z - 252) > 12.8], 0.52)
     L = np.array(L); L = L[(L[:, 0] > X0 - 4) & (L[:, 0] < X1 + 4) & (L[:, 1] > Z0 - 4) & (L[:, 1] < Z1 + 4)]; n = 11_000_000; ox, oz, WW, HH = X0 - 4, Z0 - 4, X1 - X0 + 8, Z1 - Z0 + 8
     x, z = rng.random(n) * WW + ox, rng.random(n) * HH + oz; s = sizef(x, z) * rng.uniform(0.72, 1.18, n); P = np.concatenate([L, np.stack([x, z, s], 1)]); k = _dart(P[:, 0], P[:, 1], P[:, 2], len(L), ox, oz, WW, HH, 0.6); P = P[k]; print('stones', len(P))
-    # 가게와 자판대 앞
+    # 가게와 좌판 앞
     J = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'rpg', 'world', 'props.json'))); PN = list(J['props']); D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'rpg', 'world', ''); sh, old = [], []
     for i in range(2):
         for j in range(2):

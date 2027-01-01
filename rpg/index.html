@@ -546,7 +546,7 @@ b.hi { color: #ffd36a !important; }
   .tr-s { gap: 3px; } .tr-s header { padding-bottom: 2px; } .tr-s header b { font-size: 13px; } .tr-gold .btn, .tr-gold input { height: 24px; } .tr-gold .mk-g { font-size: 13px; }
   .tr-bag { padding: 3px 7px; } .tr-bag .gd-grid { max-height: 40px; margin-top: 2px; } .tr-act .btn { height: 28px; min-width: 84px; } .dlg .tr-msg { padding: 2px 8px; font-size: 11.5px; } .tr-hd { font-size: 12px; } .tr-hd b { font-size: 13px; } .tr-hd small { display: inline; margin-left: 6px; }
 }
-/* ---- 드라엔 시장 · 자판대 ---- */
+/* ---- 드라엔 시장 · 좌판 ---- */
 .vd-intro { display: flex; gap: 12px; align-items: center; margin: 4px 0 10px; } .vd-intro img { width: 76px; height: 76px; object-fit: contain; flex: none; filter: drop-shadow(0 4px 8px #000); }
 .dlg .vd-intro p { margin: 0; font-size: 13px; line-height: 1.7; color: #d6ccb6; } .vd-intro b { color: #ffe08a; }
 .vd-tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 10px; }
@@ -1775,7 +1775,7 @@ iA('bt_mr', '봉인의 장화', 'boots', 2, 0, 4, '철', 'kam', 0, { mr: 3 });
 iA('sd_mr', '봉인의 방패', 'shield', 2, 120, 4, '강철', 'k', 0, { mr: 4 });
 for (const k of ['ar_mrplate', 'ar_mrchain', 'gl_mr', 'bt_mr', 'sd_mr']) IT[k].mrE = 1;
 // ---- 세트: 정해진 부위를 모두 착용해야 효과가 난다
-const SETS = { bone: { n: 3, name: '망자 병사 세트', o: { ac: 2, hp: 30 } }, orc: { n: 3, name: '오크 전사 세트', o: { str: 1, hp: 50, t: '기절 저항 +10%' } }, steel: { n: 5, name: '강철 기사 세트', o: { ac: 3, hp: 80 } },
+const SETS = { bone: { n: 3, name: '망자 병사 세트', o: { ac: 2, hp: 30 } }, orc: { n: 3, name: '검은엄니 세트', o: { str: 1, hp: 50, t: '기절 저항 +10%' } }, steel: { n: 5, name: '강철 기사 세트', o: { ac: 3, hp: 80 } },
   witch: { n: 3, name: '마녀의 예복 세트', o: { sp: 2, mpr: 2 } }, shadow: { n: 3, name: '그림자 추적자 세트', o: { ev: 3, mv: 5 } }, fallen: { n: 4, name: '타락한 기사단 세트', o: { ac: 4, str: 2 } } };
 // ---- 장신구 (강화할 수 없다): 목걸이 1 · 반지 2 · 귀걸이 1 · 벨트 1
 iC('nk_tooth', '이빨 목걸이', 'neck', 'kam', 0, { hp: 40 });
@@ -1834,11 +1834,11 @@ iU('bless', '축복의 주문서', 0.2, 500, '명중 +2, 추가 대미지 +1, AC
 iU('pet_fox', '황금 여우 (루팅 펫)', 0, 0, '사용하면 부르고, 다시 사용하면 돌려보낸다 · 곁을 따라다니며 떨어진 루엔과 아이템을 주워 온다', { use: 'pet', sv: 0, ic: ['a_c_fox'] });   // 시험 링크(?allw=1)로만 받는다
 iU('c_exp', '성장의 비약', 0.1, 0, '1시간 동안 몬스터 경험치 +50% · 사냥한 시간 기준, 겹쳐 쓰면 최대 4시간', { use: 'cbuff', dur: 3600, cb: { xp: 50 }, sv: 0, ic: ['a_c_exp'] });
 iU('c_luck', '행운의 부적', 0.1, 0, '1시간 동안 아이템 드랍 확률 +30% · 겹쳐 쓰면 최대 4시간', { use: 'cbuff', dur: 3600, cb: { dr: 30 }, sv: 0, ic: ['a_c_luck'] });
-iU('c_vend', '자판대 설치권 (7일)', 0.5, 0, '드라엔 시장의 빈자리에 내 자판대를 세운다 · 7일 동안 알아서 팔고 산다 (이미 있으면 7일 연장)', { use: 'vend', vd: 7, sv: 0, ic: ['a_c_vend'] });
-iU('c_vend30', '자판대 설치권 (30일)', 0.5, 0, '드라엔 시장의 빈자리에 내 자판대를 세운다 · 30일 동안 알아서 팔고 산다 (이미 있으면 30일 연장)', { use: 'vend', vd: 30, sv: 0, ic: ['a_c_vend'] });
-iU('c_vend_s', '소형 자판대 설치권 (30일)', 0.5, 0, '드라엔 시장의 빈자리에 나무 좌판을 세운다 · 판매 6칸 · 매입 2칸 · 30일 동안 알아서 팔고 산다 (이미 있으면 30일 연장, 좌판은 소형으로)', { use: 'vend', vd: 30, vt: 's', sv: 0, ic: ['a_c_vend_s'] });
-iU('c_vend_m', '중형 자판대 설치권 (30일)', 0.5, 0, '드라엔 시장의 빈자리에 천막 달린 자판대를 세운다 · 판매 10칸 · 매입 4칸 · 30일 동안 알아서 팔고 산다 (이미 있으면 30일 연장, 좌판은 중형으로)', { use: 'vend', vd: 30, vt: 'm', sv: 0, ic: ['a_c_vend'] });
-iU('c_vend_l', '대형 자판대 설치권 (30일)', 0.5, 0, '드라엔 시장의 빈자리에 금장식 벨벳 천막을 친 자판대를 세운다 · 판매 16칸 · 매입 8칸 · 30일 동안 알아서 팔고 산다 (이미 있으면 30일 연장, 좌판은 대형으로)', { use: 'vend', vd: 30, vt: 'l', sv: 0, ic: ['a_c_vend_l'] });
+iU('c_vend', '좌판 설치권 (7일)', 0.5, 0, '드라엔 시장의 빈자리에 내 좌판을 세운다 · 7일 동안 알아서 팔고 산다 (이미 있으면 7일 연장)', { use: 'vend', vd: 7, sv: 0, ic: ['a_c_vend'] });
+iU('c_vend30', '좌판 설치권 (30일)', 0.5, 0, '드라엔 시장의 빈자리에 내 좌판을 세운다 · 30일 동안 알아서 팔고 산다 (이미 있으면 30일 연장)', { use: 'vend', vd: 30, sv: 0, ic: ['a_c_vend'] });
+iU('c_vend_s', '소형 좌판 설치권 (30일)', 0.5, 0, '드라엔 시장의 빈자리에 나무 좌판을 세운다 · 판매 6칸 · 매입 2칸 · 30일 동안 알아서 팔고 산다 (이미 있으면 30일 연장, 좌판은 소형으로)', { use: 'vend', vd: 30, vt: 's', sv: 0, ic: ['a_c_vend_s'] });
+iU('c_vend_m', '중형 좌판 설치권 (30일)', 0.5, 0, '드라엔 시장의 빈자리에 천막 달린 좌판을 세운다 · 판매 10칸 · 매입 4칸 · 30일 동안 알아서 팔고 산다 (이미 있으면 30일 연장, 좌판은 중형으로)', { use: 'vend', vd: 30, vt: 'm', sv: 0, ic: ['a_c_vend'] });
+iU('c_vend_l', '대형 좌판 설치권 (30일)', 0.5, 0, '드라엔 시장의 빈자리에 금장식 벨벳 천막을 친 좌판을 세운다 · 판매 16칸 · 매입 8칸 · 30일 동안 알아서 팔고 산다 (이미 있으면 30일 연장, 좌판은 대형으로)', { use: 'vend', vd: 30, vt: 'l', sv: 0, ic: ['a_c_vend_l'] });
 iU('c_gold', '풍요의 주머니', 0.1, 0, '1시간 동안 루엔 드랍 +50% (한 번에 400 루엔까지) · 겹쳐 쓰면 최대 4시간', { use: 'cbuff', dur: 3600, cb: { gd: 50 }, sv: 0, ic: ['a_c_gold'] });
 iU('holy', '신성한 갑옷 주문서', 0.2, 300, 'AC −3 · 20분', { use: 'buff', bo: { ac: 3 }, ic: ['scroll_holy'] });
 // ---- 재료 (무게 1, sv = 상점 매입가)
@@ -2114,7 +2114,7 @@ const itKn = id => !!IT[id] || /^bk_/.test(id), BKB = [];
     if (m2.st) setTimeout(() => log('드루이드가 지팡이를 든 힐 · 버프 · 소환 직업으로 바뀌었습니다. 능력치는 WIS가 높은 새 표로, 변신은 소환 스킬로 바뀌었습니다.'), 1200); if (m2.w) setTimeout(() => log(`양손 무기 ${m2.w}개가 강화 수치 그대로 같은 급의 지팡이로 바뀌었습니다.`), 1500); if (m2.bow) setTimeout(() => log('드루이드는 이제 지팡이만 듭니다. 들고 있던 활은 가방에 넣고 지팡이로 바꿔 들었습니다.'), 1700); if (m2.g) setTimeout(() => log(`마법사의 힐 스킬이 없어져 책값을 돌려드렸습니다. (+${m2.g.toLocaleString()} 루엔)`), 1900); }
   S.bag.forEach((b, i) => { if (b && !IT[b.id] && itKn(b.id)) BKB.push([i, b]); }); S.bag = S.bag.filter(b => b && IT[b.id]);
   { const cl = b => { if (b && typeof b === 'object') { delete b.un; delete b.bl; } }; S.bag.forEach(cl); for (const k in S.eq || {}) cl(S.eq[k]); }
-  { const OLD = { ident: 28, uncurse: 80 }, cl = b => { if (b && typeof b === 'object') { delete b.un; delete b.bl; } }; let g = 0;   /* 가방 밖(혈맹 창고·거래소·자판대)에 남은 옛 물건: 없는 물건은 빼고, 옛 주문서 값은 돌려준다 (온라인은 서버가 시작할 때 정리한다) */
+  { const OLD = { ident: 28, uncurse: 80 }, cl = b => { if (b && typeof b === 'object') { delete b.un; delete b.bl; } }; let g = 0;   /* 가방 밖(혈맹 창고·거래소·좌판)에 남은 옛 물건: 없는 물건은 빼고, 옛 주문서 값은 돌려준다 (온라인은 서버가 시작할 때 정리한다) */
     const sift = (L, back) => Array.isArray(L) ? L.filter(x => { const id = x && (x.b ? x.b.id : x.id); if (id && itKn(id)) { cl(x.b || x); return true; } g += back(x, id); return false; }) : L, val = (x, id) => (OLD[id] || 0) * Math.max(1, (x && x.n) | 0);
     if (S.gd && typeof S.gd === 'object') S.gd.wh = sift(S.gd.wh, val) || [];
     if (S.mk && Array.isArray(S.mk.ls)) S.mk.ls = sift(S.mk.ls, (x, id) => val(x, id) + ((x && x.g) | 0));
@@ -2145,7 +2145,7 @@ if (!S.bss || typeof S.bss !== 'object') { S.bss = {}; if (S.bs && S.bs.t > 0 &&
 // 속성 마법은 명중·AC와 상관없이 (시전자 레벨 − 대상 레벨)과 대상 MR로만 빗나가고, 들어가면 대상의 속성과 은 무기에 따라 늘거나 준다 (element.js)
 /* Monsters renamed for the remaster. Pace, 루엔, who attacks first and the big ones' HP are looked up by words in a name (GOLD0, PACE, AGGK, TANK):
    those go on reading the name the monster had, so a new name changes no number */
-const OLDN = {'뱀': '풀숲 뱀', '바다거북이': '성난 바다거북', '두꺼비족': '배불뚝이 두꺼비족', '도둑 고블린': '곡식 도둑 고블린', '멧돼지': '숲 멧돼지', '유랑 도적': '누더기 유랑 도적', '밀렵꾼': '숲 밀렵꾼', '늑대인간': '늑대인간 정찰병', '히드라': '어린 히드라', '메두사': '뱀머리 여왕', '샐러맨더': '용암 도마뱀', '케르베로스': '세 머리 지옥견', '해골 군주': '타락한 기사', '해골 폭군': '뼈 폭군'}, ruleN = T => { const n = T.n0 || T.name; return OLDN[n] || n || ''; };   /* n0: the name it shipped with, when the owner gave it another */
+const OLDN = {'뱀': '풀숲 뱀', '바다거북이': '성난 바다거북', '두꺼비족': '배불뚝이 두꺼비족', '도둑 고블린': '곡식 도둑 고블린', '멧돼지': '숲 멧돼지', '유랑 도적': '누더기 유랑 도적', '밀렵꾼': '숲 밀렵꾼', '늑대인간': '늑대인간 정찰병', '히드라': '어린 히드라', '메두사': '뱀머리 여왕', '샐러맨더': '용암 도마뱀', '케르베로스': '세 머리 지옥견', '해골 군주': '타락한 기사', '해골 폭군': '뼈 폭군', '검문소 도적': '협곡 도적', '벼랑 하피': '협곡 하피', '누더기 고블린': '고블린 좀도둑', '새끼 풀숲 거미': '새끼 풀거미'}, ruleN = T => { const n = T.n0 || T.name; return OLDN[n] || n || ''; };   /* n0: the name it shipped with, when the owner gave it another */
 const lvSP = lv => 0;   // levelling up no longer raises 주문력 (was Lv10 1 · 30 5 · 50 10 · 70 15): it comes from INT, the staff and gear
 const wisSP = v => Math.max(0, Math.floor((v - 18) / 2));   // 드루이드의 주문력은 정신에서: 정신 18은 0, 그 위로 2마다 +1
 const intSP = v => v <= 18 ? 0 : Math.floor((v - 18) / 2);   // a mage's own INT 18 gives nothing (Lv1 주문력 0); above it +1 per 2 INT: 20 1 · 24 3 · 30 6
@@ -2414,9 +2414,9 @@ const CSP = {
   newbie: { tab: 'rec', n: '신규 모험가 꾸러미', ic: 'c_newbie', pr: 3000, lim: 1, bd: '1회 한정', hot: 1, s: '여우 펫 · 가방 +8칸', d: '떨어진 물건을 대신 주워 오는 황금 여우와 가방 확장 한 번이 들어 있습니다. 황금 여우가 이미 있으면 대신 캐시 1,500을 돌려드립니다.', got: [['pet_fox', 1], ['@bag', 1]] },
   fox: { tab: 'conv', n: '황금 여우 (루팅 펫)', ic: 'c_fox', pr: 4000, lim: 1, s: '떨어진 루엔과 아이템을 대신 주움', d: '곁을 따라다니며 주인 근처 9m 안에 떨어진 루엔과 아이템을 달려가 주워 옵니다. 기간 제한은 없습니다.', got: [['pet_fox', 1]] },
   bag: { tab: 'conv', n: '가방 확장권', ic: 'c_bag', pr: 1500, s: '가방 +8칸 (최대 80칸)', d: '가방을 8칸 넓힙니다. 루엔 확장과 합쳐 최대 5번(80칸)까지 늘릴 수 있습니다.', got: [['@bag', 1]], max: () => BAGX.length - (S.bx || 0) },
-  vend_s: { tab: 'conv', n: '소형 자판대 설치권 (30일)', ic: 'c_vend_s', pr: 5900, q: 1, bd: 'NEW', s: '나무 좌판 · 판매 6칸 · 매입 2칸', d: '드라엔 시장의 빈자리에 나무 좌판을 세웁니다. 팔 물건 6칸, 살 물건 2칸. 30일 동안 장사하고, 사냥 중이거나 접속하지 않아도 거래는 계속됩니다. 판매 수수료는 없습니다. 이미 자판대가 있으면 기간이 30일 늘고 좌판이 소형으로 바뀝니다.', got: [['c_vend_s', 1]] },
-  vend_m: { tab: 'conv', n: '중형 자판대 설치권 (30일)', ic: 'c_vend', pr: 9900, q: 1, bd: 'NEW', s: '천막 자판대 · 판매 10칸 · 매입 4칸', d: '보라색 천막을 친 자판대를 세웁니다. 팔 물건 10칸, 살 물건 4칸. 30일 동안 장사하고, 사냥 중이거나 접속하지 않아도 거래는 계속됩니다. 판매 수수료는 없습니다. 이미 자판대가 있으면 기간이 30일 늘고 좌판이 중형으로 바뀝니다.', got: [['c_vend_m', 1]] },
-  vend_l: { tab: 'conv', n: '대형 자판대 설치권 (30일)', ic: 'c_vend_l', pr: 19900, q: 1, bd: 'BEST', hot: 1, s: '금장식 벨벳 천막 · 판매 16칸 · 매입 8칸', d: '금장식 기둥에 벨벳 천막을 친 자판대를 세웁니다. 갑옷과 검을 앞에 늘어놓습니다. 팔 물건 16칸, 살 물건 8칸. 30일 동안 장사하고, 접속하지 않아도 거래는 계속됩니다. 판매 수수료는 없습니다. 이미 자판대가 있으면 기간이 30일 늘고 좌판이 대형으로 바뀝니다.', got: [['c_vend_l', 1]] },
+  vend_s: { tab: 'conv', n: '소형 좌판 설치권 (30일)', ic: 'c_vend_s', pr: 5900, q: 1, bd: 'NEW', s: '나무 좌판 · 판매 6칸 · 매입 2칸', d: '드라엔 시장의 빈자리에 나무 좌판을 세웁니다. 팔 물건 6칸, 살 물건 2칸. 30일 동안 장사하고, 사냥 중이거나 접속하지 않아도 거래는 계속됩니다. 판매 수수료는 없습니다. 이미 좌판이 있으면 기간이 30일 늘고 좌판이 소형으로 바뀝니다.', got: [['c_vend_s', 1]] },
+  vend_m: { tab: 'conv', n: '중형 좌판 설치권 (30일)', ic: 'c_vend', pr: 9900, q: 1, bd: 'NEW', s: '천막 좌판 · 판매 10칸 · 매입 4칸', d: '보라색 천막을 친 좌판을 세웁니다. 팔 물건 10칸, 살 물건 4칸. 30일 동안 장사하고, 사냥 중이거나 접속하지 않아도 거래는 계속됩니다. 판매 수수료는 없습니다. 이미 좌판이 있으면 기간이 30일 늘고 좌판이 중형으로 바뀝니다.', got: [['c_vend_m', 1]] },
+  vend_l: { tab: 'conv', n: '대형 좌판 설치권 (30일)', ic: 'c_vend_l', pr: 19900, q: 1, bd: 'BEST', hot: 1, s: '금장식 벨벳 천막 · 판매 16칸 · 매입 8칸', d: '금장식 기둥에 벨벳 천막을 친 좌판을 세웁니다. 갑옷과 검을 앞에 늘어놓습니다. 팔 물건 16칸, 살 물건 8칸. 30일 동안 장사하고, 접속하지 않아도 거래는 계속됩니다. 판매 수수료는 없습니다. 이미 좌판이 있으면 기간이 30일 늘고 좌판이 대형으로 바뀝니다.', got: [['c_vend_l', 1]] },
   look: { tab: 'look', n: '변신의 서', ic: 'c_look', pr: 9900, lim: 1, bd: 'NEW', hot: 1, s: '25가지 모습으로 변신 · 영구 소장', d: '한 번 사면 이 캐릭터가 계속 가집니다. 죽음의 기사, 오크 전투대장, 늑대인간, 서큐버스, 어둠 마법사를 비롯한 25가지 모습으로 변신하고, 본래 모습(남 ↔ 여)도 바꿀 수 있습니다. 변신한 모습은 다른 모험가에게도 그대로 보입니다. 설정에서 몬스터 선공(원래대로 · 모두 선공 · 모두 비선공)도 고를 수 있습니다. 레벨, 능력치, 스킬, 장비는 그대로입니다.' },
   t1: { tab: 'look', n: '칭호 「새벽의 수호자」', ic: 'c_title', pr: 2000, lim: 1, ttl: 't1', s: '이름 위에 칭호 표시', d: '이름 위에 칭호가 붙습니다. 산 뒤에는 외형 탭에서 바꿔 달 수 있습니다. 능력치는 오르지 않습니다.' },
   t2: { tab: 'look', n: '칭호 「잿빛 사냥꾼」', ic: 'c_title', pr: 2000, lim: 1, ttl: 't2', s: '이름 위에 칭호 표시', d: '이름 위에 칭호가 붙습니다. 능력치는 오르지 않습니다.' },
@@ -2437,7 +2437,7 @@ const cPrice = (v, big) => `<span class="cpr${big ? ' big' : ''}">${CGEM}<b>${fm
 function cashHtml() { const tab = CASH.tab;
   let h = `<div class="cs"><aside class="cs-nav"><div class="cs-logo"><i>DRAEN</i><b>캐시 상점</b></div><nav>${CTAB.map(([k, t]) => `<button class="${k === tab ? 'on' : ''}${k === 'dia' ? ' dia' : ''}" data-a="cst_${k}">${t}</button>`).join('')}</nav>
     <div class="cs-bal"><small>보유 캐시</small>${cPrice(S.gem, 1)}<button class="btn pri" data-a="cst_dia">충전</button></div></aside><main class="cs-main">`;
-  if (tab === 'rec') h += `<div class="cs-ban" style="background-image:url('${AV('icons/cs_banner.webp')}')"><div><small>드라엔 시장 · 접속하지 않아도 사고파는 내 가게</small><b>대형 자판대</b><p>금장식 벨벳 천막 · 판매 16칸 · 매입 8칸 · 30일</p><button class="btn pri" data-a="cp_vend_l">자세히 보기</button></div></div>`;
+  if (tab === 'rec') h += `<div class="cs-ban" style="background-image:url('${AV('icons/cs_banner.webp')}')"><div><small>드라엔 시장 · 접속하지 않아도 사고파는 내 가게</small><b>대형 좌판</b><p>금장식 벨벳 천막 · 판매 16칸 · 매입 8칸 · 30일</p><button class="btn pri" data-a="cp_vend_l">자세히 보기</button></div></div>`;
   if (tab === 'dia') { h += `<div class="cs-hd"><b>캐시 충전</b><span>${TRI.free() ? '시험 기간에는 돈 없이 채울 수 있습니다' : '처음 충전하는 상품은 보너스 캐시가 2배입니다'}</span></div><div class="cs-grid">`;
     CDIA.forEach(([n, b, won, ic], i) => { const fst = !(S.cdf || {})[i]; h += `<button class="cs-card dia" data-a="cpay_${i}">${fst && b ? '<i class="cbd">첫 충전 2배</i>' : ''}<span class="cs-art"><span class="cgi cbg">${CGEM}</span></span><b>캐시 ${fmt(n)}</b><small>${b ? `+ 보너스 ${fmt(fst ? b * 2 : b)}` : '&nbsp;'}</small><span class="cwon">${TRI.free() ? '무료' : '₩' + fmt(won)}</span></button>`; });
     h += '</div>'; }
@@ -2622,7 +2622,7 @@ function gdOut(i) { const g = S.gd, o = g.wh[i]; if (!o) return; const it = IT[o
   else { if (WT.lv >= 3) return toast('짐이 가득 차 더 들 수 없습니다'); if (bagUsed() >= bagN()) return toast('가방이 가득 찼습니다'); g.wh.splice(i, 1); S.bag.push(o); }
   ST = stats(); wUpd(); save(); SND.ui('click'); }
 // ---- 거래소 (경매장) 와 1:1 교환.
-//   아이템 거래소는 없어졌다 (아래 mkGen · mkV 등 시세 계산은 시장 자판대가 계속 쓴다). 이 창의 첫 탭은 다이아 거래소(dxHtml)다.
+//   아이템 거래소는 없어졌다 (아래 mkGen · mkV 등 시세 계산은 시장 좌판이 계속 쓴다). 이 창의 첫 탭은 다이아 거래소(dxHtml)다.
 //   1:1 교환: 두 사람이 각자 물건과 루엔을 올리고 둘 다 "확인"을 누른 뒤 "교환"하면 한 번에 바뀐다 (한쪽이라도 바꾸면 확인이 풀린다).
 //   아직 서버가 없어서 판매자 · 구매자 · 교환 상대는 NPC 모험가다. 서버를 붙이면 S.mkN(목록) · 판매 체결 · 교환 상대만 서버가 보내 주는 것으로 바꾸면 같은 창이 그대로 쓰인다.
 const MKFEE = 0.05, MKMAX = 10, MKDUR = 864e5, MKN = 40;   // 수수료 · 동시 등록 수 · 등록 기간(24시간) · 목록 크기
@@ -2692,14 +2692,14 @@ function mkCell(b, n, a, extra) { return `<button class="cell${extra || ''}" dat
 function mkRow(b) { const it = IT[b.id]; return `<b class="${(b.en || 0) > (it.safe || 0) ? 'hi' : ''}">${esc(iname(b))}</b>`; }
 // 내 가방 중 올릴 수 있는 것 (쌓이는 물건 · 장비 하나하나). 착용 중인 장비는 빼야 올릴 수 있다
 function mkBag() { const L = []; for (const id in CNT) { const n = cGet(id); if (n > 0) L.push({ k: 'c_' + id, b: { id }, n }); } S.bag.forEach((b, i) => L.push({ k: 'b' + i, b, n: b.n || 1 })); return L; }
-// ---- 캐시 거래소: 아이템 거래소는 없다 (물건은 시장 자판대와 1:1 교환으로만). 이 창에서는 캐시와 루엔만 유저끼리 바꾼다.
+// ---- 캐시 거래소: 아이템 거래소는 없다 (물건은 시장 좌판과 1:1 교환으로만). 이 창에서는 캐시와 루엔만 유저끼리 바꾼다.
 //   캐시는 100 단위, 값은 캐시 100당 루엔. 수수료는 거래 캐시의 5% (파는 쪽이 낸다). 계정마다 하루 한도가 있고, 새 계정은 7일 뒤부터 쓴다.
 //   거래 상대가 있어야 하므로 온라인 서버에서만 열린다 (server/src/exchange.js).
 const DX = { d: null, n: 100, p: 0, buy: null, bn: 100 };
 const dxDia = v => `<span class="mk-g dx-d"><span class="cgi">${CGEM}</span>${fmt(v)}</span>`;
 const dxWait = ms => { const h = Math.ceil(ms / 36e5); return h >= 24 ? `${Math.ceil(h / 24)}일` : `${h}시간`; };
 function dxHtml() { const D = DX.d;
-  if (!ONL) return `<div class="mk-hint dx-off"><img src="${AV('icons/a_mk_trade.webp')}" alt=""><p><b>캐시 거래소는 온라인 서버에서 열립니다.</b><br>모험가끼리 캐시와 루엔을 바꾸는 곳이라, 혼자 하는 모드에서는 상대가 없습니다.<br>물건은 시장의 자판대와 1:1 교환으로 사고팝니다.</p></div>`;
+  if (!ONL) return `<div class="mk-hint dx-off"><img src="${AV('icons/a_mk_trade.webp')}" alt=""><p><b>캐시 거래소는 온라인 서버에서 열립니다.</b><br>모험가끼리 캐시와 루엔을 바꾸는 곳이라, 혼자 하는 모드에서는 상대가 없습니다.<br>물건은 시장의 좌판과 1:1 교환으로 사고팝니다.</p></div>`;
   if (!D) return `<div class="mk-empty">시세를 불러오는 중…</div>`;
   const lot = D.lot, left = Math.max(0, D.cap - D.used), lock = D.wait > 0, n = Math.max(lot, Math.min(DX.n, Math.floor(left / lot) * lot || lot)), hold = n + Math.round(n * D.fee), pend = D.mine.reduce((a, l) => a + l.g, 0), low = D.L.length ? D.L[0].p : 0; if (!DX.p) DX.p = low || 0;
   let h = `<div class="dx-info"><span>하루 한도 <b>${fmt(D.used)} / ${fmt(D.cap)}</b> 캐시</span><span>수수료 <b>${Math.round(D.fee * 100)}%</b> (파는 쪽 · 캐시로)</span><span>${lot} 캐시 단위</span>${lock ? `<span class="dx-lock">새 계정은 가입하고 7일이 지나야 쓸 수 있습니다 · 앞으로 ${dxWait(D.wait)}</span>` : ''}</div><div class="dx-cols"><section>
@@ -2730,7 +2730,7 @@ function dxAct(k) { const D = DX.d, re = () => { MKS.t = 0; mkSync(1); }, ne = $
   if (k.startsWith('dxcan_')) { svOp('dxcan', { u: +k.slice(6) }).then(x => { if (x.err) return fail(x); log(`캐시 등록을 내렸습니다.${x.r.back ? ` 캐시 ${fmt(x.r.back)}이(가) 돌아왔습니다.` : ''}${x.r.g ? ` (판매 루엔 ${fmt(x.r.g)} 정산)` : ''}`); re(); }); return; }
   if (k === 'dxcol') { svOp('dxcol', {}).then(x => { if (x.err) return fail(x); log(`캐시 판매 루엔 ${fmt(x.r.g)}을(를) 정산받았습니다.`); toast(`+${fmt(x.r.g)} 루엔`); SND.play('coins', P.x, P.z, 5); re(); }); return; } }
 function mkHtml() { if (!S.mk) S.mk = { ls: [], h: [] }; if (MK.tab !== 'tr') MK.tab = 'dx'; mkSync(); const tab = MK.tab;
-  let h = `<div class="mk-top"><img class="mk-logo" src="${AV('icons/a_mk_logo.webp')}" alt=""><div class="mk-ti"><b>드라엔 거래소</b><span>캐시 ↔ 루엔 · 물건은 시장 자판대와 1:1 교환으로</span></div><div class="mk-bal"><small>보유</small>${dxDia(S.gem || 0)} ${mkGold(S.gold)}</div></div>
+  let h = `<div class="mk-top"><img class="mk-logo" src="${AV('icons/a_mk_logo.webp')}" alt=""><div class="mk-ti"><b>드라엔 거래소</b><span>캐시 ↔ 루엔 · 물건은 시장 좌판과 1:1 교환으로</span></div><div class="mk-bal"><small>보유</small>${dxDia(S.gem || 0)} ${mkGold(S.gold)}</div></div>
     <div class="tabs2">${[['dx', '캐시 거래소'], ['tr', '1:1 교환']].map(([k, t]) => `<button class="btn${k === tab ? ' pri' : ''}" data-a="mktab_${k}">${t}</button>`).join('')}</div><div class="mk-body">`;
   h += tab === 'tr' ? trHtml() : dxHtml();
   return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
@@ -2879,7 +2879,7 @@ function trAct(k) { if (ONL) return trOnl(k); const ge = $('mkTg'), T = MK.tr; i
 // ---- 드라엔 시장 (tools/world/mkmarket.py): a wide plaza far to the east, reached from the market guide in 하르벤 마을.
 //   Its vending lots (WORLD.mkt.lots) hold the other adventurers' stands: a seller beside a little stand cart, a shop sign over it,
 //   now and then a shopper looking at the goods. The sellers change every half hour (seeded by the lot and the half hour, so nothing
-//   of theirs is saved but what you bought from them). With a 자판대 설치권 from the 캐시 상점 you put up your own stand on a
+//   of theirs is saved but what you bought from them). With a 좌판 설치권 from the 캐시 상점 you put up your own stand on a
 //   free lot: it sells what you lay out and buys what you ask for, by itself, while you hunt or are away (like the 거래소 listings).
 const inMkt = () => P.x > 12000 && P.z > 12000;
 const VDPER = 18e5;
@@ -2916,11 +2916,11 @@ function vdHead(i) { if (ONL) { const o = VDS.by[i]; return o ? { i, ch: o.ch, c
 // stands come from the server while you are in the market (every few seconds) and when a stand window opens; S.vd is the
 // server's copy of your own stand, and the window shows a stand's goods as the server last told
 const VDS = { L: [], by: {}, t: 0, busy: 0, k: '', dk: '' };
-const VDERR = { no_stall: '자판대가 없습니다', lot_taken: '방금 다른 모험가가 이 자리에 자판대를 세웠습니다', far: '자판대 가까이에서 해 주세요', closed: '영업이 끝난 자판대입니다', own: '내 자판대입니다', max: '칸이 가득 찼습니다', none: '가진 물건이 없습니다', gone: '이미 팔렸거나 바뀌었습니다', bad_price: '가격이나 수량을 확인해 주세요', bad_lot: '자판대를 세울 수 없는 자리입니다', bad_item: '이 물건은 올릴 수 없습니다', no_trade: '이 물건은 팔 수 없습니다 (캐시 상점 상품 · 귀속 물건 · 값이 없는 물건)', bad_name: '상점 이름을 적어 주세요' };
+const VDERR = { no_stall: '좌판이 없습니다', lot_taken: '방금 다른 모험가가 이 자리에 좌판을 세웠습니다', far: '좌판 가까이에서 해 주세요', closed: '영업이 끝난 좌판입니다', own: '내 좌판입니다', max: '칸이 가득 찼습니다', none: '가진 물건이 없습니다', gone: '이미 팔렸거나 바뀌었습니다', bad_price: '가격이나 수량을 확인해 주세요', bad_lot: '좌판을 세울 수 없는 자리입니다', bad_item: '이 물건은 올릴 수 없습니다', no_trade: '이 물건은 팔 수 없습니다 (캐시 상점 상품 · 귀속 물건 · 값이 없는 물건)', bad_name: '상점 이름을 적어 주세요' };
 function vdShopS(i) { const o = VDS.by[i]; if (!o) return null; const L = x => Object.assign({}, x, { left: o.open ? x.n : 0 });
   return { i, ch: o.ch, c: o.c, nm: o.nm, sn: o.sn, tier: o.tier, open: o.open, sell: o.sell.map(L), buy: o.buy.map(L) }; }
 function vdSet(v) { const g0 = S.vd ? (S.vd.g || 0) + S.vd.got.reduce((a, o) => a + o.n, 0) : 0; if (v) S.vd = v; else delete S.vd;
-  if (v && (v.g || 0) + v.got.reduce((a, o) => a + o.n, 0) > g0 && VDS.t) { toast('내 자판대에서 거래가 있었습니다'); log('내 자판대에서 거래가 있었습니다. 정산과 보관함을 확인하세요.'); } }
+  if (v && (v.g || 0) + v.got.reduce((a, o) => a + o.n, 0) > g0 && VDS.t) { toast('내 좌판에서 거래가 있었습니다'); log('내 좌판에서 거래가 있었습니다. 정산과 보관함을 확인하세요.'); } }
 function vdDk() { const k = dlgKind; return k === 'vend' ? JSON.stringify(S.vd || null) : String(k).startsWith('lot:') ? JSON.stringify([VDS.by[+k.slice(4)] || null, S.vd || null]) : ''; }
 function vdSync(force) { if (!ONL || VDS.busy || (!force && Date.now() - VDS.t < 3000)) return; VDS.busy = 1;
   svStands(VDS.v).then(x => { VDS.busy = 0; if (!x.r) return; VDS.t = Date.now(); if (!x.r.same) { vdSet(x.r.vd); VDS.v = x.r.v; VDS.L = x.r.L; VDS.by = {}; for (const o of x.r.L) VDS.by[o.lot] = o; }
@@ -2937,15 +2937,15 @@ function vdOnl(k) { const v = vdMine();
   if (!v) return;
   if (k === 'vdreg') { const o = mkBag().find(x => x.k === VD.sel); if (!o || !mkOk(o.b.id)) return; if (v.sell.length >= vdT(v).sell) return toast(`판매 칸은 ${vdT(v).sell}개입니다`);
     const q = Math.max(1, Math.min(VD.sq, o.n)), p = Math.max(1, VD.sp || mkNice(mkVs(o.b)));
-    return vdGo('vdreg', { c: o.k, n: q, p, id: o.b.id }, () => { log(`자판대에 ${iname(o.b)}${q > 1 ? ' ' + fmt(q) + '개' : ''}을(를) 개당 ${fmt(p)} 루엔에 올렸습니다.`); SND.ui('open'); VD.sel = null; }); }
-  if (k.startsWith('vdsx_')) { const i = +k.slice(5), l = v.sell[i]; if (!l) return; return vdGo('vdsx', { i, u: l.u }, () => log(`${iname(l.b)}을(를) 자판대에서 내렸습니다.`)); }
+    return vdGo('vdreg', { c: o.k, n: q, p, id: o.b.id }, () => { log(`좌판에 ${iname(o.b)}${q > 1 ? ' ' + fmt(q) + '개' : ''}을(를) 개당 ${fmt(p)} 루엔에 올렸습니다.`); SND.ui('open'); VD.sel = null; }); }
+  if (k.startsWith('vdsx_')) { const i = +k.slice(5), l = v.sell[i]; if (!l) return; return vdGo('vdsx', { i, u: l.u }, () => log(`${iname(l.b)}을(를) 좌판에서 내렸습니다.`)); }
   if (k === 'vdbreg') { const id = VD.bid; if (!id || !IT[id]) return; if (v.buy.length >= vdT(v).buy) return toast(`매입 칸은 ${vdT(v).buy}개입니다`); const n = Math.max(1, VD.bn), p = Math.max(1, VD.bp || mkNice(mkV({ id }) * 0.9)); if (S.gold < n * p) return toast('루엔이 부족합니다');
-    return vdGo('vdbreg', { id, n, p }, () => { log(`자판대에 ${IT[id].n} ${fmt(n)}개 매입을 올렸습니다. (개당 ${fmt(p)} · ${fmt(n * p)} 루엔 맡김)`); SND.ui('open'); VD.bid = null; }); }
+    return vdGo('vdbreg', { id, n, p }, () => { log(`좌판에 ${IT[id].n} ${fmt(n)}개 매입을 올렸습니다. (개당 ${fmt(p)} · ${fmt(n * p)} 루엔 맡김)`); SND.ui('open'); VD.bid = null; }); }
   if (k.startsWith('vdbx_')) { const i = +k.slice(5), o = v.buy[i]; if (!o) return; return vdGo('vdbx', { i, id: o.id }, () => log(`${IT[o.id].n} 매입을 그만두었습니다. (루엔 ${fmt(o.esc)} 돌려받음)`)); }
-  if (k === 'vdcol') { if (!v.g) return; return vdGo('vdcol', {}, r => { log(`자판대 판매 루엔 ${fmt(r.g)}을(를) 정산받았습니다.`); toast(`+${fmt(r.g)} 루엔`); SND.play('coins', P.x, P.z, 5); }); }
+  if (k === 'vdcol') { if (!v.g) return; return vdGo('vdcol', {}, r => { log(`좌판 판매 루엔 ${fmt(r.g)}을(를) 정산받았습니다.`); toast(`+${fmt(r.g)} 루엔`); SND.play('coins', P.x, P.z, 5); }); }
   if (k === 'vdtake') { if (!v.got.length) return; return vdGo('vdtake', {}, r => { if (r.left) toast('가방이 가득 차 다 꺼내지 못했습니다'); }); }
   if (k === 'vdnm') { const e = $('vdNm'), t = (e ? e.value : '').replace(/[<>]/g, '').trim().slice(0, 14); if (!t) return toast('상점 이름을 적어 주세요'); return vdGo('vdnm', { t }, () => toast('상점 이름을 바꿨습니다')); }
-  if (k === 'vdrm') return vdGo('vdrm', {}, r => { log(`자판대를 거두었습니다.${r.g ? ` 루엔 ${fmt(r.g)} 정산` : ''}${r.back ? ` · 물건 ${r.back}종 회수` : ''}`); $('modal').classList.remove('on'); }); }
+  if (k === 'vdrm') return vdGo('vdrm', {}, r => { log(`좌판을 거두었습니다.${r.g ? ` 루엔 ${fmt(r.g)} 정산` : ''}${r.back ? ` · 물건 ${r.back}종 회수` : ''}`); $('modal').classList.remove('on'); }); }
 const vdMine = () => S.vd && S.vd.lot != null ? S.vd : null;
 const vdOpen = () => { const v = vdMine(); return v && v.exp > Date.now(); };
 const vdDays = v => { const m = Math.max(0, Math.ceil((v.exp - Date.now()) / 6e4)); return m >= 1440 ? `${Math.floor(m / 1440)}일 ${Math.floor(m % 1440 / 60)}시간` : m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`; };
@@ -2954,7 +2954,7 @@ function mktBuild() { if (!WORLD || !WORLD.mkt) return; const M = WORLD.mkt; for
   MKT.lots = M.lots; MKT.ents = []; const per = Math.floor(Date.now() / VDPER); MKT.per = -1; vdShop(0);
   M.lots.forEach(([x, z], i) => { const mine = vdMine() && S.vd.lot === i, o = mine ? null : vdHead(i);
     const e = { kind: 'npc', mkt: 1, id: 'lot:' + i, lot: i, name: '', x, z, t: Math.random() * 4000, r: 0.35 };
-    if (mine) Object.assign(e, { vd: 2, tier: S.vd.tier || 'm', name: S.nm || '나', sn: S.vd.nm || '나의 자판대', strip: 'v' + LK + '_f' });
+    if (mine) Object.assign(e, { vd: 2, tier: S.vd.tier || 'm', name: S.nm || '나', sn: S.vd.nm || '나의 좌판', strip: 'v' + LK + '_f' });
     else if (o) Object.assign(e, { vd: 1, tier: o.tier, name: o.nm, sn: o.sn, strip: 'v' + o.ch + '_f', cls: o.c || o.ch.split('_')[0] });
     npcs.push(e); MKT.ents.push(e); });
   for (const q of M.npcs || []) { const d = NPD && NPD[q[0]]; npcs.push({ kind: 'npc', mkt: 1, id: q[0], name: d ? d.name : '시장 안내인', x: q[1], z: q[2], anim: 'guard', t: Math.random() * 4000, r: 0.35 }); }
@@ -2987,7 +2987,7 @@ function drawStall(n) { const T = VDT[n.tier || 'm'], p = vdProp(T.p) || vdProp(
   return [Math.min(R[0], pr[0]), Math.max(R[1], pr[1]), Math.min(R[2], pr[2]), Math.max(R[3], pr[3])]; }
 // the shop sign over a stall (drawn with the name plates)
 function vdSign(c, n, z) { const X0 = (sx(n.x + 0.5) - cam.x) * SC; if (X0 < -120 || X0 > innerWidth + 120) return; const [X, Y] = toScr(n.x + 0.5, n.z, VDT[n.tier || 'm'].sy); if (X < -120 || Y < -30 || X > innerWidth + 120 || Y > innerHeight + 30) return; const f1 = Math.round(8.5 + z * 1.5), f2 = Math.round(7 + z * 1.2);
-  const t1 = n.sn, t2 = n.vd === 2 ? (vdOpen() ? '내 자판대' : '영업 종료') : n.name, font1 = `800 ${f1}px "Nanum Myeongjo", "Noto Sans KR", "Malgun Gothic", sans-serif`; c.font = font1; const w = Math.max(c.measureText(t1).width + f1 * 1.6, f2 * 6), h = f1 + f2 + 9;
+  const t1 = n.sn, t2 = n.vd === 2 ? (vdOpen() ? '내 좌판' : '영업 종료') : n.name, font1 = `800 ${f1}px "Nanum Myeongjo", "Noto Sans KR", "Malgun Gothic", sans-serif`; c.font = font1; const w = Math.max(c.measureText(t1).width + f1 * 1.6, f2 * 6), h = f1 + f2 + 9;
   c.save(); c.fillStyle = n.vd === 2 ? 'rgba(46,24,10,.86)' : 'rgba(18,13,9,.82)'; c.strokeStyle = n.vd === 2 ? '#e2b25a' : 'rgba(196,158,92,.8)'; c.lineWidth = 1.2; c.beginPath(); c.roundRect(X - w / 2, Y - h, w, h, 3); c.fill(); c.stroke();
   c.fillStyle = n.vd === 2 ? '#e2b25a' : 'rgba(196,158,92,.8)'; c.beginPath(); c.moveTo(X - 4, Y); c.lineTo(X + 4, Y); c.lineTo(X, Y + 4); c.fill(); c.restore();
   ctext(c, t1, X, Y - f2 - 6, font1, f1, n.vd === 2 ? '#ffd88a' : '#f0dcae'); ctext(c, t2, X, Y - 3, `600 ${f2}px "Noto Sans KR", sans-serif`, f2, n.vd === 2 ? '#e6c890' : '#a9c8e8'); }
@@ -3004,29 +3004,29 @@ function vdTick() { const v = vdMine(); if (!v || NET || ONL) return; const now 
   for (const o of v.buy) { let t = 0; while (o.n > 0 && o.esc >= o.p) { const r = o.p / (mkV({ id: o.id }) || 1), mt = r < 0.5 ? Infinity : Math.max(1.5, 10 * Math.pow(4, (1 - r) / 0.2)); if (mt === Infinity) break; t += -mt * Math.log(1 - Math.random()); if (t > dt) break;
       const q = Math.max(1, Math.min(o.n, Math.floor(o.esc / o.p), Math.ceil(o.n * (0.2 + Math.random() * 0.6)))); o.n -= q; o.esc -= q * o.p; const it = v.got.find(x => x.id === o.id); if (it) it.n += q; else v.got.push({ id: o.id, n: q }); vdHist(v, `매입 ${IT[o.id].n} ×${q} ← ${mkNm()}`, -q * o.p); got++; } }
   v.t = now; if (sold || got) { const e = MKT.ents.find(x => x.vd === 2); if (e && inMkt() && Math.hypot(e.x - P.x, e.z - P.z) < 30) { SND.play('coins', e.x, e.z, 3); MKT.sT = 0; }
-    log(`내 자판대에서 ${sold ? `물건 ${sold}건이 팔렸` : ''}${sold && got ? '고, ' : ''}${got ? `매입 ${got}건이 들어왔` : ''}습니다.`); toast('내 자판대에서 거래가 있었습니다'); save(); if (dlgKind === 'vend') openDlg('vend'); } }
+    log(`내 좌판에서 ${sold ? `물건 ${sold}건이 팔렸` : ''}${sold && got ? '고, ' : ''}${got ? `매입 ${got}건이 들어왔` : ''}습니다.`); toast('내 좌판에서 거래가 있었습니다'); save(); if (dlgKind === 'vend') openDlg('vend'); } }
 function vdHist(v, t, g) { const H = v.h || (v.h = []); H.unshift({ t, g, d: Date.now() }); if (H.length > 30) H.length = 30; }
-// ---- install / extend with the 자판대 설치권 (used from the bag, or from the lot)
-function vdUse(id) { const it = IT[id]; if (!inMkt()) { toast('드라엔 시장에서 빈자리를 골라 사용하세요'); log('자판대는 드라엔 시장의 빈자리에 세울 수 있습니다. ' + WORLD.towns[0].n + '의 시장 안내인이 시장으로 데려다줍니다.'); return; }
-  const v = vdMine(); if (v && ONL) return vdGo('vdinst', { id }, r => { log(`자판대 영업 기간을 ${it.vd}일 늘렸습니다. (남은 기간 ${vdDays(r.vd)})`); toast('자판대 기간을 늘렸습니다'); }); if (v) { vdTick(); take(id, 1); v.exp = Math.max(v.exp, Date.now()) + it.vd * DAY; v.t = Date.now(); const t = it.vt || 'm', ch = (v.tier || 'm') !== t; v.tier = t; log(`자판대 영업 기간을 ${it.vd}일 늘렸습니다.${ch ? ` 좌판을 ${VDT[t].n}으로 바꿨습니다.` : ''} (남은 기간 ${vdDays(v)})`); toast('자판대 기간을 늘렸습니다'); save(); mktBuild(); return; }
+// ---- install / extend with the 좌판 설치권 (used from the bag, or from the lot)
+function vdUse(id) { const it = IT[id]; if (!inMkt()) { toast('드라엔 시장에서 빈자리를 골라 사용하세요'); log('좌판은 드라엔 시장의 빈자리에 세울 수 있습니다. ' + WORLD.towns[0].n + '의 시장 안내인이 시장으로 데려다줍니다.'); return; }
+  const v = vdMine(); if (v && ONL) return vdGo('vdinst', { id }, r => { log(`좌판 영업 기간을 ${it.vd}일 늘렸습니다. (남은 기간 ${vdDays(r.vd)})`); toast('좌판 기간을 늘렸습니다'); }); if (v) { vdTick(); take(id, 1); v.exp = Math.max(v.exp, Date.now()) + it.vd * DAY; v.t = Date.now(); const t = it.vt || 'm', ch = (v.tier || 'm') !== t; v.tier = t; log(`좌판 영업 기간을 ${it.vd}일 늘렸습니다.${ch ? ` 좌판을 ${VDT[t].n}으로 바꿨습니다.` : ''} (남은 기간 ${vdDays(v)})`); toast('좌판 기간을 늘렸습니다'); save(); mktBuild(); return; }
   let best = -1, bd = 7; MKT.ents.forEach((e, i) => { if (e.vd) return; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd) { bd = d; best = i; } });
   if (best < 0) { toast('빈자리 가까이에서 사용하세요 (바닥에 흰 모서리를 그어 둔 곳)'); return; } vdInstall(best, id); }
-function vdInstall(i, id) { if (vdMine()) return toast('자판대는 하나만 세울 수 있습니다'); if (!have(id)) return toast('자판대 설치권이 없습니다'); const e = MKT.ents[i]; if (!e || e.vd) return toast('이미 다른 상인이 쓰는 자리입니다');
-  if (ONL) return vdGo('vdinst', { lot: i, id }, r => { if (Math.hypot(e.x - P.x, e.z + 1.2 - P.z) < 2.2) { P.z = e.z + 1.9; P.x = e.x; } addFx({ t: 'heal', x: e.x, z: e.z, life: 0.8, nos: 1 }); SND.ui('open'); log(`${i + 1}번 자리에 ${VDT[r.vd.tier].n} 자판대를 세웠습니다. 팔 물건과 살 물건을 올리면 장사를 시작합니다.`); VD.tab = 'sell'; openDlg('vend'); });
+function vdInstall(i, id) { if (vdMine()) return toast('좌판은 하나만 세울 수 있습니다'); if (!have(id)) return toast('좌판 설치권이 없습니다'); const e = MKT.ents[i]; if (!e || e.vd) return toast('이미 다른 상인이 쓰는 자리입니다');
+  if (ONL) return vdGo('vdinst', { lot: i, id }, r => { if (Math.hypot(e.x - P.x, e.z + 1.2 - P.z) < 2.2) { P.z = e.z + 1.9; P.x = e.x; } addFx({ t: 'heal', x: e.x, z: e.z, life: 0.8, nos: 1 }); SND.ui('open'); log(`${i + 1}번 자리에 ${VDT[r.vd.tier].n} 좌판을 세웠습니다. 팔 물건과 살 물건을 올리면 장사를 시작합니다.`); VD.tab = 'sell'; openDlg('vend'); });
   take(id, 1); S.vd = { lot: i, tier: IT[id].vt || 'm', exp: Date.now() + IT[id].vd * DAY, t: Date.now(), nm: `${S.nm || '모험가'}의 상점`, sell: [], buy: [], got: [], g: 0, h: [] }; if (Math.hypot(e.x - P.x, e.z + 1.2 - P.z) < 2.2) { P.z = e.z + 1.9; P.x = e.x; }
-  mktBuild(); addFx({ t: 'heal', x: e.x, z: e.z, life: 0.8, nos: 1 }); SND.ui('open'); log(`${i + 1}번 자리에 ${VDT[S.vd.tier].n} 자판대를 세웠습니다. 팔 물건과 살 물건을 올리면 장사를 시작합니다.`); save(); VD.tab = 'sell'; openDlg('vend'); }
+  mktBuild(); addFx({ t: 'heal', x: e.x, z: e.z, life: 0.8, nos: 1 }); SND.ui('open'); log(`${i + 1}번 자리에 ${VDT[S.vd.tier].n} 좌판을 세웠습니다. 팔 물건과 살 물건을 올리면 장사를 시작합니다.`); save(); VD.tab = 'sell'; openDlg('vend'); }
 function vdRemove() { const v = vdMine(); if (!v) return; const back = v.sell.map(l => ({ b: l.b, n: l.n })).concat(v.got.map(o => ({ b: { id: o.id }, n: o.n })));
   for (const o of back) if (!mkGive(o.b, o.n)) return toast('가방이 가득 차 돌려받을 수 없습니다. 가방을 비우고 다시 해 주세요');
-  const g = (v.g || 0) + v.buy.reduce((a, o) => a + o.esc, 0); S.gold += g; delete S.vd; log(`자판대를 거두었습니다.${g ? ` 루엔 ${fmt(g)} 정산` : ''}${back.length ? ` · 물건 ${back.length}종 회수` : ''}`); save(); mktBuild(); $('modal').classList.remove('on'); }
+  const g = (v.g || 0) + v.buy.reduce((a, o) => a + o.esc, 0); S.gold += g; delete S.vd; log(`좌판을 거두었습니다.${g ? ` 루엔 ${fmt(g)} 정산` : ''}${back.length ? ` · 물건 ${back.length}종 회수` : ''}`); save(); mktBuild(); $('modal').classList.remove('on'); }
 // ---- windows: the guide, a seller's stall, an empty lot, your own stall
 const mktOut = () => { const M = WORLD.mkt; return WORLD.portals.find(q => q.p[0] >= M.x0 && q.p[0] < M.x0 + (M.w || 256) && q.p[1] >= M.z0 && q.p[1] < M.z0 + (M.w || 256)); };   // the market's way home, and the town it leads to
 function mkguideHtml() { const here = inMkt(), v = vdMine();
-  return `<h3>시장 안내인 로렌</h3><div class="vd-intro"><img src="${AV('icons/a_c_vend.webp')}" alt=""><p>${here ? '바닥에 흰 모서리를 그어 둔 데가 빈자리요. 설치권이 있으면 거기다 펴시오. 사냥 나간 동안에도 물건은 팔리오.<br><small>자판대를 누르면 물건을 사고팝니다. 접속을 끊어도 내 자판대는 계속 장사합니다.</small>' : '시장 가시오? 따라오시오. 길삯은 안 받소. 거기 가면 다들 물건을 펴 놓고 있소.'}</p></div>
+  return `<h3>시장 안내인 로렌</h3><div class="vd-intro"><img src="${AV('icons/a_c_vend.webp')}" alt=""><p>${here ? '바닥에 흰 모서리를 그어 둔 데가 빈자리요. 설치권이 있으면 거기다 펴시오. 사냥 나간 동안에도 물건은 팔리오.<br><small>좌판을 누르면 물건을 사고팝니다. 접속을 끊어도 내 좌판은 계속 장사합니다.</small>' : '시장 가시오? 따라오시오. 길삯은 안 받소. 거기 가면 다들 물건을 펴 놓고 있소.'}</p></div>
     ${v ? `<div class="vd-mine">${cIco('c_vend')}<div><b>${esc(v.nm)}</b><small>${S.vd.lot + 1}번 자리 · ${vdOpen() ? '영업 중 · ' + vdDays(v) + ' 남음' : '영업 종료 (설치권으로 연장)'}${v.g ? ` · 정산 ${fmt(v.g)} 루엔` : ''}${v.got.length ? ` · 매입품 ${v.got.length}종` : ''}</small></div></div>` : ''}
-    <div class="row">${here ? `<button class="btn" data-a="vdgo_home">${mktOut().n}로</button>${v ? '<button class="btn" data-a="vdgo_mine">내 자판대로 가기</button>' : ''}<button class="btn pri" data-a="vdcash">자판대 설치권 보기</button>` : `<button class="btn" data-a="close">다음에</button><button class="btn pri" data-a="vdgo_mkt">시장으로 이동</button>`}</div>`; }
+    <div class="row">${here ? `<button class="btn" data-a="vdgo_home">${mktOut().n}로</button>${v ? '<button class="btn" data-a="vdgo_mine">내 좌판으로 가기</button>' : ''}<button class="btn pri" data-a="vdcash">좌판 설치권 보기</button>` : `<button class="btn" data-a="close">다음에</button><button class="btn pri" data-a="vdgo_mkt">시장으로 이동</button>`}</div>`; }
 function lotHtml(i) { vdSync(); const has = VDIDS.filter(id => have(id)), v = vdMine();
   const tiers = `<div class="vd-tiers">${['s', 'm', 'l'].map(t => { const T = VDT[t], id = 'c_vend_' + t; return `<div class="vd-tier t${t}">${cIco(t === 'm' ? 'c_vend' : id)}<b>${T.n}</b><small>판매 ${T.sell}칸 · 매입 ${T.buy}칸</small><em>${have(id) ? `보유 ${have(id)}장` : `${fmt(CSP['vend_' + t].pr)} 캐시`}</em></div>`; }).join('')}</div>`;
-  return `<h3>${i + 1}번 자리 <small class="vd-sub">빈자리</small></h3><div class="vd-intro"><img src="${AV('icons/a_c_vend.webp')}" alt=""><p>${v ? `이미 ${S.vd.lot + 1}번 자리에 자판대가 있습니다. 자판대는 한 사람에 하나입니다.` : has.length ? `설치권 1장으로 ${IT[has[0]].vd}일 동안 장사합니다. 큰 자판대일수록 물건을 더 많이 올릴 수 있습니다.` : '자판대를 세우려면 캐시 상점의 <b>자판대 설치권</b>이 필요합니다. 큰 자판대일수록 물건을 더 많이 올릴 수 있습니다.'}</p></div>${v ? '' : tiers}
+  return `<h3>${i + 1}번 자리 <small class="vd-sub">빈자리</small></h3><div class="vd-intro"><img src="${AV('icons/a_c_vend.webp')}" alt=""><p>${v ? `이미 ${S.vd.lot + 1}번 자리에 좌판이 있습니다. 좌판은 한 사람에 하나입니다.` : has.length ? `설치권 1장으로 ${IT[has[0]].vd}일 동안 장사합니다. 큰 좌판일수록 물건을 더 많이 올릴 수 있습니다.` : '좌판을 세우려면 캐시 상점의 <b>좌판 설치권</b>이 필요합니다. 큰 좌판일수록 물건을 더 많이 올릴 수 있습니다.'}</p></div>${v ? '' : tiers}
     <div class="row"><button class="btn" data-a="close">닫기</button>${v ? '' : has.length ? has.map(id => `<button class="btn pri" data-a="vdinst_${i}_${id}">${VDT[IT[id].vt || 'm'].n}${IT[id].vd !== 30 ? ` (${IT[id].vd}일)` : ''} 세우기</button>`).join('') : '<button class="btn pri" data-a="vdcash">캐시 상점</button>'}</div>`; }
 function stallHtml(i) { vdSync(); const o = vdShop(i), e = MKT.ents[i]; if (!o || !e) return `<h3>빈자리</h3><p>상인이 자리를 걷고 떠났습니다.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`; const D = vdDone();
   let h = `<div class="vd-hd"><img src="${AV('icons/a_mk_logo.webp')}" alt=""><div><b>${esc(o.sn)}</b><small>${esc(o.nm)} · ${VDCN[o.c || o.ch.split('_')[0]] || ''} · ${i + 1}번 자리${o.open === 0 ? ' · <em>영업 종료</em>' : ''}</small></div><div class="mk-bal"><small>보유 루엔</small>${mkGold(S.gold)}</div></div><div class="vd-body">`;
@@ -3039,7 +3039,7 @@ function stallHtml(i) { vdSync(); const o = vdShop(i), e = MKT.ents[i]; if (!o |
         <div class="row"><button class="btn" data-a="vdpx">취소</button><button class="btn pri${S.gold >= tot ? '' : ' off'}" data-a="vdbuy">구매하기</button></div></div></div>`; } else VD.pop = null; }
   return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
 function vendHtml() { vdSync(); const v = vdMine(); if (!v) return lotHtml(0); vdTick(); const tab = VD.tab, open = vdOpen(), esc0 = v.buy.reduce((a, o) => a + o.esc, 0);
-  let h = `<div class="vd-hd mine">${cIco(v.tier === 's' ? 'c_vend_s' : v.tier === 'l' ? 'c_vend_l' : 'c_vend')}<div><b>${esc(v.nm)}</b><small>${vdT(v).n} 자판대 · ${v.lot + 1}번 자리 · ${open ? `<em class="on">영업 중</em> ${vdDays(v)} 남음` : '<em>영업 종료</em> 설치권을 쓰면 다시 엽니다'}</small></div><div class="mk-bal"><small>보유 루엔</small>${mkGold(S.gold)}</div></div>
+  let h = `<div class="vd-hd mine">${cIco(v.tier === 's' ? 'c_vend_s' : v.tier === 'l' ? 'c_vend_l' : 'c_vend')}<div><b>${esc(v.nm)}</b><small>${vdT(v).n} 좌판 · ${v.lot + 1}번 자리 · ${open ? `<em class="on">영업 중</em> ${vdDays(v)} 남음` : '<em>영업 종료</em> 설치권을 쓰면 다시 엽니다'}</small></div><div class="mk-bal"><small>보유 루엔</small>${mkGold(S.gold)}</div></div>
     <div class="tabs2">${[['sell', `판매 목록 (${v.sell.length}/${vdT(v).sell})`], ['buy', `매입 목록 (${v.buy.length}/${vdT(v).buy})`], ['box', '정산 · 보관함'], ['set', '설정']].map(([k, t]) => `<button class="btn${k === tab ? ' pri' : ''}${k === 'box' && (v.g || v.got.length) ? ' dot' : ''}" data-a="vdtab_${k}">${t}</button>`).join('')}</div><div class="mk-body vd-b">`;
   if (tab === 'sell') { const B = mkBag(), sel = VD.sel && B.find(o => o.k === VD.sel);
     h += `<div class="mk-sell"><section><header><b>올린 물건</b><span>${v.sell.length ? '눌러서 내리기' : '없음'}</span></header><div class="vd-list">${v.sell.map((l, i) => { const r = l.p / (mkVs(l.b) || 1); return `<div class="vd-it">${iIcon(l.b.id)}<div>${mkRow(l.b)}<small>${l.n > 1 ? fmt(l.n) + '개 · ' : ''}개당 ${fmt(l.p)} <i class="${r <= 0.92 ? 'lo' : r >= 1.12 ? 'hi' : ''}">${Math.round(r * 100)}%</i></small></div><button class="tr-x" data-a="vdsx_${i}" aria-label="내리기">✕</button></div>`; }).join('')}</div>
@@ -3053,13 +3053,13 @@ function vendHtml() { vdSync(); const v = vdMine(); if (!v) return lotHtml(0); v
         <div class="mk-q"><small>개당 가격</small><input id="vdPr" type="number" inputmode="numeric" min="1" value="${p}"><button class="btn" data-a="vdp_0.9">−10%</button><button class="btn" data-a="vdp_v">시세</button><button class="btn" data-a="vdp_1.1">+10%</button></div>
         <div class="mk-sum"><span>합계 ${mkGold(p * q)}</span><span>수수료 없음</span></div>
         <p class="mk-tip ${r <= 0.92 ? 'lo' : r >= 1.5 ? 'x' : r >= 1.12 ? 'hi' : ''}">${r >= 2 ? '시세의 두 배가 넘습니다.' : r >= 1.5 ? '시세보다 꽤 비쌉니다.' : r >= 1.12 ? '시세보다 조금 비쌉니다.' : r <= 0.92 ? '시세보다 쌉니다.' : '시세와 비슷합니다.'}</p>
-        <button class="btn pri mk-go${v.sell.length >= vdT(v).sell ? ' off' : ''}" data-a="vdreg">자판대에 올리기</button>`; }
+        <button class="btn pri mk-go${v.sell.length >= vdT(v).sell ? ' off' : ''}" data-a="vdreg">좌판에 올리기</button>`; }
     h += `</section></div>`; }
   else if (tab === 'buy') { const q = VD.bq.trim(), P0 = mkPool().filter(id => IT[id].st && (!q || IT[id].n.indexOf(q) >= 0)).sort((a, b) => IT[a].n < IT[b].n ? -1 : 1), sid = VD.bid && IT[VD.bid] ? VD.bid : null;
     h += `<div class="mk-sell"><section><header><b>매입 중</b><span>맡긴 루엔 ${fmt(esc0)}</span></header><div class="vd-list">${v.buy.map((o, i) => `<div class="vd-it">${iIcon(o.id)}<div><b>${esc(IT[o.id].n)}</b><small>${fmt(o.n)}개 더 · 개당 ${fmt(o.p)} · 남은 루엔 ${fmt(o.esc)}</small></div><button class="tr-x" data-a="vdbx_${i}" aria-label="그만 사기">✕</button></div>`).join('')}</div>
       <header><b>살 물건 찾기</b><span>재료 · 소모품</span></header><div class="mk-srch"><input id="vdQ" value="${esc(VD.bq)}" placeholder="이름 검색" maxlength="12" autocomplete="off" spellcheck="false"><button class="btn" data-a="vdq">검색</button></div>
       <div class="gd-grid">${P0.slice(0, 60).map(id => `<button class="cell${id === sid ? ' on' : ''}" data-a="vdbi_${id}" title="${esc(IT[id].n)}">${iIcon(id)}</button>`).join('')}</div></section><section class="mk-form">`;
-    if (!sid) h += `<div class="mk-hint"><img src="${AV('icons/a_mk_trade.webp')}" alt=""><p>왼쪽에서 살 물건을 고르고 값과 수량을 정하세요.<br>그만큼의 루엔을 자판대에 맡깁니다.<br>누가 그 물건을 팔면 매입 보관함에 들어옵니다.</p><small>매입 칸 ${v.buy.length} / ${vdT(v).buy}</small></div>`;
+    if (!sid) h += `<div class="mk-hint"><img src="${AV('icons/a_mk_trade.webp')}" alt=""><p>왼쪽에서 살 물건을 고르고 값과 수량을 정하세요.<br>그만큼의 루엔을 좌판에 맡깁니다.<br>누가 그 물건을 팔면 매입 보관함에 들어옵니다.</p><small>매입 칸 ${v.buy.length} / ${vdT(v).buy}</small></div>`;
     else { const m = mkV({ id: sid }), n = Math.max(1, VD.bn), p = VD.bp || mkNice(m * 0.9), r = p / (m || 1);
       h += `<div class="mk-it">${iIcon(sid)}<div><b>${esc(IT[sid].n)}</b><small>${idesc(IT[sid], { id: sid })}</small></div></div><div class="mk-mkt"><span>시세 <b>${fmt(m)}</b></span><span>칸 <b>${v.buy.length} / ${vdT(v).buy}</b></span></div>
         <div class="mk-q"><small>수량</small><button class="btn" data-a="vdbn_-10">−10</button><button class="btn" data-a="vdbn_-1">−</button><input id="vdBn" class="n" type="number" inputmode="numeric" min="1" max="9999" value="${n}" aria-label="수량"><button class="btn" data-a="vdbn_1">+</button><button class="btn" data-a="vdbn_10">+10</button><button class="btn" data-a="vdbn_100">+100</button></div>
@@ -3072,8 +3072,8 @@ function vendHtml() { vdSync(); const v = vdMine(); if (!v) return lotHtml(0); v
       <div class="vd-got"><header><b>매입 보관함</b><span>사 둔 물건</span><button class="btn${v.got.length ? ' pri' : ' off'}" data-a="vdtake">모두 꺼내기</button></header><div class="gd-grid">${v.got.length ? v.got.map(o => mkCell({ id: o.id }, o.n, 'vdnop', '')).join('') : '<p class="mk-empty">사 둔 물건이 없습니다.</p>'}</div></div>
       ${v.h && v.h.length ? `<div class="mk-hist"><small>최근 거래</small>${v.h.slice(0, 14).map(x => `<p><span>${esc(x.t)}</span><em class="${x.g < 0 ? 'out' : ''}">${x.g < 0 ? '−' : '+'}${fmt(Math.abs(x.g))}</em><i>${mkTime(x.d)}</i></p>`).join('')}</div>` : ''}`;
   else h += `<div class="vd-set"><label><small>상점 이름</small><input id="vdNm" value="${esc(v.nm)}" maxlength="14" autocomplete="off" spellcheck="false"></label><button class="btn" data-a="vdnm">이름 바꾸기</button></div>
-      <div class="vd-set"><p>영업 기간 <b>${open ? vdDays(v) + ' 남음' : '끝남'}</b> · 자판대 설치권을 쓰면 기간이 늘어납니다.</p>${VDIDS.filter(id => have(id)).map(id => `<button class="btn pri" data-a="vdext_${id}">${IT[id].n} 쓰기</button>`).join('') || '<button class="btn" data-a="vdcash">캐시 상점</button>'}</div>
-      <div class="vd-set"><p>자판대를 거두면 올린 물건과 보관함 물건은 가방으로, 판 루엔과 맡긴 루엔은 지갑으로 돌아옵니다. 남은 영업 기간은 사라집니다.</p><button class="btn" data-a="vdrm">자판대 거두기</button></div>`;
+      <div class="vd-set"><p>영업 기간 <b>${open ? vdDays(v) + ' 남음' : '끝남'}</b> · 좌판 설치권을 쓰면 기간이 늘어납니다.</p>${VDIDS.filter(id => have(id)).map(id => `<button class="btn pri" data-a="vdext_${id}">${IT[id].n} 쓰기</button>`).join('') || '<button class="btn" data-a="vdcash">캐시 상점</button>'}</div>
+      <div class="vd-set"><p>좌판을 거두면 올린 물건과 보관함 물건은 가방으로, 판 루엔과 맡긴 루엔은 지갑으로 돌아옵니다. 남은 영업 기간은 사라집니다.</p><button class="btn" data-a="vdrm">좌판 거두기</button></div>`;
   return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
 function vdAct(k) { const nq = $('vdN'), nb = $('vdBn'); if (nq && +nq.value >= 1) VD.sq = Math.floor(+nq.value); if (nb && +nb.value >= 1) VD.bn = Math.min(9999, Math.floor(+nb.value)); const pe = $('vdPr'); if (pe) VD.sp = Math.max(1, Math.floor(+pe.value || 0)); const be = $('vdBp'); if (be) VD.bp = Math.max(1, Math.floor(+be.value || 0)); const qe = $('vdQ'); if (qe) VD.bq = qe.value.slice(0, 12);
   if (ONL && /^(vdbuy$|vdss_|vdreg$|vdsx_|vdbreg$|vdbx_|vdcol$|vdtake$|vdnm$|vdrm$)/.test(k)) return vdOnl(k);
@@ -3082,7 +3082,7 @@ function vdAct(k) { const nq = $('vdN'), nb = $('vdBn'); if (nq && +nq.value >= 
   if (k.startsWith('vdgo_')) { const w = k.slice(5); $('modal').classList.remove('on');
     if (w === 'mkt') { const a = WORLD.mkt.in; return teleport(a[0], a[1], '드라엔 시장'); }
     if (w === 'home') { const p = mktOut(); return teleport(p.to[0], p.to[1], p.n); }
-    if (w === 'mine' && v) { const e = MKT.ents[v.lot]; if (e) { goTo(e.x, e.z + 1.9); log('내 자판대로 이동합니다.'); } return; } }
+    if (w === 'mine' && v) { const e = MKT.ents[v.lot]; if (e) { goTo(e.x, e.z + 1.9); log('내 좌판으로 이동합니다.'); } return; } }
   if (k.startsWith('vdinst_')) { const [i, id] = k.slice(7).split(/_(.+)/); return vdInstall(+i, id); }
   if (k.startsWith('vdsb_')) { const [i, u] = k.slice(5).split('_').map(Number); VD.pop = { i, u, q: 1 }; return re(); }
   if (k === 'vdpx') { VD.pop = null; return re(); }
@@ -3100,16 +3100,16 @@ function vdAct(k) { const nq = $('vdN'), nb = $('vdBn'); if (nq && +nq.value >= 
   if (k.startsWith('vdp_')) { const o = mkBag().find(x => x.k === VD.sel); if (!o) return; const w = k.slice(4), m = mkVs(o.b); VD.sp = w === 'v' ? mkNice(m) : Math.max(1, mkNice((VD.sp || m) * +w)); return re(); }
   if (k === 'vdreg') { const o = mkBag().find(x => x.k === VD.sel); if (!o || !mkOk(o.b.id)) return; if (v.sell.length >= vdT(v).sell) return toast(`판매 칸은 ${vdT(v).sell}개입니다`);
     const q = Math.max(1, Math.min(VD.sq, o.n)), p = Math.max(1, VD.sp || mkNice(mkVs(o.b))), got = mkTake(o, q); if (!got) return; const b = IT[got.id].st ? { id: got.id, n: q } : got;
-    vdTick(); v.sell.push({ b, n: q, p }); log(`자판대에 ${iname(b)}${q > 1 ? ' ' + fmt(q) + '개' : ''}을(를) 개당 ${fmt(p)} 루엔에 올렸습니다.`); SND.ui('open'); VD.sel = null; save(); return re(); }
-  if (k.startsWith('vdsx_')) { const l = v.sell[+k.slice(5)]; if (!l) return; if (!mkGive(l.b, l.n)) return; v.sell.splice(v.sell.indexOf(l), 1); log(`${iname(l.b)}을(를) 자판대에서 내렸습니다.`); save(); return re(); }
+    vdTick(); v.sell.push({ b, n: q, p }); log(`좌판에 ${iname(b)}${q > 1 ? ' ' + fmt(q) + '개' : ''}을(를) 개당 ${fmt(p)} 루엔에 올렸습니다.`); SND.ui('open'); VD.sel = null; save(); return re(); }
+  if (k.startsWith('vdsx_')) { const l = v.sell[+k.slice(5)]; if (!l) return; if (!mkGive(l.b, l.n)) return; v.sell.splice(v.sell.indexOf(l), 1); log(`${iname(l.b)}을(를) 좌판에서 내렸습니다.`); save(); return re(); }
   if (k.startsWith('vdbi_')) { VD.bid = k.slice(5); VD.bn = IT[VD.bid].k === 'mat' ? 20 : 10; VD.bp = mkNice(mkV({ id: VD.bid }) * 0.9); SND.ui('click'); return re(); }
   if (k === 'vdq') return re();
   if (k.startsWith('vdbn_')) { VD.bn = Math.max(1, Math.min(9999, VD.bn + +k.slice(5))); return re(); }
   if (k.startsWith('vdbp_')) { const w = k.slice(5), m = mkV({ id: VD.bid }); VD.bp = w === 'v' ? mkNice(m) : Math.max(1, mkNice((VD.bp || m) * +w)); return re(); }
   if (k === 'vdbreg') { const id = VD.bid; if (!id || !IT[id]) return; if (v.buy.length >= vdT(v).buy) return toast(`매입 칸은 ${vdT(v).buy}개입니다`); const n = Math.max(1, VD.bn), p = Math.max(1, VD.bp || mkNice(mkV({ id }) * 0.9)); if (S.gold < n * p) return toast('루엔이 부족합니다');
-    vdTick(); S.gold -= n * p; v.buy.push({ id, n, p, esc: n * p }); log(`자판대에 ${IT[id].n} ${fmt(n)}개 매입을 올렸습니다. (개당 ${fmt(p)} · ${fmt(n * p)} 루엔 맡김)`); SND.ui('open'); VD.bid = null; save(); return re(); }
+    vdTick(); S.gold -= n * p; v.buy.push({ id, n, p, esc: n * p }); log(`좌판에 ${IT[id].n} ${fmt(n)}개 매입을 올렸습니다. (개당 ${fmt(p)} · ${fmt(n * p)} 루엔 맡김)`); SND.ui('open'); VD.bid = null; save(); return re(); }
   if (k.startsWith('vdbx_')) { const o = v.buy[+k.slice(5)]; if (!o) return; S.gold += o.esc; v.buy.splice(v.buy.indexOf(o), 1); log(`${IT[o.id].n} 매입을 그만두었습니다. (루엔 ${fmt(o.esc)} 돌려받음)`); save(); return re(); }
-  if (k === 'vdcol') { const g = v.g || 0; if (!g) return; S.gold += g; v.g = 0; log(`자판대 판매 루엔 ${fmt(g)}을(를) 정산받았습니다.`); toast(`+${fmt(g)} 루엔`); SND.play('coins', P.x, P.z, 5); save(); return re(); }
+  if (k === 'vdcol') { const g = v.g || 0; if (!g) return; S.gold += g; v.g = 0; log(`좌판 판매 루엔 ${fmt(g)}을(를) 정산받았습니다.`); toast(`+${fmt(g)} 루엔`); SND.play('coins', P.x, P.z, 5); save(); return re(); }
   if (k === 'vdtake') { for (let i = v.got.length - 1; i >= 0; i--) { const o = v.got[i]; if (!give(o.id, o.n)) break; v.got.splice(i, 1); } save(); return re(); }
   if (k === 'vdnm') { const e = $('vdNm'), t = (e ? e.value : '').replace(/[<>]/g, '').trim().slice(0, 14); if (!t) return toast('상점 이름을 적어 주세요'); v.nm = t; mktBuild(); save(); toast('상점 이름을 바꿨습니다'); return re(); }
   if (k.startsWith('vdext_')) { const id = k.slice(6); if (!have(id)) return; $('modal').classList.remove('on'); return vdUse(id); }
@@ -3150,11 +3150,11 @@ const mspd = () => { let a = (P.sb && P.sb.m_haste > 0 ? 0.3 : 0) + (P.sb && P.s
 const bpOk = k => { const b = BP[k]; return !!b && (!b.cls || b.cls === CID) && !(k === 'h' && S.job === 'd'); };
 function drink(k) { const b = BP[k]; if (!bpOk(k)) { toast(k === 'h' && CID === 'archer' ? `드루이드는 ${IT.ph.n}을(를) 마실 수 없습니다` : `${CLS[b.cls].name} 전용 물약입니다`); return false; } if (S.bp[k] <= 0) return false; if (NET) return netUse(BP2INV[k]); S.bp[k]--; wUpd(); S.bf[k] = b.dur; log(`${b.name}을(를) 마셨습니다. (${b.dur / 60}분)`); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return true; }
 // ================= 클래스별 스킬 (설계서: 클래스별 스킬 표 + 추가 스킬) =================
-// 직업마다 Lv1 스킬은 기본으로 알고, 나머지는 몬스터가 떨어뜨리는 책(기사 기술서 · 레인저·드루이드 비급서 · 마법사 마법서)을 읽어 배운다.
+// 직업마다 Lv1 스킬은 기본으로 알고, 나머지는 몬스터가 떨어뜨리는 책(기사 기술서 · 레인저·드루이드 기술서 · 마법사 마법서)을 읽어 배운다.
 // 기사는 MP를 채울 스킬이 없다: 쓰는 MP를 손으로 낮게 정했다 (mpx)
 // mp0 = 설계서의 MP(온라인 기준), mp = 오프라인 MP 풀에 맞춘 값. s1·s2·s3 은 예전부터 있던 버튼 스킬 id 를 그대로 쓴다.
 // k: 종류 · go: 대상에게 다가가서 쓴다 · sb: 버프(초) · pas: 상시 · d: 설명
-const SKBOOK = { knight: '기술서', archer: '비급서', mage: '마법서' }, ALLW = !NET && /[?&]allw=1(&|$)/.test(location.search);
+const SKBOOK = { knight: '기술서', archer: '기술서', mage: '마법서' }, ALLW = !NET && /[?&]allw=1(&|$)/.test(location.search);
 const JOBS = { r: '레인저', d: '드루이드' }, jobOk = s => !s.job || s.job === S.job;   /* 레인저(r)와 드루이드(d)는 캐릭터를 만들 때 갈린다 */
 const SKD = {
   knight: [
@@ -3234,9 +3234,9 @@ const SKL = [], SKI = {}; for (const s of SKD[CID]) SKI[s.id] = s; function sklF
 // the class's own skill values (MP, cooldown, name) feed the old button skills too
 for (const id of ['s1', 's2', 's3']) Object.assign(CC.sk[id], { name: SKI[id].n, mp: SKI[id].mp, cd: SKI[id].cd });
 if (!S.skl || typeof S.skl !== 'object') { S.skl = { s1: 1 }; if (S.exp > 0 || S.lv > 1) for (const s of SKL) if (/^s[23]$/.test(s.id) && s.lv <= S.lv) S.skl[s.id] = 1; }   // 예전 캐릭터는 원래 쓰던 스킬을 잃지 않는다
-if (S.job === 'd') for (const s of SKL) if (s.gift) S.skl[s.id] = 1;   // 드루이드 전직 때 저절로 배우는 스킬 (쏜 랜스 · 루트 스파이크 · 네이처 힐 · 늑대 소환): 비급서 없이, 예전에 전직한 캐릭터도
+if (S.job === 'd') for (const s of SKL) if (s.gift) S.skl[s.id] = 1;   // 드루이드 전직 때 저절로 배우는 스킬 (쏜 랜스 · 루트 스파이크 · 네이처 힐 · 늑대 소환): 기술서 없이, 예전에 전직한 캐릭터도
 function baseLearn(quiet) { if (NET) return; for (const s of SKL) if ((s.src === 'base' || s.gift) && !S.skl[s.id]) { S.skl[s.id] = 1; if (!quiet) { log(`「${s.n}」을(를) 배웠습니다.`); toast(`「${s.n}」을(를) 배웠습니다`); } } }   // 기본 제공 스킬: 처음부터 전부 가진다 (스킬에는 레벨 제한이 없다)
-// 스킬북: 기사 기술서 · 레인저·드루이드 비급서 · 마법사 마법서. Lv1 스킬은 처음부터 안다. sv는 설계서의 상인 매입가
+// 스킬북: 기사 기술서 · 레인저·드루이드 기술서 · 마법사 마법서. Lv1 스킬은 처음부터 안다. sv는 설계서의 상인 매입가
 const BKSV = { 5: 100, 10: 300, 15: 800, 20: 3000, 25: 6000, 30: 10000, 35: 20000, 40: 30000, 45: 50000, 50: 80000, 55: 120000, 60: 200000, 65: 320000, 70: 500000 };
 // 스킬을 얻는 길은 셋: 기본 제공 (그 레벨이 되면 저절로) · 상점 판매 (아무 마을 상인의 '스킬북' 칸, 비싸다) · 드랍 전용 (정해진 몬스터 한 종만, 20만 마리에 1번)
 // 드랍 전용 책은 몬스터마다 한 권씩만 겹치지 않게 나눠 두었다 (드랍 표 DROP의 'bk_' 항목, tools/drops/build.py BOOKDROP). 다른 직업 책도 떨어지고, 상인이 아주 비싸게 사 준다
@@ -3375,10 +3375,10 @@ const MT = {
   crow: { name: '들판 까마귀', mv: [3.9, 1.7], lv: 8, hp: 58, ac: 8, hitB: 3, dmg: [1, 4, 6], sc: 0.7, aggro: 3.0, exp: 68, gold: 15, pot: 0.1, re: 8, spr: 'crow_field' },
   gob: { name: '도둑 고블린', mv: [3.0, 1.0], lv: 10, hp: 82, ac: 8, hitB: 4, dmg: [1, 6, 4], sc: 0.9, aggro: 3.0, exp: 90, gold: 22, pot: 0.15, re: 9, spr: 'goblin_thief' },
   // 하르벤의 첫 사냥터 (Lv1~5): 이야기의 몬스터를 작게. dsc = 기사의 키에 견준 크기, tap = 눌러 고르는 자리 [옆으로 반, 위로], calm = 감지 설정과 상관없이 먼저 덤비지 않음, pc와 cw = 쫓을 때와 어슬렁거릴 때의 걸음 (m/초)
-  h_thief: { name: '고블린 좀도둑', mv: [2.6, 1.0], lv: 1, hp: 24, ac: 10, hitB: 0, dmg: [1, 3, 1], sc: 0.75, aggro: 0, calm: 1, exp: 8, gold: 4, gc: 4, pot: 0.05, re: 6, spr: 'goblin_bog', dsc: 0.8, tap: [26, 50] },
+  h_thief: { name: '누더기 고블린', mv: [2.6, 1.0], lv: 1, hp: 24, ac: 10, hitB: 0, dmg: [1, 3, 1], sc: 0.75, aggro: 0, calm: 1, exp: 8, gold: 4, gc: 4, pot: 0.05, re: 6, spr: 'goblin_bog', dsc: 0.8, tap: [26, 50] },
   h_straw: { name: '꼬마 허수아비', mv: [2.0, 0.8], lv: 2, hp: 34, ac: 10, hitB: 1, dmg: [1, 3, 2], sc: 0.7, aggro: 0, calm: 1, exp: 12, gold: 5, gc: 4, pot: 0.06, re: 7, spr: 'scarecrow_golem', dsc: 0.52, tap: [26, 50] },
   h_kelp: { name: '해초 괴물', mv: [1.1, 0.5], pc: 1.1, cw: 0.5, lv: 3, hp: 37, ac: 10, hitB: 1, dmg: [1, 4, 2], sc: 0.8, aggro: 0, calm: 1, exp: 16, gold: 7, gc: 4, pot: 0.08, re: 7, spr: 'kelp_tangle', dsc: 1, tap: [26, 50] },
-  h_spider: { name: '새끼 풀거미', mv: [2.5, 0.8], lv: 3, hp: 26, ac: 9, hitB: 2, dmg: [1, 4, 2], sc: 0.6, aggro: 0, calm: 1, exp: 15, gold: 6, gc: 4, pot: 0.06, re: 7, spr: 'spider_forest', dsc: 0.73, tap: [24, 36] },
+  h_spider: { name: '새끼 풀숲 거미', mv: [2.5, 0.8], lv: 3, hp: 26, ac: 9, hitB: 2, dmg: [1, 4, 2], sc: 0.6, aggro: 0, calm: 1, exp: 15, gold: 6, gc: 4, pot: 0.06, re: 7, spr: 'spider_forest', dsc: 0.73, tap: [24, 36] },
   h_wreck: { name: '난파선 고블린', mv: [2.7, 1.0], lv: 3, hp: 37, ac: 10, hitB: 1, dmg: [1, 4, 2], sc: 0.8, aggro: 0, exp: 16, gold: 7, gc: 4, pot: 0.08, re: 7, spr: 'goblin_bog', dsc: 0.87, tap: [28, 54] },
   h_barnacle: { name: '따개비 괴물', mv: [1.5, 0.9], pc: 1.5, cw: 0.9, lv: 4, hp: 40, ac: 9, hitB: 2, dmg: [1, 4, 4], sc: 0.8, aggro: 0, calm: 1, exp: 20, gold: 8, gc: 4, pot: 0.08, re: 7, spr: 'hull_barnacle', dsc: 1, tap: [28, 44] },
   h_lizard: { name: '해안 리자드맨', mv: [2.6, 0.7], lv: 5, hp: 82, ac: 5, hitB: 2, dmg: [1, 6, 3], sc: 0.9, aggro: 0, calm: 1, exp: 42, gold: 15, gc: 4, pot: 0.12, re: 10, spr: 'lizard_bog', dsc: 0.71, tap: [30, 64] },
@@ -8019,7 +8019,7 @@ function bagItems() { const L = [];
   return L; }
 // bag order (S.bo): the key of what sits in each cell, so the player can arrange the bag by dragging; things that are used up leave their cell empty,
 // new things take the first empty cell
-// 자동 정리: 물약 → 주문서 등 소모품 → 무기 → 방패 → 방어구 → 장신구 → 비급서 · 책 → 재료, 같은 종류 안에서는 비싼 것부터 (빈 칸은 뒤로)
+// 자동 정리: 물약 → 주문서 등 소모품 → 무기 → 방패 → 방어구 → 장신구 → 기술서 · 책 → 재료, 같은 종류 안에서는 비싼 것부터 (빈 칸은 뒤로)
 function bagSort() { const itOf = o => IT[o.id.startsWith('c_') ? o.id.slice(2) : o.id.startsWith('eq_') ? (S.eq[o.id.slice(3)] || {}).id : (S.bag[+o.id.slice(1)] || {}).id] || {},
     AO = ['helm', 'armor', 'cloak', 'glove', 'boots', 'belt'], cat = it => it.heal || it.mana || it.bp ? 0 : it.st ? (it.use === 'learn' ? 6 : it.use ? 1 : 7) : it.k === 'wpn' ? 2 : it.k === 'shield' ? 3 : it.acc ? 5 : 4,
     sub = it => it.k && AO.indexOf(it.k) >= 0 ? AO.indexOf(it.k) : 9, L = bagItems().concat(eqItems()).map(o => ({ o, it: itOf(o) }));

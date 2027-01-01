@@ -1,5 +1,5 @@
 'use strict';
-// 자판대: a player's stand on a lot of the 드라엔 시장, shared by everyone on the realm. The owner sets it up with a permit
+// 좌판: a player's stand on a lot of the 드라엔 시장, shared by everyone on the realm. The owner sets it up with a permit
 // (설치권), lays out goods to sell (taken out of their save) and buy orders (the gold for them held on the stand); other
 // players buy from it and sell into it while the owner hunts or is away. Sales and bought goods wait on the stand until the
 // owner collects them. A closed stand (its time ran out) still holds everything but nobody can trade with it.

@@ -9,7 +9,7 @@ K = [f'{i}_{j}' for i in (48, 49) for j in (48, 49)]
 say(all(rd(A, f'd_{k}.png') == rd(B, f'd_{k}.png') for k in K), '걸을 수 있는 칸·지역 자료(d_*.png) 네 장이 바이트까지 같다')
 a, b = (json.loads(rd(d, 'world.json')) for d in (A, B)); gt = b['mkt'].pop('gt', None); m2 = {k: b['blocks'][f'{k}'][1] for k in K}
 for k in K: b['blocks'][k][1] = a['blocks'][k][1]
-say(a == b, 'world.json: 자판대 자리 %d곳, 상인, 문, 그 밖의 모든 값이 같다 (새 바닥 자리와 네 구역의 덧그림 목록만 다르다)' % len(a['mkt']['lots']))
+say(a == b, 'world.json: 좌판 자리 %d곳, 상인, 문, 그 밖의 모든 값이 같다 (새 바닥 자리와 네 구역의 덧그림 목록만 다르다)' % len(a['mkt']['lots']))
 p, q = (json.loads(rd(d, 'props.json')) for d in (A, B)); n = len(p['props']); PN = list(q['props']); say(list(q['props'].items())[:n] == list(p['props'].items()) and q['ph'][:len(p['ph'])] == p['ph'], '지금 물건 %d종의 그림과 번호가 그대로다 (새 물건 %d개는 뒤에 붙었다)' % (n, len(PN) - n))
 lost, kept, add = [], 0, 0
 for k in K:

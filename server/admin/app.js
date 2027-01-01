@@ -144,7 +144,7 @@ async function econ() {
   const today = E.days[E.days.length - 1] || { kinds: {}, in: 0, out: 0 }, K = Object.entries(today.kinds).sort((a, b) => b[1] - a[1]), top = Math.max(...K.map(k => Math.abs(k[1])), 1);
   $('flow').innerHTML = (K.length ? K.map(([n, v]) => `<div class="hbar"><span>${esc(n)}</span><div class="bar"><span style="width:${Math.abs(v) / top * 100}%;background:var(--${v >= 0 ? 'g' : 'r'})"></span></div><b>${v >= 0 ? '+' : ''}${won(v)}</b></div>`).join('') : '<p class="sample">오늘은 아직 기록이 없어요.</p>')
     + `<p class="effect">오늘 ${today.in - today.out >= 0 ? '늘어난' : '줄어든'} 양: <b>${won(Math.abs(today.in - today.out))} 루엔</b>. 초록은 생긴 것, 빨강은 사라진 것이에요.</p>`;
-  $('prices').innerHTML = E.prices.length ? E.prices.map(p => { const c = p.change, s = c == null ? 'n' : c <= -0.3 ? 'y' : 'g'; return `<tr><td><b>${esc(p.name)}</b></td><td>${num(p.avg)} 루엔</td><td>${num(p.sold)}개</td><td>${pill(s, c == null ? '지난주 기록 없음' : (c >= 0 ? '+' : '') + Math.round(c * 100) + '%')}${c != null && c <= -0.3 ? ' <span class="sample">많이 풀려서 값이 내려가요</span>' : ''}</td></tr>`; }).join('') : '<tr><td colspan="4" class="sample">최근 7일 동안 거래소나 자판대에서 팔린 것이 없어요.</td></tr>';
+  $('prices').innerHTML = E.prices.length ? E.prices.map(p => { const c = p.change, s = c == null ? 'n' : c <= -0.3 ? 'y' : 'g'; return `<tr><td><b>${esc(p.name)}</b></td><td>${num(p.avg)} 루엔</td><td>${num(p.sold)}개</td><td>${pill(s, c == null ? '지난주 기록 없음' : (c >= 0 ? '+' : '') + Math.round(c * 100) + '%')}${c != null && c <= -0.3 ? ' <span class="sample">많이 풀려서 값이 내려가요</span>' : ''}</td></tr>`; }).join('') : '<tr><td colspan="4" class="sample">최근 7일 동안 거래소나 좌판에서 팔린 것이 없어요.</td></tr>';
   stack();
 }
 
@@ -278,7 +278,7 @@ $('tf').addEventListener('submit', e => { e.preventDefault(); $('terr').textCont
   confirmBox('시험 운영 설정을 바꿀까요?', L, '바로 적용되고 작업 기록에 남아요.', '적용하기', async () => { try { trialShow(await api('POST', 'trial', b)); toast('바꿨어요.'); } catch (x) { if (x.message !== 'login') $('terr').textContent = say(x.message); } }); });
 $('df').addEventListener('submit', async e => { e.preventDefault(); $('derr').textContent = ''; const id = $('did').value.trim().toLowerCase(); let A; try { A = await api('GET', 'accounts/look?id=' + encodeURIComponent(id)); } catch (x) { if (x.message !== 'login') $('derr').textContent = say(x.message); return; }
   if (A.master) { $('derr').textContent = ERR.master; return; }
-  confirmBox(`계정 지우기: ${id}`, [`만든 날: ${when(A.created)}`, A.chars.length ? '캐릭터: ' + A.chars.map(c => `${c.nm} (Lv ${c.lv})`).join(', ') : '캐릭터가 없어요.', '아이템, 캐시, 자판대 물건까지 모두 지워지고 되살릴 수 없어요.'], '지운 사실만 작업 기록에 남아요. 아이디는 남지 않아요.', '지우기',
+  confirmBox(`계정 지우기: ${id}`, [`만든 날: ${when(A.created)}`, A.chars.length ? '캐릭터: ' + A.chars.map(c => `${c.nm} (Lv ${c.lv})`).join(', ') : '캐릭터가 없어요.', '아이템, 캐시, 좌판 물건까지 모두 지워지고 되살릴 수 없어요.'], '지운 사실만 작업 기록에 남아요. 아이디는 남지 않아요.', '지우기',
     async () => { try { await api('POST', 'accounts/delete', { id }); $('df').reset(); toast('계정을 지웠어요.'); await trial(); } catch (x) { if (x.message !== 'login') $('derr').textContent = say(x.message); } }); });
 
 async function access() {

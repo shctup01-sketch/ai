@@ -1,4 +1,4 @@
-# 시장 바닥의 "다닌 자국"을 진짜 길 찾기로 만든다: 손님·짐꾼·수레가 정문, 자판대 자리, 가장자리 가게, 분수 사이를 오가게 하고
+# 시장 바닥의 "다닌 자국"을 진짜 길 찾기로 만든다: 손님·짐꾼·수레가 정문, 좌판 자리, 가장자리 가게, 분수 사이를 오가게 하고
 # 지나간 만큼 바닥이 닳는다. 많이 다닌 길일수록 다음 사람도 그리로 가므로(발길이 모임) 진짜 시장처럼 지름길이 생긴다.
 #   python3 traffic.py <out.npz>      (rpg/world 의 지금 시장 칸·자리만 읽는다. 아무것도 바꾸지 않는다)
 import sys, os, json, math
@@ -14,7 +14,7 @@ R = np.zeros((1024, 1024), np.uint8)
 for j in range(2):
     for i in range(2): R[j * 512:(j + 1) * 512, i * 512:(i + 1) * 512] = np.asarray(Image.open(f'{D}d_{48 + i}_{48 + j}.png').convert('RGB'))[..., 0]
 open05 = (R & 1) == 0
-stand = np.zeros_like(open05)          # 자판대가 선 자리는 막힌 것으로 (10자리 중 7자리꼴로 차 있음)
+stand = np.zeros_like(open05)          # 좌판이 선 자리는 막힌 것으로 (10자리 중 7자리꼴로 차 있음)
 taken = rng.random(len(LOTS)) < 0.7
 for (x, z), t in zip(LOTS, taken):
     if t: stand[int((z - 1.2) * 2):int((z + 0.7) * 2), int((x - 1.5) * 2):int((x + 2.1) * 2)] = True

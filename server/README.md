@@ -147,7 +147,7 @@ Everything that creates value is rolled on the server: `src/econ.js` (the rules,
   attendance and donations (contribution points per member, guild EXP and levels), the lord's notice, a shared warehouse
   (anyone can take out; leaving returns your own deposits, the lord leaving dissolves it), the shop paid in contribution.
   Members' kills feed the guild's EXP, and the guild level's EXP bonus is applied to kills by the server.
-- **자판대** (`src/stall.js`, `vdls` / `vdinst` / `vdreg` / `vdsx` / `vdbreg` / `vdbx` / `vdcol` / `vdtake` / `vdnm` / `vdrm` /
+- **좌판** (`src/stall.js`, `vdls` / `vdinst` / `vdreg` / `vdsx` / `vdbreg` / `vdbx` / `vdcol` / `vdtake` / `vdnm` / `vdrm` /
   `vdbuy` / `vdss`): players' stands on the 드라엔 시장 lots, shared per realm. A permit (설치권, from the cash shop) puts up
   one stand per character on a free lot (near it) for its days, or extends the stand already up. The owner lays out goods
   (taken out of the save) and buy orders (their gold held on the stand); other players in the market buy from it and sell
@@ -166,7 +166,7 @@ Everything that creates value is rolled on the server: `src/econ.js` (the rules,
 by `node tools/gamedata.js` (Playwright). Re-run it after changing those tables in `rpg/index.html`.
 
 Not on the server yet: monster HP, movement and damage still run on the client (the server bounds what a kill can be worth,
-not whether the fight happened). Every economy action (shop, enchant, craft, cash, 거래소, 혈맹, 자판대, 1:1 교환) is a
+not whether the fight happened). Every economy action (shop, enchant, craft, cash, 거래소, 혈맹, 좌판, 1:1 교환) is a
 server op online; offline play keeps its single-player simulation (hired sellers, NPC traders).
 
 ## 시험 운영 (베타 테스트)

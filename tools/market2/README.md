@@ -25,6 +25,6 @@ python3 check.py   <지금 rpg/world> <새 rpg/world> <props dir> <fill.json> <t
 - `world/p185 ~ p187.webp`: 새 짐 그림 (서쪽, 북쪽, 동쪽). `props.json` 뒤에 붙고 `o_48_48 ~ o_49_49.bin`에 자리가 더해진다. 그림자는 바닥에 함께 찍혀 있다.
 - `world/g_48_48 ~ g_49_49.webp`: 멀리서 보는 바닥과 작은 지도도 새 바닥 빛깔로.
 - 뺀 것: `m_plaza.webp`, 광장 안에서 되풀이되던 풀과 자갈 그림. 지금 있는 가게, 수레, 등대, 화분, 분수, 집은 그대로다.
-- 걸을 수 있는 칸(`d_*.png`), 자판대 자리, 상인, 문은 바이트까지 그대로다(`check.py`).
+- 걸을 수 있는 칸(`d_*.png`), 좌판 자리, 상인, 문은 바이트까지 그대로다(`check.py`).
 
 주의: `render.py ground`에서 `use_persistent_data`를 켜면 앞 구역의 그림이 남아 엉뚱한 바닥이 찍힐 때가 있다. 그래서 끄고, 찍을 때마다 자료와 견준다.

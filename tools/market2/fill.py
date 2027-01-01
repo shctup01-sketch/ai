@@ -1,5 +1,5 @@
 # 새로 채우는 물건의 자리를 정한다. 막힌 물건은 지금도 걸을 수 없는 칸(광장 테두리 바깥 띠, 등대 발치)에만 놓고, 밟고 지나가는 납작한 것
-# (널빤지, 깔개)만 걷는 자리에 깐다. 지금 있는 물건과 자판대 자리는 하나도 안 건드린다.   python3 fill.py <traffic.npz> <fill.json>
+# (널빤지, 깔개)만 걷는 자리에 깐다. 지금 있는 물건과 좌판 자리는 하나도 안 건드린다.   python3 fill.py <traffic.npz> <fill.json>
 import sys, json, math, os
 import numpy as np
 from region import *

@@ -28,7 +28,7 @@ test('wrong keys are refused: animals, bosses, a monster of another ground, no s
 test('asked about once more: an hour that gives over 15 % more or less, and a monster that would never come', () => {
   const t = boot(), plan = L => t.own.plan('regen', L); assert.equal(plan([{ key: '풀숲 비탈|w23', v: { c: 2 } }, { key: '풀숲 비탈|h_golem', v: { c: 1 } }]).warn.length, 0);
   const L = plan([{ key: '풀숲 비탈|w24', v: { c: 2 } }, { key: '풀숲 비탈|w22', v: { c: 2 } }, { key: '풀숲 비탈|h_golem', v: { c: 0 } }]); assert.ok(L.warn.length >= 1, L.warn.join()); for (const w of L.warn) assert.match(w, /^풀숲 비탈: 1시간 사냥으로 얻는 (루엔|경험치 양)이 지금보다 \d+% (늘어요|줄어요)/);
-  assert.ok(plan([{ key: 'share', v: { s: [80, 20, 0] } }]).warn.some(w => /하르벤 앞들: 새끼 풀거미 - 이제 아예 나오지 않아요/.test(w)));
+  assert.ok(plan([{ key: 'share', v: { s: [80, 20, 0] } }]).warn.some(w => /하르벤 앞들: 새끼 풀숲 거미 - 이제 아예 나오지 않아요/.test(w)));
 });
 
 test('the good things of a monster: 명품, 스킬북, 강화 주문서 and the dearest gears, as often as they come now; the count of the week is as it was', () => {
