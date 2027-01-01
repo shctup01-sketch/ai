@@ -35,6 +35,7 @@ const MDB = GD.MDB || {}, DB_CD = GD.DB_CD || 12;
 // what a debuff makes a body look like, one bit each, as the client's AF. LKC: those only the attacker's client knows - the kind of a stun (frozen in ice) or of what holds it by the feet
 // (a trap, roots; neither: chains), and LKD, what it counts itself: fire, poison, bleeding
 const HOLD = [6, 10, 0.5], HOLDB = [1.5, 5, 4];   // see held
+function heldFor(m, now, L, H, ice) { const on = now < m.hdE; if (!(now < m.hdF)) m.hdU = 0; const s = on ? m.hdE : now, e = Math.min(now + L, s + H[ice && (on || !m.hdU) ? 1 : 0] - m.hdU); if (e - now < 0.05) return 0; if (e > s) { m.hdU += e - s; m.hdE = e; m.hdF = e + m.hdU * H[2]; } return e - now; }
 const LK = { stun: 1, slow: 2, root: 4, burn: 8, poison: 16, bleed: 32, ice: 64, trap: 128, curse: 256, vine: 512 }, LKD = [LK.burn, LK.poison, LK.bleed], LKC = LK.burn | LK.poison | LK.bleed | LK.ice | LK.trap | LK.vine;
 // 동물 (MT ani): run: seconds it runs after a blow, far: no farther than this from its place, calm: its pace when it strolls, turns: the ways it tries, off the one straight away from who struck it
 const ANI = { run: 5, far: 20, calm: 0.5, turns: [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3] };
@@ -184,7 +185,7 @@ class Wild {
   // HOLD[2] times as long. The seconds are forgotten once it has been loose that long, so a hunter alone loses nothing. A boss: HOLDB. Counted on the monster's own clock (tm), as the stun is: a server that beats late must not
   // give the old endless hold back. Without this three archers who took turns, or ten round a boss, were never once struck. A slow is no hold
   // returns how many of the L seconds asked for take
-  held(m, now, L, boss, ice) { now = m.tm || 0; const H = boss ? HOLDB : HOLD, on = now < m.hdE; if (!(now < m.hdF)) m.hdU = 0; const s = on ? m.hdE : now, e = Math.min(now + L, s + H[ice && (on || !m.hdU) ? 1 : 0] - m.hdU); if (e - now < 0.05) return 0; if (e > s) { m.hdU += e - s; m.hdE = e; m.hdF = e + m.hdU * H[2]; } return e - now; }
+  held(m, now, L, boss, ice) { return heldFor(m, m.tm || 0, L, boss ? HOLDB : HOLD, ice); }
   // ---- a player's hit (already bounded by the caller): takes HP, wakes the monster on them; at 0 the top damage dealer gets the kill
   // pet: the summon that struck (its owner gets the credit); it draws the monster unless the owner hit it in the last 3 s (pcAggro)
   // chill: frozen stiff (the archer's ice arrow) - moves and strikes at a fifth of its speed for that long. pull: [x, z] where a chain drags it to (the knight's chain)
@@ -393,4 +394,4 @@ class Wild {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = g.get(i * 65536 + j); if (c) for (const m of c) if (!m.gone && Math.abs(m.x - px) < SF.FX && Math.abs(m.z - pz) < SF.FZ) L.push(m); } return L; }
 }
 const halfOf = s => Math.max(SF.SX, Math.min(SF.SXM, s / 100 || 0));   /* half a screen's width: cm as the page says it → metres that count */
-module.exports = { halfOf, Wild, SF, FILL, sfH, sfRich, A, AV, mrEv, dbChance, LK };
+module.exports = { halfOf, heldFor, HOLD, Wild, SF, FILL, sfH, sfRich, A, AV, mrEv, dbChance, LK };

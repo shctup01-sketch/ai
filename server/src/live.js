@@ -13,7 +13,7 @@
 //   ping {c}                                                 cnt  {n}   pong {c}   err {c}   bye {c}
 const { encode, decode } = require('./codec');
 const { Bucket } = require('./ratelimit');
-const { Wild, LK, halfOf } = require('./wild'), { BossState } = require('./bossstate'), TC = require('./tech');
+const { Wild, LK, halfOf, heldFor, HOLD: WHOLD } = require('./wild'), { BossState } = require('./bossstate'), TC = require('./tech');
 const { Terrain } = require('./terrain');
 const PVP = require('./pvp');
 const { Quaff } = require('./quaff');
@@ -45,7 +45,7 @@ const ANIMS = 64;            // anim code (3 bits) + attack count (3 bits)
 
 /* skills are named on the wire by their place in this list, built the same way as the client's (SKNET) */
 // the skills the server itself keeps count of (see cast): cooldown and MP from the game data
-const CHAIN_R = 10, SKX = (() => { const D = E.GD.SKD || {}, f = (c, id, cd, mp) => { const k = (D[c] || []).find(q => q.id === id) || {}; return { cd: k.cd || cd, mp: k.mp || mp, job: k.job || null }; }; return { 'knight:s2': f('knight', 's2', 12, 45), 'archer:a_ice': f('archer', 'a_ice', 10, 30) }; })();
+const CHAIN_R = 10, CHAIN_TO = 1.75, CHAIN_S = 3, SKX = (() => { const D = E.GD.SKD || {}, f = (c, id, cd, mp) => { const k = (D[c] || []).find(q => q.id === id) || {}; return { cd: k.cd || cd, mp: k.mp || mp, job: k.job || null }; }; return { 'knight:s2': f('knight', 's2', 12, 45), 'archer:a_ice': f('archer', 'a_ice', 10, 30) }; })();
 // what each skill may do to a monster besides damage, at most (seconds), on how many hits (n) within how long after the cast (w, seconds). From the game's own skills.
 const CCX = (() => { const D = E.GD.SKD || {}, o = {}, f = (c, id, C) => { const k = (D[c] || []).find(q => q.id === id); if (k) o[c + ':' + id] = Object.assign({ cd: k.cd || 0, mp: k.mp || 0, job: k.job || null }, C); };
   f('knight', 'k_shove', { stun: 1.5, n: 2, w: 3 }); f('knight', 'k_charge', { stun: 5, n: 10, w: 4 }); f('knight', 's2', { root: 4, stun: 0.1, n: 3, w: 6, one: 1 });
@@ -192,7 +192,7 @@ class Live {
     if (m.t === 'ping') return this.send(p, { t: 'pong', c: m.c });
     if (!p.id) { if (m.t === 'hi' && !p.joining) this.hello(p, m); else this.err(p, 'hello_first'); return; }
     if (m.t === 'mv') {
-      let x = num(m.x, 1e8), z = num(m.z, 1e8); if (p.pullT) { if (now < p.pullT) { x = p.x; z = p.z; } else p.pullT = 0; }   /* dragged by a boss: it stands where the server put it until then (tech.js) */ if (x == null || z == null || p.du && this.duel.held(p, m, now)) return;
+      let x = num(m.x, 1e8), z = num(m.z, 1e8); if (p.pullT) { if (now < p.pullT && !p.down) { x = p.x; z = p.z; } else p.pullT = 0; }   /* dragged by a boss (tech.js) or held by a knight's chain (chained): it stands where the server put it until then */ if (x == null || z == null || p.du && this.duel.held(p, m, now)) return;
       const jump = Math.hypot(x - p.x, z - p.z) > 2000; if (x !== p.x || z !== p.z) p.mvT = now; if (jump) p.fillT = now + 3;
       // a closed ground (Lv51 and above until the cap is raised): nobody walks, teleports or sends coordinates into it. One who is standing in it (saved there before it closed) goes to the first town
       if (this.terrain && this.terrain.lockLv && p.id && this.terrain.locked(x / 100, z / 100)) { if (this.terrain.locked(p.x / 100, p.z / 100)) { const h = this.terrain.home(); p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); p.realm.place(p); } p.lockN = (p.lockN || 0) + 1; this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 }); return; }
@@ -222,10 +222,11 @@ class Live {
     // a skill was cast: those who see the caster are told which and where, in their next snapshot (the look only: no numbers,
     // what it hits is judged as before). At most a few a second each; the point must be near the caster.
     if (m.t === 'sk') { const k = m.k | 0, x = num(m.x, 1e8), z = num(m.z, 1e8); if (!(k >= 0 && k < 256) || x == null || z == null || p.dead || p.down) return;
-      { const id = SKNET[k]; if (!id) return; if (!(p.skl && p.skl.has(id))) { if (now - (p.sklT || 0) < 2) return; p.sklT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); if (!p.skl.has(id)) return; } }   /* only a skill this character has learned is shown to the others (one fresh look at most every 2 s, for one just learned) */
-      if (HOLD[SKNET[k]]) this.holdOn(p, SKNET[k], now); if (p.g) this.vt.cast(p, SKNET[k], now);
+      const id = SKNET[k]; if (!id) return; const mg = id === p.mgS && !(p.skl && p.skl.has(id));   /* the spell on its sword, burst upon a person: the look of it, nothing else */
+      if (!mg) { if (!(p.skl && p.skl.has(id))) { if (now - (p.sklT || 0) < 2) return; p.sklT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); if (!p.skl.has(id)) return; } }   /* only a skill this character has learned is shown to the others (one fresh look at most every 2 s, for one just learned) */
+      if (!mg && HOLD[id]) this.holdOn(p, id, now); if (!mg && p.g) this.vt.cast(p, id, now);
       if (!p.skB) p.skB = new Bucket(3, 6, now); if (!p.skB.take(now)) return; if (Math.abs(x - p.x) > 3000 || Math.abs(z - p.z) > 3000) return;
-      this.cast(p, SKNET[k], now, x / 100, z / 100); p.cs = [k, Math.round(x), Math.round(z)]; p.csT = this.tk + 1; return; }
+      if (!mg) this.cast(p, id, now, x / 100, z / 100); p.cs = [k, Math.round(x), Math.round(z)]; p.csT = this.tk + 1; return; }
     if (m.t === 'df') return this.defs(p, m);
     if (m.t === 'af') return this.afSet(p, m.b | 0, now);
   }
@@ -398,7 +399,8 @@ class Live {
     if (!D && this.gidOf) { const g = this.gidOf(p.cid); if (g && g === this.gidOf(q.cid)) return 'guild'; }
     if (this.party.side(p.cid) === this.party.side(q.cid)) return 'party';
     if (this.terrain && this.terrain.clearLine && !this.terrain.clearLine(px, pz, qx, qz, 0.2)) return 'wall'; return null; }
-  // ph {L: [[player id, damage, spell], ...]}: each blow names its target. The damage is bounded as a blow on a monster is (the one-hit bound of the saved
+  // ph {L: [[player id, damage, spell, w], ...]}: each blow names its target. w 1: it is the knight's chain that bites (chained), 2: a blow of a sword with a spell on it (pa.w says that it landed: then the spell may burst).
+  //  The damage is bounded as a blow on a monster is (the one-hit bound of the saved
   // weapon and level, the same budget a second), then the defender's dodge and damage reduction as the server holds them. HP is the server's count (hpE)
   pvpHit(p, m, now) { if (!Array.isArray(m.L)) return; const S = this.pvp;
     for (const h of m.L.slice(0, 4)) { if (!Array.isArray(h) || !p.hits.take(now)) continue; const q = p.realm.ps.get(h[0] | 0), no = this.pvpNo(p, q, now);
@@ -412,8 +414,15 @@ class Live {
       if (!fair) { this.pur.set(p.cid, now + S.purple); this.alSet(p, p.al || 0, now); }
       const stood = q.hpE > 0, full = v > 0 ? PVP.blow(v, q.def, S, this.R) : 0; v = D && full > 0 ? this.duel.cap(p, q, full, now) : full; const over = full > 0 && !(v > 0); v = v > 0 ? this.sup.cut(q, v, now) : 0; if (v > 0) { if (q.g) this.vt.blow(q, v, '', null, now); q.hpE -= v; this.struck(q, v, now, p, fair, D); }   /* stood: one a monster has just felled (its client will say so in a moment) is not felled again by this blow */
       const kill = stood && q.hpE <= 0 && !q.hold; if (kill && this.holdMay(q, now)) this.fall(p, q, now, fair, D);
-      if (!over) this.send(q, { t: 'ph', id: p.id, v }); this.send(p, Object.assign({ t: 'pa', id: q.id, v, h: Math.max(q.hold ? 1 : 0, Math.ceil(q.hpE)), m: Math.round(q.hm || 1) }, over ? { o: 1 } : null));   /* o: it landed, but a duel lets no more through just now: no number, and no miss either */
-      if (kill && !q.hold) this.pvpKill(p, q, now, fair, D); } }
+      if (!over) this.send(q, { t: 'ph', id: p.id, v }); this.send(p, Object.assign({ t: 'pa', id: q.id, v, h: Math.max(q.hold ? 1 : 0, Math.ceil(q.hpE)), m: Math.round(q.hm || 1) }, over ? { o: 1 } : null, full > 0 && h[3] === 2 ? { w: 1 } : null));   /* o: it landed, but a duel lets no more through just now: no number, and no miss either */
+      if (kill && !q.hold) this.pvpKill(p, q, now, fair, D);
+      if (h[3] === 1 && this.ticket(p, 's2', now) && full > 0 && stood && q.hpE > 0) this.chained(p, q, now, D); } }
+  // the knight's chain has bitten a person: dragged along open ground to just before the knight and bound there for CHAIN_S seconds, as a monster is - with the same bound on how long several may hold one between them (wild.js heldFor).
+  // Never into a town or out of a duelling ground. bd: who, whom, from where to where (cm), how long the drag and the bond last (ms)
+  chained(p, q, now, D) { const T = this.terrain, px = p.x / 100, pz = p.z / 100, x0 = q.x / 100, z0 = q.z / 100, d = Math.hypot(px - x0, pz - z0) || 1, ux = (px - x0) / d, uz = (pz - z0) / d; if (d > CHAIN_R + 1.5 || p.safe) return; let n = 0;
+    for (let s = 0.2; s <= d - CHAIN_TO + 1e-6; s += 0.2) { const x = x0 + ux * s, z = z0 + uz * s; if (T && T.blocked(x, z, 0.3) || (D ? this.duel.at(x, z) !== D : this.inTown(x, z))) break; n = s; }
+    const f = 0.28 + n * 0.032, L = heldFor(q, now, f + CHAIN_S, WHOLD), r = Math.max(0, L - f); q.x = Math.round((x0 + ux * n) * 100); q.z = Math.round((z0 + uz * n) * 100); q.pullT = Math.max(q.pullT || 0, now + f + r);
+    q.mv++; q.realm.place(q); q.mvB = 4; q.mvBT = now; q.grant = q.go = null; this.around(p.realm.id, x0, z0, 45, { t: 'bd', k: p.id, q: q.id, x0: Math.round(x0 * 100), z0: Math.round(z0 * 100), x: q.x, z: q.z, a: Math.round(Math.atan2(ux, uz) * 1000) / 1000, f: Math.round(f * 1000), r: Math.round(r * 1000) }); }
   // fighting a player: from here on for healT seconds the druid's heals are worth less on this one (told to its client, which counts its own heals; at 1 nothing is cut and nothing is sent)
   pvMark(p, now) { const S = this.pvp; p.pvT = now + S.healT; if (this.war.size > 4000) for (const [c, t] of this.war) if (now - t > 600) this.war.delete(c); this.war.set(p.cid, now); if (S.heal >= 1 || now - (p.pvS || -1e9) < 1) return; p.pvS = now; this.send(p, { t: 'pv', k: S.heal, s: S.healT + 1 }); }
   // for the altar (atone.js): is the name purple, and how many seconds ago did this one last fight a person. A new line to the server changes neither
