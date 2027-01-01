@@ -8269,7 +8269,7 @@ function duelMsg(m) { if (m.k === 'down') { DU.dead = clock + (+m.s || 3) + 8; $
 /* the grounds of Lv20 to 25 are made for a weapon of +7 and armour of +4: said at the entrance (once a minute at most) to whoever wears less */
 const GEARLV = 20, gearOk = () => { const w = eqOf('wpn'); return !!w && (w.en || 0) >= 7 && !!eqOf('armor') && SLOTS.every(k => { const e = k !== 'wpn' && eqOf(k); return !e || IT[e.id].acc || (e.en || 0) >= 4; }); };
 /* a land opened lately: told once on a device, to whoever is strong enough to go there, and only if the world has it */
-const NEWS = { id: 'crypt5', z: '하르벤 폐허 묘지', lv: 15, on: 0, t: ['폐허 묘지와 지하 묘실 1~3층이 열렸습니다. 권장 레벨은 20부터이고, 순간이동사에게 부탁하거나 풀숲 비탈의 북동쪽 끝에서 걸어 들어갑니다.', '그곳의 언데드는 은 무기에 약합니다.'] };
+const NEWS = { id: 'v430', z: '하르벤 폐허 묘지', lv: 15, on: 0, t: ['기사의 체인 바인드가 이제 사람도 끌어와 3초 동안 묶습니다. 검에 부여한 마법도 사람에게 터집니다.', '하르벤의 몬스터에게서 스킬북 아홉 권이 새로 나옵니다.', '사냥터 순간이동은 16레벨부터 루엔을 받습니다.'] };
 function newsTell() { if (NEWS.on || !WORLD || S.lv < NEWS.lv || !WORLD.zones.some(z => z.n === NEWS.z)) return; NEWS.on = 1; try { if (localStorage.getItem('draen-news') === NEWS.id) return; localStorage.setItem('draen-news', NEWS.id); } catch (e) { } setTimeout(() => NEWS.t.forEach(t => log(t)), 2500); }
 /* 길잡이 글 (설계서 9장): 처음 겪는 순간에 한 줄이 뜨고, 해 보면 사라진다. 게임은 멈추지 않는다. 글마다 한 캐릭터에 한 번이고, 본 것은 이 기기에 적는다. 설정에서 끈다
    [번호, 언제, 글, 해 보았나, 보이는 초]. 레벨 글(13, 14)은 다른 것보다 먼저 뜬다 */
