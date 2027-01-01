@@ -312,7 +312,8 @@ test('1:1 교환: request board, ask/accept, offers, lock, both press 교환 →
     r = await op2('tracc', {}); assert.equal(r.j.r.s.st, 'open');
     const i = (await T.get()).bag.findIndex(b => b.id === 'sw_orc');
     r = await T.op('trset', { it: [{ c: 'b' + i, id: 'sw_orc' }, { c: 'c_hp1', n: 4 }], g: 1000 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.s.me.it.length, 2);
-    r = await T.op('trset', { it: [{ c: 'c_hp1', n: 101 }] }); assert.equal(r.j.err, 'none');   // more than I have
+    r = await T.op('trset', { it: [{ c: 'c_hp1', n: 101 }], g: 0 }); assert.equal(r.j.err, 'none');   // more than I have
+    for (const v of [0, -5, '', null, 1.5, '3', undefined]) { r = await T.op('trset', { it: [{ c: 'c_hp1', n: v }], g: 0 }); assert.equal(r.j.err, 'num', 'how many: ' + v); r = await T.op('trset', { it: [], g: v === 0 ? -1 : v }); assert.equal(r.j.err, 'num', 'money: ' + v); }   /* numbers that are none */
     r = await op2('trset', { it: [{ c: 'c_hp1', n: 2 }], g: 0 }); assert.ok(!r.j.err); assert.equal(r.j.r.s.you.it[0].b.id, 'sw_orc'); assert.equal(r.j.r.s.you.g, 1000);
     r = await T.op('trok', {}); assert.equal(r.j.err, 'not_locked');
     await T.op('trlock', { on: 1 }); await op2('trlock', { on: 1 }); r = await T.op('trok', {}); assert.equal(r.j.r.s.me.ok, 1);

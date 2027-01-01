@@ -2780,22 +2780,23 @@ function mkAct(k) { const pe = $('mkPr'); if (pe) MK.sp = Math.max(1, Math.floor
 // the first accepts, both lay out goods and 루엔, press 확인 and then 교환, and the server swaps them in one go. My offer is
 // kept here as bag cells (TRS.my) and sent whole on every change; the session as both sides see it comes from the server
 const TRS = { L: [], mine: null, s: null, t: 0, busy: 0, my: [], g: 0, sid: '', dk: '' };
-const TRERR = { gone: '상대가 자리를 비웠거나 교환이 끝났습니다', own: '내 요청입니다', busy: '상대가 다른 모험가와 교환 중입니다', busy_me: '이미 교환 중입니다', none: '가진 것보다 많이 올릴 수 없습니다', no_trade: '이 물건은 교환할 수 없습니다 (캐시 상점 상품 · 귀속 물건 · 값이 없는 물건)', bad_cell: '물건이 바뀌었습니다. 다시 올려 주세요', not_locked: '둘 다 확인을 눌러야 교환할 수 있습니다', changed: '교환할 물건이 바뀌어 교환이 취소되었습니다', full: '가방 칸이 모자랍니다', full_you: '상대의 가방 칸이 모자랍니다' };
+const TRERR = { gone: '상대가 자리를 비웠거나 교환이 끝났습니다', own: '내 요청입니다', busy: '상대가 다른 모험가와 교환 중입니다', busy_me: '이미 교환 중입니다', none: '가진 것보다 많이 올릴 수 없습니다', num: '개수와 루엔을 다시 적어 주세요', no_trade: '이 물건은 교환할 수 없습니다 (캐시 상점 상품 · 귀속 물건 · 값이 없는 물건)', bad_cell: '물건이 바뀌었습니다. 다시 올려 주세요', not_locked: '둘 다 확인을 눌러야 교환할 수 있습니다', changed: '교환할 물건이 바뀌어 교환이 취소되었습니다', full: '가방 칸이 모자랍니다', full_you: '상대의 가방 칸이 모자랍니다' };
 const trList = L => L.map(o => iname(o.b) + (o.n > 1 ? ' ' + fmt(o.n) + '개' : ''));
 function trTook(r) { const g = r.got || [], gv = r.gave || []; log(`${r.nm} 님과 교환했습니다. 준 것: ${trList(gv).concat(r.gg ? [fmt(r.gg) + ' 루엔'] : []).join(', ') || '없음'} · 받은 것: ${trList(g).concat(r.g ? [fmt(r.g) + ' 루엔'] : []).join(', ') || '없음'}`); toast('교환했습니다'); SND.ui('open'); }
 function trTake(r) { if (!r) return; const was = TRS.s; TRS.L = r.L || TRS.L; if ('mine' in r) TRS.mine = r.mine; TRS.s = r.s;
   if (r.note) { if (typeof r.note === 'string') { toast(r.note); log(r.note); } else trTook(r.note); }
   if (r.done) trTook(r.done);
-  if (!TRS.s || TRS.s.id !== TRS.sid) { TRS.my = []; TRS.g = 0; TRS.sid = TRS.s ? TRS.s.id : ''; }
+  if (!TRS.s || TRS.s.id !== TRS.sid) { TRS.my = []; TRS.g = 0; TRS.sn = TRS.ok = 0; TRS.sid = TRS.s ? TRS.s.id : ''; }
   const s = TRS.s, open = $('modal').classList.contains('on') && dlgKind === 'trade' && MK.tab === 'tr';
   if (s && s.st === 'ask' && !s.asker && (!was || was.id !== s.id)) { log(`${s.you.nm} 님이 1:1 교환을 신청했습니다. 거래소의 「1:1 교환」에서 수락하거나 거절하세요.`); toast(`${s.you.nm} 님의 교환 신청`); SND.ui('open'); }
   if (s && s.st === 'open' && was && was.st === 'ask' && !open) { MK.tab = 'tr'; MK.pop = null; openDlg('trade'); return; }
-  const dk = JSON.stringify([TRS.L, TRS.mine, TRS.s]); if (open && dk !== TRS.dk && !(document.activeElement && (/^(trM|trG)$/.test(document.activeElement.id) || document.activeElement.dataset.tq))) { TRS.dk = dk; openDlg('trade'); } }
+  const dk = JSON.stringify([TRS.L, TRS.mine, TRS.s]); if (open && dk !== TRS.dk && !trTm && !(document.activeElement && (/^(trM|trG)$/.test(document.activeElement.id) || document.activeElement.dataset.tq))) { TRS.dk = dk; openDlg('trade'); } else if (open && dk !== TRS.dk) { TRS.dk = dk; trPart(); } }
 function trSync(force) { if (!ONL || TRS.busy || (!force && Date.now() - TRS.t < 1500)) return; TRS.busy = 1;
   svOp('trls', {}).then(x => { TRS.busy = 0; TRS.t = Date.now(); if (x.r) trTake(x.r); }); }
 setInterval(() => { if (ONL && (TRS.mine || TRS.s || (dlgKind === 'trade' && MK.tab === 'tr' && $('modal').classList.contains('on')))) trSync(); }, 2000);
-function trGo(op, a) { return svOp(op, a).then(x => { if (x.err) { toast(TRERR[x.err] || SVERR[x.err] || '지금은 할 수 없습니다. 잠시 뒤 다시 해 주세요'); TRS.t = 0; trSync(1); return; } trTake(x.r); TRS.dk = ''; if (dlgKind === 'trade') openDlg('trade'); }); }
-const trSend = () => trGo('trset', { it: TRS.my.map(m => { const o = mkBag().find(x => x.k === m.k); return { c: m.k, n: m.n, id: o ? o.b.id : '' }; }), g: TRS.g });
+function trGo(op, a, part) { return svOp(op, a).then(x => { if (x.err) { toast(TRERR[x.err] || SVERR[x.err] || '지금은 할 수 없습니다. 잠시 뒤 다시 해 주세요'); TRS.t = 0; trSync(1); return 0; } trTake(x.r); if (part) { trPart(); return 1; } TRS.dk = ''; if (dlgKind === 'trade') openDlg('trade'); return 1; }); }
+/* sn: offers sent, ok: the last of them the server has taken. While they differ it may still hold an older one */
+const trSend = part => { const sn = TRS.sn = (TRS.sn || 0) + 1; return trGo('trset', { it: TRS.my.map(m => { const o = mkBag().find(x => x.k === m.k); return { c: m.k, n: m.n, id: o ? o.b.id : '' }; }), g: TRS.g }, part).then(x => { if (x && sn === TRS.sn) TRS.ok = sn; return x; }); };
 function trHtmlS() { trSync(); const s = TRS.s;
   if (!s) { const M = TRS.mine;
     return `<div class="tr-req"><p class="sm">상대가 신청을 수락하면 교환 창이 열립니다. 올린 물건과 루엔을 보고 <b>둘 다 확인</b>을 누른 다음, <b>둘 다 교환</b>을 눌러야 물건이 오갑니다.</p>
@@ -2811,7 +2812,15 @@ function trHtmlS() { trSync(); const s = TRS.s;
     <div class="row tr-act"><button class="btn" data-a="mktx">교환 취소</button><button class="btn${me.lk ? ' on' : ''}" data-a="mktl">${me.lk ? '확인 풀기' : '확인'}</button><button class="btn pri${both && !me.ok ? '' : ' off'}" data-a="mktok">${me.ok ? '기다리는 중' : '교환'}</button></div></div>`; }
 /* the numbers written into the boxes beside the goods laid out; true: one of them changed */
 function trNums(my) { let c = 0; const B = mkBag(); for (const e of $('modal').querySelectorAll('[data-tq]')) { const m = my[+e.dataset.tq], o = m && B.find(x => x.k === m.k), v = Math.floor(+e.value); if (!o || !(v >= 1)) continue; const n = Math.min(o.n, v); if (n !== m.n) { m.n = n; c = 1; } } return c; }
-function trOnl(k) { const ge = $('trG'), s = TRS.s; let chg = s && s.st === 'open' ? trNums(TRS.my) : 0; if (ge && s && s.st === 'open') { const v = Math.max(0, Math.min(S.gold, Math.floor(+ge.value || 0))); if (v !== TRS.g) { TRS.g = v; chg = 1; } }
+/* a box whose number cannot be: [the row ('g': the money), the box, what to say]; null: all of them can. An empty money box is none */
+function trBad() { const B = mkBag(); for (const e of $('modal').querySelectorAll('[data-tq]')) { const m = TRS.my[+e.dataset.tq], o = m && B.find(x => x.k === m.k), v = +e.value; if (o && !(e.value.trim() && Number.isInteger(v) && v >= 1 && v <= o.n)) return [e.dataset.tq, e, `개수는 1부터 ${fmt(o.n)}까지 적어 주세요`]; }
+  const e = $('trG'), v = e ? +e.value : 0; return e && ((e.validity && e.validity.badInput) || !(Number.isInteger(v) && v >= 0 && v <= S.gold)) ? ['g', e, `루엔은 0부터 ${fmt(S.gold)}까지 적어 주세요`] : null; }
+/* what is being written goes to the other side by itself, half a second after the last key. The boxes stay as they are, the rest of the window is drawn anew */
+function trPart() { const s = TRS.s, M = $('modal'); if (!s || s.st !== 'open' || !(dlgKind === 'trade' && MK.tab === 'tr' && M.classList.contains('on'))) return; const t = document.createElement('div'); t.innerHTML = trHtmlS(); for (const q of ['.tr-hd', '.tr-cols > .tr-s:first-child', '.tr-cols > .tr-s:last-child > header', '.tr-bag', '.tr-act']) { const a = M.querySelector(q), b = t.querySelector(q); if (a && b && a.outerHTML !== b.outerHTML) a.replaceWith(b); } const mine = '.tr-cols > .tr-s:last-child'; M.querySelector(mine).className = t.querySelector(mine).className; const A = M.querySelectorAll(mine + ' .tr-i small'), B = t.querySelectorAll(mine + ' .tr-i small'); if (A.length === B.length) A.forEach((a, i) => { if (a.textContent !== B[i].textContent) a.textContent = B[i].textContent; }); }
+let trTm = 0; const trType = e => { if (!ONL || !e || !(e.id === 'trG' || (e.dataset && e.dataset.tq)) || !TRS.s || TRS.s.st !== 'open') return; clearTimeout(trTm); trTm = setTimeout(() => { trTm = 0; const s = TRS.s; if (!s || s.st !== 'open' || trBad()) return; const g = $('trG'); let c = trNums(TRS.my); if (g && +g.value !== TRS.g) { TRS.g = +g.value; c = 1; } if (c) trSend(1); }, 500); };
+document.addEventListener('input', e => trType(e.target));
+function trOnl(k) { clearTimeout(trTm); trTm = 0; const bad = TRS.s && TRS.s.st === 'open' && k !== 'mktx' ? trBad() : null; if (bad && !(bad[0] === 'g' ? k.startsWith('mktg_') : k === 'mktrm_' + bad[0] || k.startsWith('mktn_' + bad[0] + '_'))) { toast(bad[2]); bad[1].focus(); return; }
+  const ge = $('trG'), s = TRS.s; let chg = s && s.st === 'open' ? trNums(TRS.my) : 0; if (ge && s && s.st === 'open' && !(bad && bad[0] === 'g')) { const v = Math.max(0, Math.min(S.gold, Math.floor(+ge.value || 0))); if (v !== TRS.g) { TRS.g = v; chg = 1; } }
   if (k === 'mktp') { const e = $('trM'); return trGo('trpost', { m: e ? e.value : '' }); }
   if (k === 'mktup') return trGo('trunpost', {});
   if (k.startsWith('mktr_')) { const r = TRS.L[+k.slice(5)]; if (!r || r.busy) return; return trGo('trask', { cid: r.cid }); }
@@ -2825,7 +2834,7 @@ function trOnl(k) { const ge = $('trG'), s = TRS.s; let chg = s && s.st === 'ope
   if (k.startsWith('mktrm_')) { TRS.my.splice(+k.slice(6), 1); return trSend(); }
   if (k.startsWith('mktn_')) { const [i, d] = k.slice(5).split('_').map(Number), m = TRS.my[i], o = m && B.find(x => x.k === m.k); if (!o) return; m.n = Math.max(1, Math.min(o.n, m.n + d)); return trSend(); }
   if (k.startsWith('mktg_')) { const v = +k.slice(5); TRS.g = v ? Math.min(S.gold, TRS.g + v) : 0; return trSend(); }
-  if (chg) { trSend(); if (k === 'mktl' && !s.me.lk) trGo('trlock', { on: 1 }); return; }
+  if (chg || (TRS.sn || 0) !== (TRS.ok || 0)) { const lk = k === 'mktl' && !s.me.lk; trSend().then(ok => { if (ok && lk) trGo('trlock', { on: 1 }); }); return; }
   if (k === 'mktl') return trGo('trlock', { on: s.me.lk ? 0 : 1 });
   if (k === 'mktok') { if (!s.me.lk || !s.you.lk || s.me.ok) return; return trGo('trok', {}); } }
 // ---- 1:1 교환. 상대(지금은 NPC 모험가)는 교환 요청을 올려 두고, 내가 신청하면 교환 창이 열린다.

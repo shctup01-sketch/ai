@@ -1,0 +1,27 @@
+'use strict';
+// The boxes of the 1:1 trade on the page: a number that cannot be is told and holds the button, one that can goes to the other side by itself
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const H = fs.readFileSync(path.join(__dirname, '../../rpg/index.html'), 'utf8').replace(/\r\n/g, '\n'), cut = (a, b) => { const i = H.indexOf(a); assert.ok(i > 0, a); return H.slice(i, H.indexOf(b, i)); };
+const SRC = cut('function trNums(my)', 'function trPart()') + cut('let trTm = 0', '// ---- 1:1 ');
+const page = (n, g) => new Function('n', 'g', `const sent = [], told = [], B = [{ k: 'c_hp1', n: 100, b: { id: 'hp1' } }], e = { dataset: { tq: '0' }, value: n, focus() {} }, gold = { id: 'trG', dataset: {}, value: g, focus() {} };
+  const ONL = 1, S = { gold: 300 }, TRS = { my: [{ k: 'c_hp1', n: 50 }], g: 10, s: { st: 'open', me: { lk: 0, ok: 0 }, you: { lk: 0 } } }, mkBag = () => B, fmt = String, toast = t => told.push(t), SND = { ui() {} }, mkOk = () => 1, openDlg = () => {};
+  const $ = id => id === 'trG' ? gold : { querySelectorAll: () => [e] }, document = { addEventListener() {} }, clearTimeout = () => {}, setTimeout = f => f(), trGo = (op, a) => { sent.push([op, a && a.on]); return Promise.resolve(1); }, trSend = part => { sent.push(['set', TRS.my[0] && TRS.my[0].n, TRS.g, part || 0]); return Promise.resolve(1); };
+  ${SRC}
+  return { sent, told, type: () => trType(e), press: k => trOnl(k) };`)(n, g);
+
+test('none, less than one, a part, more than there is: told, and neither sent nor confirmed', () => { for (const [n, g] of [['0', '10'], ['-5', '10'], ['', '10'], ['1.5', '10'], ['101', '10'], ['50', '-1'], ['50', '301'], ['50', '2.5']]) { const p = page(n, g); p.type(); assert.deepEqual(p.sent, [], n + ' ' + g); p.press('mktl'); assert.deepEqual(p.sent, [], n + ' ' + g); assert.equal(p.told.length, 1); assert.match(p.told[0], /까지 적어 주세요/); p.press('mktx'); assert.deepEqual(p.sent, [['trno', undefined]], 'leaving is never held'); } });
+test('a number that can be goes by itself, and the confirmation only after it', async () => { let p = page('7', '120'); p.type(); assert.deepEqual(p.sent, [['set', 7, 120, 1]]); p = page('7', ''); p.press('mktl'); await new Promise(r => setImmediate(r)); assert.deepEqual(p.sent, [['set', 7, 0, 0], ['trlock', 1]]); p = page('50', '10'); p.type(); assert.deepEqual(p.sent, []); });
+test('a wrong box may be taken away or stepped', () => { let p = page('0', '10'); p.press('mktrm_0'); assert.equal(p.sent.length, 1); p = page('0', '10'); p.press('mktn_0_1'); assert.deepEqual(p.sent, [['set', 51, 10, 0]]); });
+
+/* the same with the sending itself, a clock of its own and answers that can fail */
+const live = () => new Function(`const sent = [], told = [], B = [{ k: 'c_hp1', n: 100, b: { id: 'hp1' } }], e = { dataset: { tq: '0' }, value: '50', focus() {} }, gold = { id: 'trG', dataset: {}, value: '10', focus() {} }, W = { ok: 1, drawn: 0, part: 0, T: [] };
+  const ONL = 1, S = { gold: 300 }, TRS = { L: [], mine: null, sid: 7, my: [{ k: 'c_hp1', n: 50 }], g: 10, s: { id: 7, st: 'open', me: { lk: 0, ok: 0 }, you: { lk: 0 } } }, mkBag = () => B, fmt = String, toast = t => told.push(t), SND = { ui() {} }, mkOk = () => 1, MK = { tab: 'tr' }, log = () => {}, trTook = () => {};
+  let dlgKind = 'trade'; const openDlg = () => { W.drawn++; e.value = String(TRS.my[0].n); gold.value = String(TRS.g); }, trPart = () => { W.part++; }, document = { addEventListener() {}, activeElement: null };
+  const $ = id => id === 'trG' ? gold : { querySelectorAll: () => [e], classList: { contains: () => true } }, clearTimeout = i => { W.T[i - 1] = null; }, setTimeout = f => W.T.push(f);
+  const trGo = (op, a) => { sent.push([op, a.on === undefined ? a.it[0].n : a.on, a.g]); return Promise.resolve(W.ok); };
+  ${cut('function trTake(r)', 'function trSync(') + cut('const trSend = part', 'function trHtmlS()') + SRC}
+  return { sent, told, W, TRS, type: v => { e.value = v; trType(e); }, money: v => { gold.value = v; }, tick: () => { for (const f of W.T.splice(0)) if (f) f(); W.T.push(null); }, press: k => trOnl(k), take: s => trTake({ s: { ...TRS.s, ...s } }), box: () => e.value };`)();
+const rest = () => new Promise(r => setImmediate(r));
+test('an offer that did not arrive is sent again before it is confirmed', async () => { const p = live(); p.W.ok = 0; p.type('5'); p.tick(); await rest(); assert.deepEqual(p.sent, [['trset', 5, 10]]); p.press('mktl'); await rest(); assert.deepEqual(p.sent.slice(1), [['trset', 5, 10]], 'not taken: not confirmed'); p.W.ok = 1; p.press('mktl'); await rest(); assert.deepEqual(p.sent.slice(2), [['trset', 5, 10], ['trlock', 1, undefined]]); p.press('mktl'); await rest(); assert.deepEqual(p.sent.slice(4), [['trlock', 1, undefined]], 'taken: not sent again'); });
+test('a sum that cannot be is not made into another by the buttons beside it', () => { for (const v of ['9999999', '-5000', '2.5']) { const p = live(); p.money(v); p.press('mktg_100'); assert.deepEqual(p.sent, [['trset', 50, 110]], v); } });
+test('an answer that comes while a number is being written leaves the number', () => { const p = live(); p.take({ you: { lk: 0, g: 1 } }); assert.equal(p.W.drawn, 1); p.type('70'); p.take({ you: { lk: 0, g: 2 } }); assert.equal(p.box(), '70'); assert.equal(p.W.drawn, 1); assert.equal(p.W.part, 1); p.tick(); assert.deepEqual(p.sent, [['trset', 70, 10]]); p.take({ you: { lk: 0, g: 3 } }); assert.equal(p.W.drawn, 2); });

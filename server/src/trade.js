@@ -53,7 +53,8 @@ class Trade {
   // my offer: cells of my bag (as the client names them) and 루엔, checked against my save now and again at the swap
   op_trset(d, a, ctx) {
     const m = this.mine(ctx.cid); if (!m || m.s.st !== 'open') return { err: 'gone' };
-    const L = Array.isArray(a.it) ? a.it.slice(0, MAXIT) : [], it = [], g = int(a.g); if (g < 0 || g > int(d.gold)) return { err: 'gold' };
+    const L = Array.isArray(a.it) ? a.it.slice(0, MAXIT) : [], it = [], g = a.g, whole = v => Number.isSafeInteger(v) && v >= 0, one = o => /^b\d+$/.test(String(o.c)) && (b => b && IT[b.id] && !IT[b.id].st)((d.bag || [])[+String(o.c).slice(1)]);
+    if (!whole(g) || L.some(o => !o || !(one(o) && o.n === undefined) && (!whole(o.n) || o.n < 1))) { m.me.lk = m.me.ok = m.you.ok = 0; return { err: 'num' }; } if (g > int(d.gold)) return { err: 'gold' };   /* numbers that are none are not taken for others: the offer stays as it was, without its lock */
     for (const o of L) {
       const c = String(o && o.c || ''); let b, n;
       if (c.startsWith('c_')) { const id = c.slice(2); if (!E.GD.CNT[id]) return { err: 'bad_cell' }; b = { id }; n = int(o.n); }
