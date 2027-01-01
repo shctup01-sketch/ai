@@ -15,7 +15,7 @@ function ownAll({ db, now, audit, tune, skc, stats, live, weekly } = {}) {
   own.add('regen', new OwnRegen({ tune, weekly, skc, now, world }));
   own.add('codex', new OwnCodex());
   own.add('crit', new OwnCrit());
-  own.add('legend', new OwnLegend());
+  own.add('legend', new OwnLegend({ world }));
   if (skc) skc.world = world;   /* which bosses stand there: skillcfg.js places */
   if (skc) skc.onSet = () => own.again();   /* a skill set on its own page: the price of its book is the same one */
   if (live) { live.ownPub = () => own.pub(); let was = JSON.stringify(own.pub().item); own.onChange = o => { const is = JSON.stringify(o.item); if (is !== was) { was = is; if (live.gearSet) live.gearSet(); } if (live.ownSay) live.ownSay(o); }; }   /* gearSet: those who are in go by the new numbers at once */

@@ -90,6 +90,29 @@ test('a boss: one in so many, on the ground with its other spoils, and whoever t
   const h = game({ R: seeded(5) }); let n = 0; for (let i = 0; i < 7000; i++) if (h.L.boss('draen', ty, 1)) n++; assert.ok(Math.abs(n / 7000 - 1 / 7) < 0.015, String(n)); assert.equal(h.L.boss('draen', 'boss_goblin', 1), null); h.S.v = Object.assign({}, ON, { b: 0 }); assert.equal(h.L.boss('draen', ty, 1), null); h.S.v = N0; assert.equal(h.L.boss('draen', ty, 1), null);
 });
 
+test('a week counted in part stands for a whole one; less than a day of it says nothing', () => {
+  const g = game(), p = () => g.L.p('draen', { q: 2, out: 0 }, T0); past(g, W0 - 1, 200000); const up = s => g.db.d.prepare('INSERT OR REPLACE INTO legend_week (wk, srv, n) VALUES (?, ?, ?)').run(W0 - 1, '', s);
+  up(WEEK / 1000); assert.ok(Math.abs(p() - 2 / 200000) < 1e-12); up(WEEK / 2000); assert.ok(Math.abs(p() - 2 / 400000) < 1e-12); up(3600); assert.equal(p(), 1 / 400000);
+  /* the time is kept while the server runs, and a pause of the machine is not taken for counting */
+  const h = game(); h.L.at = h.now(); for (let i = 1; i <= 5; i++) { h.go(T0 + 3600e3 + i * 30e3); h.L.tick(); } h.go(T0 + 9 * 3600e3); h.L.tick(); h.L.close(); assert.equal(h.db.d.prepare("SELECT n FROM legend_week WHERE srv = ''").get().n, 210); assert.deepEqual(h.L.week(() => '').weeks.filter(r => !r.srv), []);
+});
+
+test('the level before the kill decides, also when the kill itself raises it', () => {
+  const g = game(), T = MT[MOB], d = mk(T.lv + 10); d.exp = E.need ? E.need(d.lv) - 1 : 0; const real = E.gainExp; E.gainExp = (x, ...r) => { const o = real(x, ...r); x.lv = T.lv + 11; return o; }; try { assert.ok(g.kill(d).lg); } finally { E.gainExp = real; }
+});
+
+test('a boss: what it gave is not in the log everyone may look at, and a record that was not kept is written when the piece is taken', () => {
+  const g = game({ R: () => 0 }), ty = 'boss_mantipus', d = mk(35), seen = []; g.O.run('kill', d, { k: [{ tk: g.TK.add('p1', { t: ty, e: 0, x: 5, z: 5, id: 1, rd: 1, kid: '1:6', top: 'p1' }) }] }, { cid: 'p1', srv: 'draen', st: { kill() {}, drop() {}, boss: (srv, t, ev, cid, gid, L) => seen.push(...L) } });
+  assert.ok(seen.length && !seen.some(x => IDS.includes(x[0]))); const lg = [...g.O.ground].find(([, o]) => o.lg); assert.ok(lg); g.db.d.prepare('DELETE FROM legend_log').run(); g.L.q.log.run(1, 'draen', 'boss', ty, 'ar_oath', '', 0); g.db.d.prepare('UPDATE legend_log SET n = ?').run(lg[1].lg);
+  g.O.run('pick', d, { d: [lg[0]] }, { cid: 'p1', srv: 'draen', pos: [5, 5] }); const L = g.db.d.prepare('SELECT item, cid, got FROM legend_log ORDER BY n').all().map(r => ({ ...r })); assert.deepEqual(L, [{ item: 'ar_oath', cid: '', got: 0 }, { item: lg[1].id, cid: 'p1', got: g.now() }]);
+});
+
+test('said before it is applied: a piece that monsters give as well; a boss that does not stand is named as such, and not told to the game', () => {
+  const K = new OwnLegend({ world: () => ({ bosses: [] }) }), M = Object.keys(E.GD.DROP).find(t => MT[t] && E.GD.DROP[t][2].some(r => r && IT[r[0]] && K.norm('#', Object.assign({}, N0, { ids: [r[0]] })))), id = E.GD.DROP[M][2].find(r => r && IT[r[0]] && K.norm('#', Object.assign({}, N0, { ids: [r[0]] })))[0];
+  assert.ok(K.from(id).includes(MT[M].name)); assert.ok(K.check(null, [{ v: Object.assign({}, ON, { ids: [id] }) }]).warn[0].includes('보통 드랍')); K.v = ON; assert.deepEqual(K.pub(), { ids: IDS, f: 1, b: [] }); K.v = Object.assign({}, ON, { lo: 0, hi: 0 }); assert.equal(K.pub().f, 0); K.v = N0; assert.equal(K.pub(), undefined);
+  assert.equal(K.stands('boss_mantipus'), false); assert.equal(new OwnLegend().stands('boss_mantipus'), true);
+});
+
 test('over the line: everyone is told what, and nothing else; the numbers stay with the administrators', async () => {
   const db = new Db(':memory:'), adm = new Admin({ db, ipOf: () => '9.9.9.9', env: { ADMIN_ENABLE: '1', ADMIN_OTP: '0', ADMIN_BOOTSTRAP: 'boss_one:long-password-1' } }); await adm.boot; const sent = [], live = { around: (srv, x, z, r, o) => sent.push([srv, r, o]), terrain: { zoneAt: () => FIELD }, tickets: new Tickets(), bossSt: null, posOf: () => [5, 5] };
   const own = ownAll({ db, audit: (...x) => adm.audit(...x), live }), api = new Api({ cfg: { NO_WHERE: 1, MAX_PLAYERS: 40 }, db, ipOf: () => '1.2.3.4', live, own }); new Control({ cfg: api.cfg, db, admin: adm, live, env: {}, own, legend: api.legend }); api.legend.R = () => 0;
@@ -102,7 +125,7 @@ test('over the line: everyone is told what, and nothing else; the numbers stay w
     assert.ok(!js(await kill()).r.k[0].lg); assert.ok(!('legend' in js(await call('GET', '/api/me', null, auth)).own), 'off: the game hears nothing of it');
     const V = js(await call('GET', '/admin/api/own/legend', null, A)); assert.equal(V.v.on, 0); const set = (v, rev) => call('POST', '/admin/api/own/set', { kind: 'legend', list: [{ key: '#', v }], rev, sure: 1 }, A);
     for (const bad of [{ lo: 3, hi: 2 }, { hi: 21 }, { b: -1 }, { ids: [] }, { ids: ['hp1'] }, { ids: ['constructor'] }, { ids: ['sw_seria', 'sw_seria'] }, { on: true }]) assert.equal((await set(Object.assign({}, N0, bad), V.rev)).s, 400, JSON.stringify(bad));
-    assert.equal((await set(Object.assign({}, N0, { on: 1, lo: 1, hi: 1 }), V.rev)).s, 200); const me = (await call('GET', '/api/me', null, auth)).t, pub = JSON.parse(me).own; assert.deepEqual(pub.legend, IDS);
+    assert.equal((await set(Object.assign({}, N0, { on: 1, lo: 1, hi: 1 }), V.rev)).s, 200); const me = (await call('GET', '/api/me', null, auth)).t, pub = JSON.parse(me).own; assert.deepEqual(pub.legend, { ids: IDS, f: 1, b: ['boss_mantipus'] });
     const r = await kill(), k = js(r).r.k[0]; assert.ok(IDS.includes(k.lg)); assert.ok(js(r).g.bag.some(b => b.id === k.lg)); assert.deepEqual(Object.keys(k).sort(), ['drops', 'exp', 'lg', 'sh']);
     assert.deepEqual(sent, [['draen', Infinity, { t: 'lg', id: k.lg }]]); assert.ok(!js(await kill()).r.k[0].lg); assert.equal(sent.length, 1);
     const L = js(await call('GET', '/admin/api/legend', null, A)), w = L.weeks.find(x => x.wk === L.wk); assert.deepEqual([w.q, w.out, w.n], [1, 1, 3]); assert.equal(L.log.length, 1); assert.equal(L.log[0].who, '용사'); assert.equal(L.log[0].mob, MT[MOB].name); assert.equal(L.log[0].item, IT[k.lg].n);
@@ -115,7 +138,10 @@ test('over the line: everyone is told what, and nothing else; the numbers stay w
 test('the page: the pieces the server names, in their own colour while it is on; a line for everyone, a plate for the one who got it', () => {
   const P = require('./page').page(); P.ev("S.bag = [{ id: 'sw_seria', en: 0 }, { id: 'sw_app', en: 0 }]; window.__l = []; log = t => window.__l.push(t); 0");
   assert.equal(P.ev("lgC('sw_seria') + lgN('sw_seria')"), ''); assert.ok(!/ lgd/.test(P.ev('invHtml()')));
-  P.ev("lgSet(['sw_seria', 'no_such'])"); assert.equal(P.ev("lgC('sw_seria') + lgN('sw_seria')"), ' lgd lgn'); assert.equal(P.ev("lgC('sw_app')"), ''); assert.equal(P.ev("invHtml().split(' lgd').length"), 2); assert.match(P.ev("mkRow({ id: 'sw_seria', en: 0 })"), /lgn/);
+  P.ev("lgSet({ ids: ['sw_seria', 'no_such'], f: 1, b: [] })"); assert.equal(P.ev("lgC('sw_seria') + lgN('sw_seria')"), ' lgd lgn'); assert.equal(P.ev("lgC('sw_app')"), ''); assert.equal(P.ev("invHtml().split(' lgd').length"), 2); assert.match(P.ev("mkRow({ id: 'sw_seria', en: 0 })"), /lgn/);
   P.ev("livMsg({ t: 'lg', id: 'sw_seria' }); livMsg({ t: 'lg', id: 'constructor1' })"); assert.deepEqual(JSON.parse(P.ev('JSON.stringify(window.__l)')), ['누군가 세리아 근위검을(를) 얻었습니다.']); assert.equal(P.ev("jo('세리아 근위검을(를)')"), '세리아 근위검을');
+  /* in the shop it is asked once more, and its name keeps its colour past the safe level too */
+  assert.match(P.ev("SHOP.tab = 'sell'; shopHtml()"), /class="lgn">[^<]*세리아 근위검/); P.ev("window.__s = []; svOp = (k, a) => { window.__s.push(a); return new Promise(() => 0); }; S.bag.forEach((b, i) => { b.u = i + 1; }); svShop('ss_b0_1')"); assert.equal(P.ev('window.__s.length'), 0); assert.match(P.ev('shopHtml()'), /정말 판매/);
+  P.ev("svShop('ss_b0_1')"); assert.equal(P.ev('window.__s.length'), 1); P.ev("SV.sl = 0; svShop('ss_b1_1')"); assert.equal(P.ev('window.__s.length'), 2, 'any other piece at once'); assert.ok(!/정말 판매/.test(P.ev('shopHtml()')));
   P.ev('lgSet(undefined)'); assert.equal(P.ev("lgC('sw_seria')"), '');
 });
