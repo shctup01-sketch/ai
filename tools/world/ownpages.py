@@ -38,7 +38,8 @@ class Plan:
         self.W, self.P, self.land, self.img, self.size, self.pt = W, P, land or W, {}, {}, {}; at = {}
         for k, b in R['blocks'].items():
             i, j = map(int, k.split('_')); o = f"{W}/o_{(b[2] or {}).get('n') or k}.bin"
-            if os.path.exists(o):
+            if not os.path.exists(o): sys.exit(f'{o}: 블록의 물건 표가 없습니다')
+            else:
                 for q, x, z in np.fromfile(o, '<i2').reshape(-1, 3).tolist():
                     if R['names'][q] in P: at.setdefault(R['names'][q], set()).add((round((i * 256 + x / 16) / 3) * 3, round((j * 256 + z / 16) / 3) * 3))
         for n in list(at):                         # a moving picture is seen where the thing stands that moves, a light where its lamp is
