@@ -19,7 +19,7 @@ test('first values: what the game shipped with, nothing sent to the game, no aut
   assert.deepStrictEqual(skc.pub(), {}); assert.strictEqual(Object.keys(skc.auto).length, 0);
   const by = k => V.skills.find(s => s.key === k);
   assert.deepStrictEqual([by('knight:s1').lock, by('knight:s1').base], [1, 1]);
-  assert.deepStrictEqual([by('knight:k_taunt').shop, by('knight:k_taunt').price, by('knight:k_taunt').grade], [1, 150000, gradeOf(20)]);
+  assert.deepStrictEqual([by('knight:k_taunt').shop, by('knight:k_taunt').price, by('knight:k_taunt').grade], [1, 100000, gradeOf(20)]);
   assert.deepStrictEqual([by('mage:s3').base, by('mage:s3').shop, by('mage:s3').grade], [0, 0, 2]);
   assert.ok(by('mage:s3').places.length && by('archer:a_rain').places.some(p => p.boss) && !by('archer:a_rain').places.some(p => p.wk) && by('archer:n_bear').places.some(p => p.wk));   /* 애로우 레인 moved to a Lv63 monster: no weekly mark there; the bear book still has one */
   assert.strictEqual(by('knight:s3').places.length, 0);
@@ -34,19 +34,19 @@ test('only an owner-made change is kept: checked, written to the record, there a
   assert.strictEqual(skc.set('knight:s1', { grade: 0, base: 0 }, 'o').err, 'locked'); assert.strictEqual(skc.set('archer:n_wolf', { grade: 0 }, 'o').err, 'locked');
   assert.strictEqual(A.length, 0);
   assert.deepStrictEqual(skc.set('knight:k_taunt', { grade: 3, base: 0, shop: 1, price: 777000 }, 'owner1'), { ok: 1 });
-  assert.strictEqual(A.length, 1); assert.deepStrictEqual([A[0][0], A[0][1], A[0][2]], ['owner1', 'skill.set', 'knight:k_taunt']); assert.strictEqual(A[0][3].price, 150000); assert.strictEqual(A[0][4].price, 777000);
+  assert.strictEqual(A.length, 1); assert.deepStrictEqual([A[0][0], A[0][1], A[0][2]], ['owner1', 'skill.set', 'knight:k_taunt']); assert.strictEqual(A[0][3].price, 100000); assert.strictEqual(A[0][4].price, 777000);
   assert.strictEqual(E.IT.bk_knight_k_taunt.pr, 777000); assert.strictEqual(E.IT.bk_knight_k_taunt.sv, 10000);
   assert.deepStrictEqual(skc.pub(), { 'knight:k_taunt': [3, 'shop', 777000] });
   assert.strictEqual(skc.set('knight:k_taunt', { grade: 3, base: 0, shop: 1, price: 777000 }, 'owner1').same, 1); assert.strictEqual(A.length, 1);
   const again = boot(db).skc; assert.deepStrictEqual(again.pub(), { 'knight:k_taunt': [3, 'shop', 777000] }); assert.strictEqual(again.view().skills.find(s => s.key === 'knight:k_taunt').changed.by, 'owner1');
-  assert.deepStrictEqual(again.reset('knight:k_taunt', 'owner1'), { ok: 1 }); assert.deepStrictEqual(again.pub(), {}); assert.strictEqual(E.IT.bk_knight_k_taunt.pr, 150000);
+  assert.deepStrictEqual(again.reset('knight:k_taunt', 'owner1'), { ok: 1 }); assert.deepStrictEqual(again.pub(), {}); assert.strictEqual(E.IT.bk_knight_k_taunt.pr, 100000);
   assert.deepStrictEqual(boot(db).skc.pub(), {});
 });
 
 test('base: learnt at the level for nothing, its book neither sold nor dropped; shop: sold at the set price', () => {
   const { skc } = boot(), ops = new Ops({ skc, R: seeded(3) });
   const d = () => ({ ch: 'knight_m', lv: 20, gold: 5e6, bag: [], eq: {}, skl: {} });
-  let a = d(); assert.ok(!ops.op_buy(a, { id: 'bk_knight_k_taunt', n: 1 }).err); assert.strictEqual(a.gold, 5e6 - 150000);
+  let a = d(); assert.ok(!ops.op_buy(a, { id: 'bk_knight_k_taunt', n: 1 }).err); assert.strictEqual(a.gold, 5e6 - 100000);
   assert.strictEqual(ops.op_buy(d(), { id: 'bk_knight_k_charge', n: 1 }).err, 'not_sold');
   skc.set('knight:k_taunt', { grade: 0, base: 1 }, 'o');
   assert.strictEqual(ops.op_buy(d(), { id: 'bk_knight_k_taunt', n: 1 }).err, 'not_sold');
@@ -85,8 +85,8 @@ test('a shop book turned drop-only gets automatic places: the monsters and bosse
 test('the user\'s table is the first value: grades, shop prices, and every drop book at one monster and one boss', () => {
   const { skc } = boot(), V = skc.view(), by = k => V.skills.find(s => s.key === k), G = n => GRADES.findIndex(g => g.n === n);
   const want = { 'knight:s2': ['희귀', 'drop'], 'knight:k_guard': ['영웅', 'drop'], 'knight:k_charge': ['전설', 'drop'], 'archer:s2': ['전설', 'drop'], 'archer:s3': ['영웅', 'drop'], 'archer:a_frost': ['영웅', 'drop'], 'archer:a_rain': ['영웅', 'drop'], 'archer:a_ice': ['영웅', 'drop'], 'archer:a_mark': ['일반', 'drop'],
-    'archer:a_reaper': ['전설', 'shop', 30000000], 'archer:n_wform': ['영웅', 'drop'], 'archer:n_bform': ['영웅', 'drop'], 'archer:n_eagle': [null, 'shop', 1500000], 'archer:n_lion': ['전설', 'drop'], 'mage:m_chain': ['고급', 'drop'], 'mage:m_haste': ['영웅', 'drop'], 'mage:m_shower': ['전설', 'shop', 10000000],
-    'mage:m_tornado': [null, 'shop', 1000000], 'mage:m_pillar': ['영웅', 'drop'], 'mage:m_judge': ['전설', 'drop'], 'archer:n_storm': ['전설', 'drop'], 'archer:n_ward': ['전설', 'drop'], 'mage:m_meteor': ['전설', 'drop'] };
+    'archer:a_reaper': ['전설', 'shop', 30000000], 'archer:n_wform': ['영웅', 'drop'], 'archer:n_bform': ['영웅', 'drop'], 'archer:n_eagle': [null, 'shop', 100000], 'archer:n_lion': ['전설', 'drop'], 'mage:m_chain': ['고급', 'drop'], 'mage:m_haste': ['영웅', 'drop'], 'mage:m_shower': ['전설', 'shop', 10000000],
+    'mage:m_tornado': [null, 'shop', 100000], 'mage:m_pillar': ['영웅', 'drop'], 'mage:m_judge': ['전설', 'drop'], 'archer:n_storm': ['전설', 'drop'], 'archer:n_ward': ['전설', 'drop'], 'mage:m_meteor': ['전설', 'drop'] };
   for (const k in want) { const s = by(k), w = want[k]; assert.ok(s, k); if (w[0]) assert.strictEqual(s.grade, G(w[0]), k + ' grade'); assert.strictEqual(s.base ? 'base' : s.shop ? 'shop' : 'drop', w[1], k + ' source'); if (w[2]) assert.strictEqual(s.price, w[2], k + ' price'); }
   const perBoss = {}; for (const s of V.skills) { if (s.base || s.shop || s.lock) { assert.strictEqual(s.places.length, 0, s.key + ' is in no drop table'); continue; }
     if (s.key === 'archer:n_quake') { assert.deepStrictEqual(s.places, [], 'it waits for a place'); continue; }

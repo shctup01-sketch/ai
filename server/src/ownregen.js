@@ -35,7 +35,7 @@ class OwnRegen {
       if (bk && K) { const g = K.chance(id, false); if (g === 0) return; if (g > 0 && !set) { rr = r.slice(); rr[1] = p = g; } } const key = !set && U ? keyOf(rr, false) : null, mul = (key ? U.mult(key) : 1) * (bk && wk && K ? K.weekMul(id) : 1); if (wk && W) { const q = W.p('draen', rr, T, t, mul); if (q >= 0) p = q; } else p = Math.min(1, p * mul);
       if (p > 0) L.push([nameOf(id), Math.max(1, Math.round(1 / p)), kind, wk ? 1 : 0, svOf(id)]); };
     if (O) { for (const r of O.L) if (r) put(r, 1); for (const r of O.X) put(r); } else { for (const r of baseOf(k)) if (r) put(r); for (const r of XDROP[k] || []) put(r); } if (K && K.auto && K.auto[k]) for (const [id, p] of K.auto[k]) if (!(O && O.M.has(id))) put([id, p]);
-    const by = q => L.filter(x => x[2] === q).sort((a, b) => b[4] - a[4]); return [...by('L'), ...by('B'), ...by('S'), ...by('G').slice(0, 3)].map(x => x.slice(0, 4)); }
+    const by = q => L.filter(x => x[2] === q).sort((a, b) => b[4] - a[4]); return [...by('L'), ...by('B'), ...by('S'), ...by('G').slice(0, 6)].map(x => x.slice(0, 4)); }
   view() { const M = {}, lk = z => z.lk ? 1 : 0, G = this.places().slice().sort((a, b) => a.lv - b.lv || a.hi - b.hi).map(g => ({ id: g.id, n: g.n, lv: g.lv, hi: g.hi, lk: lk(g.z), w: RG.MATE * (g.z.mo || 1), L: g.m.map(k => { if (!M[k]) { const w = worth(k); M[k] = { n: MT[k].name, lv: MT[k].lv, ag: MT[k].aggro ? 1 : 0, g: Math.round(w.g * 10) / 10, e: w.e, h: perHour(MT[k]), d: this.good(k) }; } const key = g.id + '|' + k; return [k, this.own.cur('regen', key).c, this.def(key).c, this.map.has(key) ? 1 : 0]; }) }));
     return { rev: this.own.rev, names: CN, share: this.own.cur('regen', 'share').s, share0: RG.RGN.sh, grounds: G, mobs: M }; }
 }

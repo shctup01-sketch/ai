@@ -17,7 +17,7 @@ const GRADES = [
   { k: 3, n: '영웅', mob: 1 / 600000, week: 0.5, boss: 1 / 40 },
   { k: 4, n: '전설', mob: 1 / 2000000, week: 0.2, boss: 1 / 120 }];
 const gradeOf = lv => lv <= 20 ? 0 : lv <= 35 ? 1 : lv <= 45 ? 2 : lv <= 60 ? 3 : 4;   /* the first grade of a skill, by its level (the game uses the same rule) */
-const BK = GD.BK || { BKBUY: { 15: 100000, 20: 150000, 25: 250000, 30: 400000, 35: 600000, 50: 1200000 }, BKSV: { 5: 100, 10: 300, 15: 800, 20: 3000, 25: 6000 } };
+const BK = GD.BK || { BKSV: { 5: 100, 10: 300, 15: 800, 20: 3000, 25: 6000 } };
 /* a drop-only book with no place of its own in the tables drops by its grade: the higher the grade, the harder the ground (monster levels) and the boss */
 const GBAND = [[11, 24], [21, 34], [31, 42], [51, 61], [62, 70]], GBOSS = [[1, 10], [11, 20], [21, 30], [31, 65], [66, 70]];
 const WAIT = new Set(['archer:n_quake']);   /* a book that stands in no table and gets no automatic place either: it drops only where the owner puts it by hand */ const WEEK0 = 2, PMAX = 100000000, CLSN = { knight: '기사', archer: '레인저 · 드루이드', mage: '마법사' }, JOBN = { r: '레인저', d: '드루이드' };
