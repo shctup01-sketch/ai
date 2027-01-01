@@ -6034,12 +6034,12 @@ function draw() {
       if (m.kind === 'scare') { if (m.dead && m.deadT > 0.5) continue; const a = m.dead ? Math.max(0, 1 - m.deadT * 2) : 1; if (!m.dead && scPic(m)) R = scDraw(m); else { spr(m.flash > 0.4 ? IMG.npcW : IMG.npc, NA[m.anim].r, m.f, m.x, m.z, a, m.flip, SZ.npc); R = sprRect(m.x, m.z, SZ.npc); } }
       else { const a = m.dead ? (MT[m.type] && MT[m.type].dragon ? +(m.deadT < DDT.end) : Math.max(0, Math.min(1, (4 - m.deadT) / 1.5))) : 1 - (m.spawnT || 0); if (a <= 0) continue; if (m.elite && !m.dead) { const X = sx(m.x), Y = sy(m.z, 0), rr = 0.62 * m.sc * PPM * (1 + Math.sin(clock * 4 + m.home[0]) * 0.06); g.save(); g.globalAlpha = 0.55 * a; g.strokeStyle = '#ffc94a'; g.lineWidth = 2; g.beginPath(); g.ellipse(X, Y, rr, rr * SP, 0, 0, 6.283); g.stroke(); g.restore(); } if (m.sum) drawFxBack(kx, ky, m); R = drawMob(m, a); } }
     // every static run in front of this one, drawn again over it, clipped to its rect (snapped to device pixels so the clip edge stays hard)
-    const o1 = it.o, B = it.m && R.b || R; let O;
+    const o1 = it.o, M = it.me || o1 || it.m ? cvBody(it) : null; let B = it.m && R.b || R, O; if (M) { const q = cvLean(it.me ? P : o1 || it.m) ? 14 : 2; B = [M[5] - q, M[5] + M[7] + q, M[6] - q, M[6] + M[8] + q]; }
     if (B[1] < cam.x || B[0] > cam.x + VW || B[3] < cam.y || B[2] > cam.y + VH) continue;
     if (o1) {   /* another player who stands still: what lies over them is looked for again only every sixteenth frame, and after a third of a second drawn as one picture (a crowd at rest in the village was hundreds of single pieces a frame) */
       if (o1.cx !== o1.x || o1.cz !== o1.z || o1.ck !== K || o1.cs !== ARR || o1.ci !== INSIDE) { o1.cx = o1.x; o1.cz = o1.z; o1.ck = K; o1.cs = ARR; o1.ci = INSIDE; o1.cO = null; pcovOff(o1); }
       if (!o1.cO || !((fno + o1.id) & 15)) { const n = coverRuns(query(R[0], R[1], R[2], R[3], it.z, 1), R), w = o1.cO; if (w && (n.length !== w.length || !n.every((v, i) => v === w[i]))) pcovOff(o1); o1.cO = n; }
-      O = o1.cO; if (!O.length) continue; if (pcovDraw(o1, O, R)) continue; }
+      O = o1.cO; if (!O.length) continue; if (pcovDraw(o1, O, B)) continue; }
     else { O = query(B[0], B[1], B[2], B[3], it.z, 1); if (it.cs || it.ring) { let n = 0; for (const o of O) if (!o.lo) O[n++] = o; O.length = n; } if (!O.length) continue; }
     const ca = Math.floor(B[0] * K), cb = Math.floor(B[2] * K), cw = Math.ceil(B[1] * K) - ca, ch = Math.ceil(B[3] * K) - cb, ent = it.n || it.m || it.dc || (it.me ? P : null); let cc = null;
     // a villager at his stall, a monster at rest, the hero swinging on the spot: the same cover every frame
@@ -6048,10 +6048,11 @@ function draw() {
     if (ent) { cc = ent.cov; const sameO = cc && cc.O.length === O.length && cc.O.every((o, i) => o === O[i]);
       if (!cc || !sameO || ca < cc.a || cb < cc.b || ca + cw > cc.a + cc.w || cb + ch > cc.b + cc.h || cc.seq !== ARR || cc.ins !== INSIDE || cc.k !== K) { if (cc) shut(cc.im); const px = it.dc ? 0 : Math.ceil(cw / 3), py = it.dc ? 0 : Math.ceil(ch / 3); cc = ent.cov = { a: ca - px, b: cb - py, w: cw + 2 * px, h: ch + 2 * py, O: O.slice(), seq: ARR, ins: INSIDE, k: K, n: 0, im: null, u: 0 }; } cc.u = clock;
       /* only something that has kept the same cover for a third of a second gets a snapshot: one made for a walker is thrown away a few steps later, and in a walled dungeon full of chasing monsters that was a new texture every frame */ if (!cc.im && !O.some(o => o.an) && ++cc.n >= (it.dc ? 2 : 20) && covN > 0 && cc.w * cc.h < 1.5e6) { covN--; let ok = true; const Rp = [cc.a / K, (cc.a + cc.w) / K, cc.b / K, (cc.b + cc.h) / K]; const im = snap(cc.w, cc.h, x => { x.imageSmoothingEnabled = false; const F = { k: K, x: -cc.a, y: -cc.b }; for (const o of O) if (!drawSpR(o, Rp, x, F)) ok = false; }); if (ok) cc.im = im; else { shut(im); cc.n = 0; } } }
-    const cim = cc && cc.im; if (cim) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cim, ca - cc.a, cb - cc.b, cw, ch, ca + T0x, cb + T0y, cw, ch); g.setTransform(K, 0, 0, K, T0x, T0y); } else { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(ca + T0x, cb + T0y, cw, ch); g.clip(); }
+    const cim = cc && cc.im; let lo = 1; for (const o of O) if (!o.lo) { lo = 0; break; } const cv = M && !lo && (it.me || it.m && it.m === P.target) && (UI.pc || (it.me ? P : it.m).anim === 'idle'), sf = !cv && (lo && M || it.cs || it.aura || it.ring || it.px);
+    if (cv) cvLay(it, M, O, B, cc, ca, cb, cw, ch); else if (cim) { if (sf) g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if (sf) cvClip(it, lo, M, ca, cb, cw, ch); g.drawImage(cim, ca - cc.a, cb - cc.b, cw, ch, ca + T0x, cb + T0y, cw, ch); if (sf) g.restore(); g.setTransform(K, 0, 0, K, T0x, T0y); } else { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); cvClip(it, lo, M, ca, cb, cw, ch); }
     const gm = it.m && !it.m.dead && it.m.kind === 'wolf' && GM2.length < 16 ? it.m : null, w4 = (R[1] - R[0]) * 0.3, mx0 = R[0] + w4, mx1 = R[1] - w4, my0 = R[2] + (R[3] - R[2]) * 0.45, my1 = R[3] - (R[3] - R[2]) * 0.2; let mc = false;
-    for (const o of O) { if (!cim) drawSpR(o, B, g, FG); if (it.me && o.x1 > hx0 && o.x0 < hx1 && o.y1 > hy0 && o.y0 < hy1 && occl(o, hx0, hx1, hy0, hy1)) HO.push(o); if (gm && !mc && o.x1 > mx0 && o.x0 < mx1 && o.y1 > my0 && o.y0 < my1 && occl(o, mx0, mx1, my0, my1)) { mc = true; GM2.push([gm, O]); } }
-    if (!cim) g.restore();
+    for (const o of O) { if (!cim && !cv) drawSpR(o, B, g, FG); if (it.me && o.x1 > hx0 && o.x0 < hx1 && o.y1 > hy0 && o.y0 < hy1 && occl(o, hx0, hx1, hy0, hy1)) HO.push(o); if (gm && !mc && o.x1 > mx0 && o.x0 < mx1 && o.y1 > my0 && o.y0 < my1 && occl(o, mx0, mx1, my0, my1)) { mc = true; GM2.push([gm, O]); } }
+    if (!cim && !cv) g.restore();
   }
   for (const q of GM2) mobSil(q[0], q[1]);
   ghostHero(HO);
@@ -6068,6 +6069,26 @@ function pcovDraw(o, O, R) { let c = o.pcov; o.cu = clock;
     const a = Math.max(Math.floor(R[0] * K), Math.floor(x0 * K) - 1), b = Math.max(Math.floor(R[2] * K), Math.floor(y0 * K) - 1), w = Math.min(Math.ceil(R[1] * K), Math.ceil(x1 * K) + 1) - a, h = Math.min(Math.ceil(R[3] * K), Math.ceil(y1 * K) + 1) - b; if (w < 1 || h < 1) return false;
     covN--; let ok = true; const im = snap(w, h, x => { x.imageSmoothingEnabled = false; const F = { k: K, x: -a, y: -b }; for (const q of O) if (!drawSpR(q, R, x, F)) ok = false; }); if (!ok) { shut(im); o.cn = 0; return false; } c = o.pcov = { im, a, b, w, h }; PCOVB += w * h * 4; }
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c.im, c.a + FG.x, c.b + FG.y); g.setTransform(K, 0, 0, K, FG.x, FG.y); return true; }
+/* What stands in front of a walker is laid over him once more, and only where he is. It used to be laid over his whole cell, far wider than he is: whatever is half see-through in it (blades of grass,
+   leaves, soft edges) then lay there twice and came out darker than round about, and a faint square went along with him. Now: blades of grass within an oval round him; and when something
+   taller is among it, over the hero and the one he fights, the cover is put together beside the screen, cut to the shape of the body as it was just drawn, and only then laid on
+   (on a phone while they stand: made anew for every step it costs a phone 2 ms a frame, and the box of the body alone is a quarter of what it was).
+   The body as it stands on the screen just now (castBox), or null: not one picture, or not drawn in this frame */
+function cvBody(it) { const m = it.m, e = it.me ? P : it.o || m; if (!e || m && (m.kind === 'scare' || m.dead && MT[m.type] && MT[m.type].dragon) || it.me && (P.ghosts || fx.some(o => o.t === 'bfx' && o.age >= 0 && !o.ent))) return null;
+  const b = castBox(e); return b && b[9] === sx(e.x) && b[10] === sy(e.z) ? b : null; }
+const cvLean = e => e.ln && e.lnU >= fno && !e.dead, CVC = [{ c: null, k: null }, { c: null, k: null }];   /* one canvas for the hero, one for his foe (of 256: a browser keeps smaller ones off the graphics card, and every picture would have to come back from there): made again only when he, his frame or the cover changes */
+function cvLay(it, M, O, B, cc, ca, cb, cw, ch) { const e = it.me ? P : it.m, ln = cvLean(e), S = CVC[it.me ? 0 : 1], k = S.k, im = cc && cc.im; let y0 = 1e9, x0 = 1e9, x1 = -1e9, y1 = -1e9, an = ln;
+  for (const o of O) { if (o.an) an = 1; if (o.x0 < x0) x0 = o.x0; if (o.x1 > x1) x1 = o.x1; if (o.y0 < y0) y0 = o.y0; if (o.y1 > y1) y1 = o.y1; }   /* only the part where the two meet */
+  const u = Math.max(0, Math.floor(x0 * K) - ca), v = Math.max(0, Math.floor(y0 * K) - cb), w = Math.min(cw, Math.ceil(x1 * K) - ca) - u, h = Math.min(ch, Math.ceil(y1 * K) - cb) - v, ox = ca + u, oy = cb + v; if (w < 1 || h < 1) return;
+  if (!k || an || k.cc !== cc || k.K !== K || k.pn !== PGAN || k.w !== w || k.h !== h || k.ox !== ox || k.oy !== oy || M.some((q, i) => q !== k.M[i])) { let c = S.c, ok = true; if (!c) { c = S.c = document.createElement('canvas'); c.width = c.height = 256; } if (c.width < w) c.width = (w + 63) & ~63; if (c.height < h) c.height = (h + 63) & ~63;
+    const x = c.getContext('2d', GPUC); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.imageSmoothingEnabled = false; x.clearRect(0, 0, c.width, c.height);
+    if (im) x.drawImage(im, cc.a - ox, cc.b - oy); else { const F = { k: K, x: -ox, y: -oy }, R = [ox / K, (ox + w) / K, oy / K, (oy + h) / K]; for (const o of O) if (!drawSpR(o, R, x, F)) ok = false; }
+    x.globalCompositeOperation = 'destination-in'; x.imageSmoothingEnabled = true; x.setTransform(K, 0, 0, K, -ox, -oy); if (ln) { const X = sx(e.x), Y = sy(e.z, 0); x.translate(X, Y); x.rotate(e.ln); x.translate(-X, -Y); } x.drawImage(M[0], M[1], M[2], M[3], M[4], M[5], M[6], M[7], M[8]);
+    S.k = ok && !an ? { cc, K, pn: PGAN, w, h, ox, oy, M: M.slice() } : null; }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(S.c, 0, 0, w, h, ox + FG.x, oy + FG.y, w, h); g.setTransform(K, 0, 0, K, FG.x, FG.y); }
+/* the part of the screen a cover is cut to: an oval where there is nothing but grass in it, and for what lies or floats as a round patch of light; the slanted box of a cast shade; else the box */
+function cvClip(it, lo, M, ca, cb, cw, ch) { const X = ca + FG.x, Y = cb + FG.y; g.beginPath(); if (it.cs && it.cs.csQ) { const q = it.cs.csQ; for (let i = 0; i < 8; i += 2) g.lineTo(q[i] * K + FG.x, q[i + 1] * K + FG.y); g.closePath(); }
+  else if (it.aura || it.ring || lo && M) g.ellipse(X + cw / 2, Y + ch / 2, cw / 2, ch / 2, 0, 0, 6.2832); else if (it.px && g.roundRect) g.roundRect(X, Y, cw, ch, Math.min(cw, ch) * 0.45); else g.rect(X, Y, cw, ch); g.clip(); }
 const sprRect = (x, z, sc) => { const X = sx(x) - AX * sc, Y = sy(z) - AY * sc, D = CELL * sc; return [X, X + D, Y, Y + D]; };
 // ---- the hero: the paladin's HD sprite (256px cells, one sheet per animation, 8 direction rows) ----
 const HC = 192, HS = 1.3 * SZ.hero; // sheet cell size (light pixel-art pass: 3/4 of the 256px render, drawn without smoothing)
@@ -6144,7 +6165,8 @@ function castDraw(e, al) { const b = castBox(e), up = Math.cos(0.5); e.csA = Mat
   const c = -CSK[0] / up, d = -CSK[1] * SP / up, ry = b[6] - b[10], f = Math.max(0, Math.min(0.4 * PPM, (ry + b[8]) * 0.6)) /* it begins at the foot that is set forward, not between the two */, X = sx(e.x) - c * f, Y = sy(e.z) + f * (1 - d), rx = b[5] - b[9], y0 = ry, y1 = ry + b[8], R = [X + rx + Math.min(c * y0, c * y1), X + rx + b[7] + Math.max(c * y0, c * y1), Y + Math.min(d * y0, d * y1), Y + Math.max(d * y0, d * y1)];
   if (R[1] < cam.x || R[0] > cam.x + VW || R[3] < cam.y || R[2] > cam.y + VH) return null;
   let s = castIm(b); if (!s) { s = e.csI && CSC.get(e.csI); if (!s) return null; } e.csI = s.key;
-  g.save(); g.globalAlpha = Math.min(1, CSK[2]) * e.csA * al; g.imageSmoothingEnabled = true; g.transform(1, 0, c, d, X, Y); g.drawImage(CSS, s.x, s.y, s.w, s.h, rx, ry, b[7], b[8]); g.restore(); return R; }
+  g.save(); g.globalAlpha = Math.min(1, CSK[2]) * e.csA * al; g.imageSmoothingEnabled = true; g.transform(1, 0, c, d, X, Y); g.drawImage(CSS, s.x, s.y, s.w, s.h, rx, ry, b[7], b[8]); g.restore();
+  { const q = e.csQ || (e.csQ = new Float64Array(8)), x1 = rx + b[7]; q[0] = X + rx + c * y0; q[2] = X + x1 + c * y0; q[4] = X + x1 + c * y1; q[6] = X + rx + c * y1; q[1] = q[3] = Y + d * y0; q[5] = q[7] = Y + d * y1; } return R; }
 // hero seen through a building or tree: a light rim around the silhouette plus the body at partial opacity
 let GH = null, GA = 0;
 // hero seen through whatever stands in front: the outline and faded body appear only on the hidden part, and only once a real share of the body is hidden
