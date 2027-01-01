@@ -14,14 +14,14 @@ const when = t => { if (!t) return '-'; const d = kst(t); return `${d.getUTCMont
 const dayLabel = day => { const d = new Date(day * DAY); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${WD[d.getUTCDay()]})`; };
 const SC = ['g', 'y', 'r'], SN = ['정상', '주의', '위험'];
 const pill = (s, t) => `<span class="pill ${s}">${esc(t)}</span>`;
-const TABS = [['home', '한눈에'], ['drop', '드랍 현황', 'drops'], ['odrop', '몬스터 드랍'], ['oregen', '사냥터 몬스터'], ['olegend', '전설급'], ['oshop', '상점 값'], ['ocraft', '제작'], ['oitem', '아이템 능력치'], ['omob', '몬스터 능력치'], ['ocodex', '백과사전'], ['ochg', '바꾼 것'], ['boss', '보스', 'boss'], ['skill', '스킬'], ['econ', '경제', 'economy'], ['people', '접속자', 'people'], ['watch', '이상 징후', 'alerts'], ['invite', '초대 코드'], ['trial', '시험 운영'], ['pay', '결제·설정', 'pay'], ['access', '관리자']];
+const TABS = [['home', '한눈에'], ['drop', '드랍 현황', 'drops'], ['odrop', '몬스터 드랍'], ['oregen', '사냥터 몬스터'], ['olegend', '전설급'], ['olbook', '전설 기술서'], ['oshop', '상점 값'], ['ocraft', '제작'], ['oitem', '아이템 능력치'], ['omob', '몬스터 능력치'], ['ocodex', '백과사전'], ['ochg', '바꾼 것'], ['boss', '보스', 'boss'], ['skill', '스킬'], ['econ', '경제', 'economy'], ['people', '접속자', 'people'], ['watch', '이상 징후', 'alerts'], ['invite', '초대 코드'], ['trial', '시험 운영'], ['pay', '결제·설정', 'pay'], ['access', '관리자']];
 /* the pages by what one comes for: each group has its own row */
-const GROUPS = [['드랍과 상점', ['drop', 'odrop', 'olegend', 'oregen', 'oshop', 'ocraft']], ['아이템과 몬스터', ['oitem', 'omob', 'skill', 'ocodex', 'boss']], ['사람과 경제', ['home', 'people', 'econ', 'watch', 'invite']], ['설정', ['ochg', 'trial', 'pay', 'access']]], last = {};
+const GROUPS = [['드랍과 상점', ['drop', 'odrop', 'olegend', 'olbook', 'oregen', 'oshop', 'ocraft']], ['아이템과 몬스터', ['oitem', 'omob', 'skill', 'ocodex', 'boss']], ['사람과 경제', ['home', 'people', 'econ', 'watch', 'invite']], ['설정', ['ochg', 'trial', 'pay', 'access']]], last = {};
 const GO = { pay: 'pay', drops: 'drop', alerts: 'watch', boss: 'boss', economy: 'econ', people: 'people', server: 'people' };
 const ROLE = { owner: '총괄', operator: '운영자', viewer: '보기 전용' };
 const ERR = { bad_login: '아이디, 비밀번호 또는 인증 숫자가 맞지 않아요.', locked: '여러 번 틀려서 잠시 잠겼어요. 1분 뒤에 다시 해 주세요.', slow_down: '너무 빨리 여러 번 시도했어요. 잠시 뒤에 다시 해 주세요.', need_code: '인증 앱의 숫자 6자리를 넣어 주세요.', role: '이 일을 할 권한이 없어요.', bad_input: '입력한 값을 다시 확인해 주세요.', id_taken: '이미 있는 아이디예요.', event_exists: '이미 예약됐거나 진행 중인 이벤트가 있어요. 먼저 끄고 다시 해 주세요.', forbidden: '요청이 막혔어요. 화면을 새로 고쳐 주세요.', off: '운영실이 꺼져 있어요.' };
 Object.assign(ERR, { no_acc: '그런 게임 계정이 없어요.', last_owner: '마지막 남은 주인 계정은 지울 수 없어요.', bad_pw: '지금 비밀번호가 맞지 않아요. (5번 틀리면 모든 기기에서 로그아웃돼요)', self: '자기 자신은 지울 수 없어요.', no_admin: '그런 관리자가 없어요.', locked: '여러 번 틀려서 잠시 잠겼어요. 조금 뒤에 다시 해 주세요.' });
-Object.assign(ERR, { off: '이 서버에서는 스킬 설정을 쓸 수 없어요.' });
+Object.assign(ERR, { off: '이 서버에서는 스킬 설정을 쓸 수 없어요.', lbook: '전설 기술서 목록에 있는 책이에요. 전설 기술서 화면에서 먼저 빼 주세요.' });
 const say = e => ERR[e] || '잘 안 됐어요. 잠시 뒤에 다시 해 주세요.';
 
 let me = null, lights = {}, D = null, pendAdj = {}, dur = 'week', evMult = 1.5, evHours = 48, timer = 0, dlgDo = null;
@@ -67,7 +67,7 @@ function show() { const k = cur(); for (const [t] of TABS) $(t).hidden = t !== k
 addEventListener('hashchange', () => { if (me && me.hold) return; show(); scrollTo(0, 0); });
 const OW = window.DRAEN_OWN({ $, esc, num, won, pill, api, confirmBox, toast, say, when, isOwner: () => !!me && me.role === 'owner' });
 const dropWk = async () => { await drop(); await OW.oweek(); };
-const LOAD = { odrop: OW.odrop, oregen: OW.oregen, oshop: OW.oshop, ocraft: OW.ocraft, oitem: OW.oitem, omob: OW.omob, ocodex: OW.ocodex, ochg: OW.ochg, olegend: OW.olegend, home, drop: dropWk, boss, skill, econ, people, watch, pay, access, invite, trial };
+const LOAD = { odrop: OW.odrop, oregen: OW.oregen, oshop: OW.oshop, ocraft: OW.ocraft, oitem: OW.oitem, omob: OW.omob, ocodex: OW.ocodex, ochg: OW.ochg, olegend: OW.olegend, olbook: OW.olbook, home, drop: dropWk, boss, skill, econ, people, watch, pay, access, invite, trial };
 async function load(k) { try { await LOAD[k](); } catch (e) { if (e.message !== 'login') toast(say(e.message)); } }
 
 /* ---- 한눈에 */
@@ -216,14 +216,14 @@ function drawSkill() { if (!SK) return; const own = me.role === 'owner', [c, , j
   $('skgr').innerHTML = SK.grades.map(g => `<tr><td><b>${esc(g.n)}</b></td><td>${num(g.mob)}마리에 1권</td><td>${num(g.boss)}번에 1권</td><td>한 주 ${g.week}권</td></tr>`).join('');
   $('skcls').innerHTML = SKC.map(x => `<button type="button" data-c="${x[0] + (x[2] || '')}" aria-pressed="${x[0] + (x[2] || '') === skCls}">${x[1]}</button>`).join('');
   const L = SK.skills.filter(o => o.cls === c && (!j || o.job === j)).sort((a, b) => a.lv - b.lv);
-  $('skills').innerHTML = L.map(o => { const v = skNow(o.key), how = skHow(v), ch = skDiff(o), dis = own && !o.lock ? '' : ' disabled';
+  $('skills').innerHTML = L.map(o => { const v = skNow(o.key), how = skHow(v), ch = skDiff(o), dis = own && !o.lock && !o.far ? '' : ' disabled';
     /* what it will be once applied is said of a book that is only now made to drop; one that is by drop already and has no place left, all of them set to 0, comes from nowhere */
-    const pl = o.places.map(p => esc(p.n) + (p.boss ? ' (우두머리)' : p.wk ? ' <i>주간</i>' : '')).concat(how === 'drop' && skHow(o) !== 'drop' && o.places.every(p => p.own) ? `적용하면 ${SK.bands[v.grade]}` : []).join(', ') || '-';
+    const pl = o.places.map(p => esc(p.n) + (p.boss ? ' (우두머리)' : p.wk ? ' <i>주간</i>' : p.lb ? ' <i>한 주 몫</i>' : '')).concat(how === 'drop' && skHow(o) !== 'drop' && o.places.every(p => p.own) ? `적용하면 ${SK.bands[v.grade]}` : []).join(', ') || '-';
     return `<div class="card sk${ch ? ' ch' : ''}" data-k="${esc(o.key)}"><h3>${esc(o.n)} ${pill('n', SK.grades[o.grade].n)} ${pill(o.base ? 'g' : 'n', HOWN[skHow(o)] + (o.shop && !o.base ? ' ' + num(o.price) : ''))}${o.changed ? ' ' + pill('y', '바꿈 · ' + esc(o.changed.by)) : ''}</h3>
       ${o.lock ? '<p class="sample">처음부터 가지고 시작하는 스킬이라 바꿀 수 없어요.</p>' : `<div class="skrow"><label>등급 <select data-f="grade"${dis}>${SK.grades.map(g => `<option value="${g.k}"${g.k === v.grade ? ' selected' : ''}>${esc(g.n)}</option>`).join('')}</select></label>
       <label>얻는 방법 <select data-f="how"${dis}>${Object.keys(HOWN).map(h => `<option value="${h}"${h === how ? ' selected' : ''}>${HOWN[h]}</option>`).join('')}</select></label>
       <label${how === 'shop' ? '' : ' hidden'}>상점 값 (루엔) <input data-f="price" type="number" inputmode="numeric" min="1" step="1000" value="${v.price || o.def.price || 100000}"${dis}></label></div>
-      <p class="sample">책이 나오는 곳: ${pl}</p>
+      ${o.far ? '<p class="sample">전설 기술서 목록에 있는 책이라 늘 전설이고, 한 주에 정해진 권수만 나와요. 바꾸려면 전설 기술서 화면에서 먼저 빼 주세요.</p>' : ''}<p class="sample">책이 나오는 곳: ${pl}</p>
       <div class="btns own">${ch ? `<button type="button" class="main" data-do="set">적용하기</button><button type="button" class="small" data-do="undo">고친 것 지우기</button>` : ''}${o.changed && !ch ? `<button type="button" class="small" data-do="reset">처음 값으로</button>` : ''}</div>`}</div>`; }).join('') || '<p class="sample">스킬이 없어요.</p>';
 }
 $('skcls').addEventListener('click', e => { const c = e.target.dataset.c; if (c) { skCls = c; drawSkill(); } });
@@ -333,7 +333,7 @@ async function start() {
     clearInterval(timer); timer = setInterval(async () => { if (document.hidden || $('holdgo').disabled) return; try { const m = await api('GET', 'me'); if (m.hold) await hold(); else await start(); } catch (e) { } }, 15000); return; }
   $('login').hidden = true; $('app').hidden = false; document.body.classList.toggle('view', me.role !== 'owner'); $('who').textContent = `${me.id} · ${ROLE[me.role] || me.role}`;
   tabs(); if (cur() !== 'home') { try { await home(); } catch (e) { } } show();
-  clearInterval(timer); timer = setInterval(async () => { if (document.hidden) return; try { if ((await api('GET', 'me')).hold) { if ($('dlg').open) $('dlg').close(); return start(); } } catch (e) { if (e.message === 'login') return; } if ($('dlg').open) return; const k = cur(); if (k === 'drop' && (changes().length || OW.typed())) return; if (k === 'watch' && document.activeElement && document.activeElement.tagName === 'TEXTAREA') return; if (k === 'access' || k === 'trial' || /^o(drop|shop|chg|legend)$/.test(k)) return; if (k === 'skill' && Object.keys(skEd).length) return; load(k); if (k !== 'home') home().catch(() => { }); }, 60000);
+  clearInterval(timer); timer = setInterval(async () => { if (document.hidden) return; try { if ((await api('GET', 'me')).hold) { if ($('dlg').open) $('dlg').close(); return start(); } } catch (e) { if (e.message === 'login') return; } if ($('dlg').open) return; const k = cur(); if (k === 'drop' && (changes().length || OW.typed())) return; if (k === 'watch' && document.activeElement && document.activeElement.tagName === 'TEXTAREA') return; if (k === 'access' || k === 'trial' || /^o(drop|shop|chg|legend|lbook)$/.test(k)) return; if (k === 'skill' && Object.keys(skEd).length) return; load(k); if (k !== 'home') home().catch(() => { }); }, 60000);
 }
 start();
 })();

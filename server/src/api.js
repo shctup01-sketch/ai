@@ -26,7 +26,7 @@
 const { Bucket } = require('./ratelimit');
 const { Atone } = require('./atone');
 const E = require('./econ'), Master = require('./master'), { Ops } = require('./ops'), { Weekly } = require('./weekly'), { Where } = require('./where'), { Exchange } = require('./exchange'), { Guild } = require('./guild'), { Stall } = require('./stall'), { Trade } = require('./trade'), { CharDel } = require('./chardel');
-const { Legend } = require('./legend');
+const { Legend } = require('./legend'), { Lbook } = require('./lbook');
 const READ_OPS = new Set(['atlook', 'dxls', 'gls', 'gme', 'vdls', 'trls', 'trpost', 'trunpost', 'trask', 'tracc', 'trno', 'trset', 'trlock']);   // ops that change nothing in the save
 // the fields only the server may raise; sent back to the client after an op or a clamped save
 const GUARDED = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'kills', 'job', 'mor', 'tpm'];
@@ -64,6 +64,7 @@ class Api {
     if (live) { live.gidOf = c => this.guild.gidOf(c); live.onFall = (srv, x, z, o) => this.ops.dropHere(srv, x, z, o); }   // player against player: one guild never fights itself; what a 카오틱 drops lies on the ground for anyone   // a boss's spoils on the ground, and their going, are shown to everyone near
     if (live && live.bossSt && !this.ops.bossStore) this.ops.bossStore = live.bossSt;   // boss kill times outlive a restart
     this.ops.legend = this.legend = new Legend({ db, set: own && own.K.legend ? () => own.K.legend.v : null, zoneAt: live && live.terrain ? (x, z) => live.terrain.zoneAt(x, z) : null, say: live ? (srv, id) => live.around(srv, 0, 0, Infinity, { t: 'lg', id }) : null }).run();   /* 전설급: a line for everyone in the realm */
+    this.ops.lbook = this.lbook = new Lbook({ db, legend: this.legend, set: own && own.K.lbook ? () => own.K.lbook.v : null, zoneAt: this.legend.zoneAt }).run();
     this.opAcc = new Map(); this.dx = new Exchange(db); this.guild = new Guild(db, { online: cid => !!(this.live && this.live.posOf && this.live.posOf(cid)) }); this.stall = new Stall(db); this.trade = new Trade(db, { online: cid => !(this.live && this.live.posOf) || !!this.live.posOf(cid) }); this.svc = [this.dx, this.guild, this.stall, this.trade, new Atone({ live: this.live, cfg })];   /* the item market is closed: things trade at stalls and hand to hand */
     { const L = Druid2.run(db); if (L.chars || L.guilds || L.stalls) console.log(`[druid2] ${L.gear} two-handers became staffs, ${L.chars} characters, ${L.guilds} storehouses, ${L.stalls} stalls touched, ${L.refund} 루엔 returned; the save file as it was: ${L.copy || 'not copied'}`); }   /* before the clearing below, which throws out what the game no longer knows */
     { const L = require('./legacy').cleanup(db); if (L.chars || L.removed) console.log(`[legacy] cleared: ${L.removed} listings/stored, ${L.chars} characters touched, ${L.refund} 루엔 returned`); }
@@ -75,7 +76,7 @@ class Api {
       for (const m of [this.authIp, this.callAcc, this.opAcc]) for (const [k, b] of m) if (b.full && b.full(now)) m.delete(k); }, 10 * 60 * 1000);
     this.gcT.unref();
   }
-  close() { clearInterval(this.gcT); clearInterval(this.delT); this.weekly.flush(); this.legend.close(); }
+  close() { clearInterval(this.gcT); clearInterval(this.delT); this.weekly.flush(); this.lbook.close(); this.legend.close(); }
 
   cors(req, res) {
     const o = req.headers.origin;

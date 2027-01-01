@@ -202,6 +202,7 @@ function rows(k) { const T = MT[k], D = dropT(k), R = [], put = (ids, p, n, lab,
     else if (key === '@b') put(['pc', 'ph', 'pw'], p, n, '물약 (용기 · 사냥꾼 · 지혜 중)');
     else if (key[0] === '@') put(DPOOL[key.slice(1)] || [], p, n, '무작위 장비', key.slice(1));
     else put([key], p, n); }
+  for (const [b, m] of G.LBF ? G.LBF.L : []) if (m === k || G.LBF.b.includes(k)) put([b], 1e-5, [1, 1]);   /* 전설 기술서: the week of the whole realm (server lbook.js); it stands with the rest, and like the rest without a number */
   for (const [id, c, n] of XDROP[k] || []) put([id], c, [n || 1, n || 1]);
   if (markDrop(T)) put(['tp_mark'], MARKP, [1, 1]); for (const [d, n] of DUNG) if ((FLOOR[k] || '').startsWith(n) || (ZOF[k] || []).some(z => z.n.startsWith(n))) put(['cp_' + d], CPART, [1, 1]);   /* 축순 · 그 던전의 나침반 부품 */
   // same single item twice (a table entry and a boss extra) → one row
@@ -269,13 +270,13 @@ function mobDet(k, boss) { const T = MT[k];
     ${statsHtml(k)}${elHtml(k)}${dropHtml(k)}`; }
 const srcHtml = (src, id) => `<div class="cx-src">${src.map(s => { const T = MT[s.k], z = T.boss ? FLOOR[s.k] : T.ani ? '동물 · ' + (ALORE[s.k] || [''])[0] : (zonesOf(s.k).map(z => z.n).filter((D => n => !D || n.startsWith(D[1]))(DUNG.find(d => 'cp_' + d[0] === id))).slice(0, 3).join(' · ')); return `<button class="cx-sr" data-a="cxgo_${T.boss ? 'boss' : 'mob'}_${s.k}">${mimg(s.k, 'cx-th', 'port')}<span><b>${esc(T.name)} ${lvTag(T)}</b><i>${esc(z || '')}</i></span></button>`; }).join('')}</div>`;
 /* 전설급: where it comes from, said once; the monsters that have it among their usual spoils follow as for any other thing */
-const lgSrc = id => { const F = G.LGF; if (!G.lgN(id) || !F.f && !F.b.length) return ''; return `<h5>전설급</h5>${F.f ? '<p class="hint">하르벤 들길과 풀숲 비탈, 폐허 묘지와 지하 묘실의 몬스터가 아주 드물게 줍니다.</p>' : ''}${F.b.length ? `<p class="hint">우두머리도 이따금 떨어뜨립니다: ${F.b.map(k => esc(MT[k].name)).join(', ')}</p>` : ''}`; };
+const lgSrc = id => { const F = G.LGF; if (!G.lgN(id) || IT[id].use === 'learn' || !F.f && !F.b.length) return ''; return `<h5>전설급</h5>${F.f ? '<p class="hint">하르벤 들길과 풀숲 비탈, 폐허 묘지와 지하 묘실의 몬스터가 아주 드물게 줍니다.</p>' : ''}${F.b.length ? `<p class="hint">우두머리도 이따금 떨어뜨립니다: ${F.b.map(k => esc(MT[k].name)).join(', ')}</p>` : ''}`; };
 function itemDet(id) { const it = IT[id], src = IDX[id] || [], rc = RC[id], use = USE[id];
   return `<div class="cx-ihd">${big(id)}<div><b class="${G.lgN(id)}">${esc(it.n)}</b><span>${G.lgN(id) ? '전설급 · ' : ''}${esc(ITK[itCat(id, it)])}${it.k && KNAME[it.k] && it.k !== 'wpn' ? ' · ' + KNAME[it.k] : ''}</span></div></div>
     <div class="cx-desc">${idesc(it)}</div>${it.pr && (SHOP_USE.includes(id) || it.use === 'learn' || !it.use && !it.st) ? `<p class="cx-shop"><img class="ico" src="${AV('icons/gold.webp')}" alt=""> 상점 판매 ${fmt(it.pr)} 루엔${it.tw ? ` · ${esc(townOf(it.tw, 'shop'))} 상인` : ' · 모든 마을 상인'}</p>` : ''}
     ${rc ? `<p class="cx-shop cx-mk">제작 · ${WHO[rc[0][0]]} · ${rc[0].slice(4).map(([m, n]) => esc(IT[m].n) + ' ×' + n).join(', ')} · 수수료 ${rc[0][3] ? fmt(rc[0][3]) + ' 루엔' : '없음'} <button class="btn" data-a="cxgo_craft_${id}">제작 탭에서 보기</button></p>` : ''}
     ${use ? `<h5>쓰는 곳 <small>${use.length}가지</small></h5><div class="cx-chips">${use.map(u => `<button class="cx-chip" data-a="cxgo_craft_${u}">${esc(IT[u].n)}</button>`).join('')}</div>` : ''}
-    ${lgSrc(id)}${G.lgN(id) && !src.length ? '' : src.length ? `<h5>주는 몬스터 <small>${src.length}종</small></h5>` + srcHtml(src, id)
+    ${lgSrc(id)}${G.lgN(id) && IT[id].use !== 'learn' && !src.length ? '' : src.length ? `<h5>주는 몬스터 <small>${src.length}종</small></h5>` + srcHtml(src, id)
       : !canGet(id) && !baseBk().has(id) && anyDrop(id) ? `<h5>주는 몬스터</h5><p class="hint">이 물건은 ${FARLAND}.</p>` : `<p class="hint">${it.pr ? '몬스터는 떨어뜨리지 않고, 상점에서 살 수 있습니다.' : rc ? '몬스터가 떨어뜨리지 않고, 제작으로 만듭니다.' : baseBk().has(id) ? '처음부터 주어지는 스킬의 책이라 몬스터가 떨어뜨리지 않습니다.' : bookSet().has(id) || it.k === 'mat' ? '' : '몬스터가 떨어뜨리지 않는 물건입니다 (보상 · 상점 등).'}</p>`.replace('<p class="hint"></p>', '<h5>주는 몬스터</h5><p class="hint">아직 구할 수 없는 물건입니다.</p>')}`; }   /* a drop-only thing (a skill book, a material) no monster gives yet: 준비 중, never an empty place */
 // ---- 제작 탭: 제작품 → 장인 · 수수료 · 재료, 재료를 누르면 얻는 곳과 쓰는 곳 (확률은 보여 주지 않는다). 게임의 제작 화면과 같은 RCP를 읽는다
 const WHO = new Proxy({ smith: '대장장이', tailor: '재봉사', jeweler: '세공사' }, { get: (t, k) => t[k] || k !== 'off' && G.npcName(k) || '' }), CRK = { all: '전체', wpn: '무기', arm: '방어구', acc: '장신구', arr: '화살', mid: '재료 업그레이드', etc: '물약 · 도구' };

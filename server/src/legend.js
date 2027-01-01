@@ -43,7 +43,7 @@ class Legend {
     const d = this.d = db.d; d.exec(`CREATE TABLE IF NOT EXISTS legend_week (wk INTEGER NOT NULL, srv TEXT NOT NULL, q INTEGER NOT NULL DEFAULT -1, out INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (wk, srv));
       CREATE TABLE IF NOT EXISTS legend_log (n INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, srv TEXT NOT NULL, src TEXT NOT NULL, mob TEXT NOT NULL, item TEXT NOT NULL, cid TEXT NOT NULL DEFAULT '', got INTEGER NOT NULL DEFAULT 0); CREATE INDEX IF NOT EXISTS legend_log_t ON legend_log(t);`);
     const q = s => d.prepare(s); this.q = { get: q('SELECT q, out, n FROM legend_week WHERE wk = ? AND srv = ?'), q: q('INSERT INTO legend_week (wk, srv, q) VALUES (?, ?, ?) ON CONFLICT (wk, srv) DO UPDATE SET q = excluded.q WHERE q < 0'), n: q('INSERT INTO legend_week (wk, srv, n) VALUES (?, ?, ?) ON CONFLICT (wk, srv) DO UPDATE SET n = n + excluded.n'),
-      take: q('UPDATE legend_week SET out = out + 1 WHERE wk = ? AND srv = ? AND out < q'), log: q('INSERT INTO legend_log (t, srv, src, mob, item, cid, got) VALUES (?, ?, ?, ?, ?, ?, ?)'), got: q('UPDATE legend_log SET cid = ?, got = ? WHERE n = ? AND t = ? AND item = ? AND got = 0'), srvs: q("SELECT DISTINCT srv FROM legend_week WHERE wk >= ? AND srv != ''"), weeks: q("SELECT wk, srv, q, out, n FROM legend_week WHERE srv != '' ORDER BY wk DESC, srv LIMIT 60"), logs: q('SELECT t, srv, src, mob, item, cid, got FROM legend_log ORDER BY n DESC LIMIT 200') }; }
+      take: q('UPDATE legend_week SET out = out + 1 WHERE wk = ? AND srv = ? AND out < q'), log: q('INSERT INTO legend_log (t, srv, src, mob, item, cid, got) VALUES (?, ?, ?, ?, ?, ?, ?)'), got: q('UPDATE legend_log SET cid = ?, got = ? WHERE n = ? AND t = ? AND item = ? AND got = 0'), srvs: q("SELECT DISTINCT srv FROM legend_week WHERE wk >= ? AND srv != ''"), weeks: q("SELECT wk, srv, q, out, n FROM legend_week WHERE srv != '' ORDER BY wk DESC, srv LIMIT 60"), logs: q('SELECT t, srv, src, mob, item, cid, got FROM legend_log WHERE substr(item, 1, 3) != \'bk_\' ORDER BY n DESC LIMIT 200') }; }
   run(every) { this.at = this.now(); this.timer = setInterval(() => { try { this.tick(); } catch (e) { console.error('[legend]', e.message); } }, every || 5000); this.timer.unref(); return this; }
   close() { if (this.timer) clearInterval(this.timer); this.timer = null; if (this.at) this.hour(this.now()); this.flush(); }
   // the count of kills is kept in memory and written now and then (never inside a request); the week's number is settled as the week begins
@@ -54,7 +54,8 @@ class Legend {
   row(w, srv) { let r = this.q.get.get(w, srv); if (r && r.q >= 0) return r; const S = this.set(); this.q.q.run(w, srv, S.lo + Math.floor(this.R() * (S.hi - S.lo + 1))); return this.q.get.get(w, srv); }
   kills(w, srv) { const r = this.q.get.get(w, srv); return (r ? r.n : 0) + (this.n.get(w + '|' + srv) || 0); }
   /* a week that was counted only in part stands for a whole one of the same kind; less than a day of it says nothing */
-  last(w, srv) { const n = this.kills(w, srv), u = this.q.get.get(w, ''); if (!u) return n; const part = u.n * 1000 / WEEK; return part < 1 / 7 ? 0 : n / Math.min(1, part); }
+  part(w) { const u = this.q.get.get(w, ''); return u ? Math.min(1, u.n * 1000 / WEEK) : 1; }
+  last(w, srv) { const part = this.part(w); return part < 1 / 7 ? 0 : this.kills(w, srv) / part; }
   p(srv, r, t) { const w = week(t), n = this.last(w - 1, srv); return n > 0 ? Math.min((r.q - r.out) / Math.max(1, n * (start(w + 1) - t) / WEEK), 1 / TOP) : 1 / NEW; }
   one() { const L = this.set().ids; return L[Math.floor(this.R() * L.length)]; }
 
@@ -63,9 +64,12 @@ class Legend {
   field(ctx, d, type, T, x, z, t, lv) { if (T.ani || T.boss || T.dragon || int(lv) - T.lv > GAP || !land(this.zoneAt(x, z))) return null;
     const w = week(t), k = w + '|' + ctx.srv; this.n.set(k, (this.n.get(k) || 0) + 1); if (!this.set().on) return null;
     const r = this.row(w, ctx.srv); if (r.out >= r.q || this.R() >= this.p(ctx.srv, r, t) || !this.q.take.run(w, ctx.srv).changes) return null;
-    const id = this.one(); E.give(d, id, 1, { en: 0 }); this.q.log.run(t, ctx.srv, 'field', type, id, ctx.cid, t); this.box.push([ctx.srv, id]); return { id }; }
+    const id = this.one(); E.give(d, id, 1, { en: 0 }); this.note(ctx, 'field', type, id, t); return { id }; }
+  /* what came, kept and to be told (lbook.js too) */
+  note(ctx, src, type, id, t) { this.q.log.run(t, ctx.srv, src, type, id, ctx.cid, t); this.box.push([ctx.srv, id]); }
+  line(srv, type, id, t) { return Number(this.q.log.run(t, srv, 'boss', type, id, '', 0).lastInsertRowid); }
   // a boss fallen: lies with its other spoils → { id, n: the line of the record } or null
-  boss(srv, type, t) { const S = this.set(); if (!S.on || !(S.b > 0) || !BOSSES.includes(type) || this.R() >= 1 / S.b) return null; const id = this.one(); return { id, n: Number(this.q.log.run(t, srv, 'boss', type, id, '', 0).lastInsertRowid) }; }
+  boss(srv, type, t) { const S = this.set(); if (!S.on || !(S.b > 0) || !BOSSES.includes(type) || this.R() >= 1 / S.b) return null; const id = this.one(); return { id, n: this.line(srv, type, id, t) }; }
   /* g: what lay on the ground { lg: the line of the record, t, id, ty }. A line that was not kept is written now */
   got(g, ctx, t) { const id = g.id; if (!this.q.got.run(ctx.cid, t, g.lg, g.t, id).changes) this.q.log.run(g.t, ctx.srv, 'boss', g.ty, id, ctx.cid, t); this.box.push([ctx.srv, id]); }
   // told once what happened is kept (api.js): what was given, never who or where

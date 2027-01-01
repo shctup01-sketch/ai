@@ -41,7 +41,7 @@ async function main() {
     A.route('POST', 'hero3d/clear', 'owner', a => { const was = h3.tag, i = h3.clear(); A.audit(a.id, 'hero3d.clear', '', was, '', '3D 캐릭터 대신 그림으로'); return i; }); }
   gw.api.invite = new Invite({ cfg, db, admin: gw.admin, live: gw.live });
   const trial = gw.api.trial = new Trial({ db, admin: gw.admin, live: gw.live, stats, invite: gw.api.invite });
-  const control = new Control({ cfg, db, admin: gw.admin, stats, tune, skc, weekly: gw.api.weekly, live: gw.live, trial, own, align, legend: gw.api.legend }); control.mapcopy = copied;
+  const control = new Control({ cfg, db, admin: gw.admin, stats, tune, skc, weekly: gw.api.weekly, live: gw.live, trial, own, align, legend: gw.api.legend, lbook: gw.api.lbook }); control.mapcopy = copied;
   const ctlT = setInterval(() => { try { control.tick(); } catch (e) { console.error('[control]', e); } try { trial.tick(); } catch (e) { console.error('[trial]', e); } }, 60e3); ctlT.unref();
   gw.hold = null; shut = () => { gw.api.close(); stats.close(); db.close(); };
   /* the ground of the whole world, a block at a time between the ticks, so that nobody walks onto one that has to be read first */
