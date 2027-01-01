@@ -32,7 +32,7 @@ test('asked about once more: an hour that gives over 15 % more or less, and a mo
 });
 
 test('the good things of a monster: 명품, 스킬북, 강화 주문서 and the dearest gears, as often as they come now; the count of the week is as it was', () => {
-  const t = boot(), of = k => t.K.view().mobs[k].d; const w = of('w23'); assert.deepEqual(w.map(d => d[2]), ['B', 'S', 'G', 'G', 'G', 'G', 'G', 'G']); assert.equal(w.find(d => d[2] === 'S')[3], 1); assert.deepEqual(w.filter(d => d[2] === 'G').map(d => d[1]).sort((a, b) => a - b), [500, 500, 800, 1000, 2000, 3000]); assert.deepEqual(of('w10').map(d => d[2]), ['L', 'G']);
+  const t = boot(), of = k => t.K.view().mobs[k].d; const w = of('w23'); assert.deepEqual(w.map(d => d[2]), ['B', 'S', 'S', 'G', 'G', 'G', 'G', 'G', 'G']); assert.equal(w.find(d => d[2] === 'S')[3], 1); assert.deepEqual(w.filter(d => d[2] === 'G').map(d => d[1]).sort((a, b) => a - b), [500, 500, 800, 1000, 2000, 3000]); assert.deepEqual(of('w10').map(d => d[2]), ['L', 'S', 'G']);
   const s = of('w10')[0]; assert.equal(s[3], 1); const wk = Math.floor((NOW + 9 * 3600e3 - 4 * 86400e3) / (7 * 86400e3)); for (let i = 0; i < 500000; i += 100000) t.weekly.add(wk - 1, 'draen', 'k:' + MT.w10.gid, 100000); const m = of('w10')[0]; assert.notEqual(m[1], s[1], 'follows the week');
   const id = GD.DROP.w10[2].find(r => r[5] === 'L')[0]; t.own.set('drop', [{ key: 'w10|' + id, v: { one: 777 } }], 'o'); assert.deepEqual(of('w10')[0].slice(1), [777, 'L', 0], 'set by hand: that number, and it does not follow the week'); t.own.resetAll(['drop'], 'o');
 });

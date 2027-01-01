@@ -20,7 +20,7 @@ let SCRB = 0; for (const k in GD.BOSSDROP || {}) if (GD.BOSSDROP[k].some(r => r[
 // the watched lines: name, why it matters in a few words, this week's target for the whole realm (null: no target)
 const { OWN } = require('./econ');
 const LINES = [
-  { key: 'day_mob', get name() { return IT.scrW.n + ' (일반 몬스터)'; }, goal: Q.D * 4 }, { key: 'zel_mob', get name() { return IT.scrA.n + ' (일반 몬스터)'; }, goal: Q.Z * 4 },
+  { key: 'day_mob', get name() { return IT.scrW.n + ' (일반 몬스터)'; }, get goal() { return Q.D; } }, { key: 'zel_mob', get name() { return IT.scrA.n + ' (일반 몬스터)'; }, get goal() { return Q.Z; } },
   { key: 'day_boss', get name() { return IT.scrW.n + ' (보스 확정)'; }, goal: SCRB, fixed: 1 }, { key: 'zel_boss', get name() { return IT.scrA.n + ' (보스 확정)'; }, goal: SCRB, fixed: 1 },
   { key: 'lux_boss', name: '명품 (보스)', goal: LUX.size * Q.L }, { key: 'lux_mob', name: '명품 (일반 몬스터)', goal: LUX.size * Q.L },
   { key: 'book_boss', name: '스킬북 (보스)', goal: BOOKS.size * Q.B }, { key: 'book_mob', name: '스킬북 (일반 몬스터)', goal: BOOKS.size * Q.B },

@@ -2,7 +2,7 @@
 // 직접 지정: 몬스터의 능력치(kind mob)와 이름(kind mname). key = 몬스터. 값 = 숫자들 (F)
 //   늘 처음 값(MT0, RAID0)에서 다시 얹는다. 값을 바꾸면 그 몬스터의 표를 새것으로 갈아 끼운다: 이미 나와 있는 몬스터는 태어날 때의 표(m.T)를 끝까지 쓰고, 다음에 나오는 것부터 새 값이다
 //   이름으로 셈하는 것은 없다. 종을 가리키는 것은 모두 안쪽 번호(gid: 처음 이름이 같은 것끼리 하나)다
-const E = require('./econ'), { GD, MT, ELEM } = E, { mrEv } = require('./wild'), { bossAt, BOSS_HR } = require('./bosstime'), { reband, band } = require('./weekly'), { might } = require('./ownitem');
+const E = require('./econ'), { GD, MT, ELEM } = E, { mrEv } = require('./wild'), { bossAt, BOSS_HR } = require('./bosstime'), { might } = require('./ownitem');
 const RAID = GD.RAID || (GD.RAID = {}), RESP = [3.3, 6];   /* wild.js: re x 3 x (0.8 ~ 1.4), and 6 seconds lying there */
 const KEYS = Object.keys(MT).filter(t => MT[t].name && !/^(pet|f_)|^scare/.test(t)), isKey = new Set(KEYS), MT0 = {}, RAID0 = {};
 for (const k of KEYS) MT0[k] = MT[k]; for (const k in RAID) RAID0[k] = RAID[k];
@@ -30,7 +30,7 @@ function build(k, v) { const T0 = MT0[k], D = B[k], T = Object.assign({}, T0), c
   T.lv0 = T0.lv; T.lv = v.lv; if (!RAID0[k] && ch('hp')) T.hp = v.hp; if (ch('lo') || ch('hi')) T.dmg = [1, v.hi - v.lo + 1, v.lo - 1]; if (ch('hit')) T.hitB = v.hit; if (ch('ac')) T.ac = v.ac; if (ch('mr')) T.mr = v.mr; if (ch('cd')) T.cdm = v.cd / D.cd; if (ch('rng')) T.rg = v.rng; if (ch('mv')) T.pace = v.mv;
   if (ch('ag')) { T.aggro = v.ag; if (v.ag > 0) { T.ag0 = v.ag; T.calm = 0; } } if (ch('re')) T.re = (v.re - RESP[1]) / RESP[0]; if (ch('exp')) T.exp = v.exp / (T0.tank || 1); if (ch('gp') || ch('g0') || ch('g1') || GLV(T) !== GLV(T0)) T.gd = [v.gp / 100, begin(k, v.g0), v.g1, Math.max(GD.GOLDMAX * GLV(T0), v.g1), GLV(T0), v.g0]; return T; }
 const raidOf = (k, v) => { const R = RAID0[k], D = B[k]; return R && Object.assign({}, R, { hp: v.hp, rg: v.rg }, v.lo !== D.lo || v.hi !== D.hi ? { dm: 1 } : {}); };
-function put(mob) { for (const k of KEYS) { const v = ST.v.get(k), s = v ? JSON.stringify(v) : '', was = ST.mk.get(k) || ''; if (s !== was) { ST.mk.set(k, s); MT[k] = v ? build(k, v) : MT0[k]; if (RAID0[k]) RAID[k] = v ? raidOf(k, v) : RAID0[k]; } } for (const k of KEYS) { const h = TWIN[N0[k]][0], e = ST.e.get(h) || EL0[k]; MT[k].name = ST.n.get(h) || N0[k]; MT[k].elt = e.elt; MT[k].sil = e.sil; } if (mob) reband(); }
+function put() { for (const k of KEYS) { const v = ST.v.get(k), s = v ? JSON.stringify(v) : '', was = ST.mk.get(k) || ''; if (s !== was) { ST.mk.set(k, s); MT[k] = v ? build(k, v) : MT0[k]; if (RAID0[k]) RAID[k] = v ? raidOf(k, v) : RAID0[k]; } } for (const k of KEYS) { const h = TWIN[N0[k]][0], e = ST.e.get(h) || EL0[k]; MT[k].name = ST.n.get(h) || N0[k]; MT[k].elt = e.elt; MT[k].sil = e.sil; } }
 
 // ---- what the numbers mean: heroes of the monster's level in the usual gear of that level, plain blows alone
 const mix = [['k', '기사'], ['r', '레인저'], ['d', '드루이드'], ['m', '마법사']], WAIT = 4.5;   /* walking from one to the next */
@@ -51,8 +51,7 @@ class OwnMob {
   // ch: [{ key, was, v, back }]
   check(next, ch) { const warn = []; for (const c of ch) { if (c.back) continue; const k = c.key, v = c.v, D = B[k], nm = `${nameNow(k)}(Lv${v.lv})`, g = goldAvg(v, k), g0 = goldAvg(D, k), R = RAID0[k];
       if (v.exp > D.exp * 2) warn.push(D.exp > 0 ? `${nm}: 경험치가 처음의 ${r1(v.exp / D.exp)}배예요. (${num(D.exp)} → ${num(v.exp)})` : `${nm}: 처음에는 경험치를 주지 않던 몬스터예요.`); if (g > g0 * 2) warn.push(g0 > 0 ? `${nm}: 루엔이 처음의 ${r1(g / g0)}배예요.` : `${nm}: 처음에는 루엔을 주지 않던 몬스터예요.`);
-      if (v.lv !== c.was.lv) { const a = band(c.was.lv), b = band(v.lv), z = E.GD.DROP[k] && E.GD.DROP[k][2].some(r => r[5] === 'Z' || r[5] === 'D'); if (z && a !== b) warn.push(`${nameNow(k)}: 레벨 구간이 Lv${a * 10 + 1}~${a * 10 + 10}에서 Lv${b * 10 + 1}~${b * 10 + 10}으로 옮겨져, 강화 주문서도 새 구간의 몫에서 나와요.`);
-        if (this.skc) { const x = this.skc.booksAt(k, c.was.lv), y = this.skc.booksAt(k, v.lv), out = x.filter(i => !y.includes(i)), into = y.filter(i => !x.includes(i)), say = L => L.slice(0, 4).join(', ') + (L.length > 4 ? ` 등 ${L.length}권` : ''); if (out.length || into.length) warn.push(`${nameNow(k)}: 레벨로 정해지는 스킬북이 달라져요.${out.length ? ' 안 나옴: ' + say(out) + '.' : ''}${into.length ? ' 새로 나옴: ' + say(into) + '.' : ''}`); } }
+      if (v.lv !== c.was.lv) { if (this.skc) { const x = this.skc.booksAt(k, c.was.lv), y = this.skc.booksAt(k, v.lv), out = x.filter(i => !y.includes(i)), into = y.filter(i => !x.includes(i)), say = L => L.slice(0, 4).join(', ') + (L.length > 4 ? ` 등 ${L.length}권` : ''); if (out.length || into.length) warn.push(`${nameNow(k)}: 레벨로 정해지는 스킬북이 달라져요.${out.length ? ' 안 나옴: ' + say(out) + '.' : ''}${into.length ? ' 새로 나옴: ' + say(into) + '.' : ''}`); } }
       if (R && (v.hp !== D.hp || v.rg !== D.rg)) { const s = R.n * R.c - v.rg > 0 ? v.hp / (R.n * R.c - v.rg) : Infinity; if (s > R.enr) warn.push(`${nm}: 권장 인원 ${R.n}명이 쉬지 않고 쳐도 ${s === Infinity ? '회복이 더 빨라 잡을 수 없어요' : `약 ${Math.round(s / 60)}분이 걸려, ${R.enr / 60}분 뒤의 광폭화 전에 못 잡아요`}.`); } }
     return { err: [], warn }; }
   info(ch) { return { eff: ch.slice(0, 12).map(c => [c.key, means(c.key, c.was), means(c.key, c.v)]) }; }
@@ -60,7 +59,7 @@ class OwnMob {
   val(k, v) { return this.part(k, v, v) || '처음 값'; }
   first(k, v) { return this.part(k, v, B[k]) || '지금과 같아요'; }
   say(k, v) { return `${nameNow(k)}: ${this.val(k, v)}`; }
-  apply(map) { ST.v = map; put(1); if (this.skc) this.skc.autos(); }
+  apply(map) { ST.v = map; put(); if (this.skc) this.skc.autos(); }
   pub() { const o = {}; for (const [k, v] of ST.v) { o[k] = Object.assign({}, v); if (RAID0[k]) o[k].dm = RAID[k].dm; if (MT[k].gd) o[k].gd = MT[k].gd; } return o; }
   view() { const w = this.world(), Z = {}, open = new Set(), kills = {}, t = this.now(); if (w) { for (const z of w.zones || []) if (Array.isArray(z.m) && !z.lk) for (const q of new Set(z.m)) { (Z[q] = Z[q] || []).push(z.n); open.add(q); } for (const b of w.bosses || []) open.add(b[0]); for (const f of w.fauna || []) open.add(f[0]); }
     if (this.stats) { const { dayOf } = require('./stats'), d1 = dayOf(t); this.stats.flush && this.stats.flush(t); for (const r of this.stats.d.prepare('SELECT mob, SUM(n) n FROM kills_day WHERE day >= ? AND day < ? GROUP BY mob').all(d1 - 7, d1)) kills[r.mob] = r.n; }

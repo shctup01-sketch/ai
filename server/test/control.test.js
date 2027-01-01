@@ -37,7 +37,7 @@ test('every page answers on an empty server; the lights say what is wrong in pla
     const S = (await T.call('GET', '/admin/api/summary', null, T.own)).j; assert.equal(S.lights.length, 7); assert.equal(S.big.length, 4);
     const L = Object.fromEntries(S.lights.map(l => [l.k, l])); assert.equal(L.pay.s, 2); assert.match(L.pay.say, /시험 결제/); assert.equal(L.alerts.s, 0); assert.equal(L.server.s, 0);
     const D = (await T.call('GET', '/admin/api/drops', null, T.own)).j; assert.equal(D.rows.length, 9); assert.equal(D.week_start, weekStart(T.now())); assert.equal(D.week_end - D.week_start, 7 * 86400e3);
-    const R = Object.fromEntries(D.rows.map(r => [r.key, r])); assert.equal(R.day_mob.goal, 56); assert.equal(R.zel_boss.fixed, 1); assert.equal(R.zel_boss.can, 0); assert.equal(R.lux_boss.can, 1); assert.deepEqual(R.lux_boss.one_in, [14, 14]); assert.ok(R.lux_mob.one_in[0] > 50000); assert.equal(R.mr.goal, null); assert.ok(R.mr.one_in[0] >= 500 && R.mr.one_in[1] <= 5000);
+    const R = Object.fromEntries(D.rows.map(r => [r.key, r])); assert.equal(R.day_mob.goal, 60); assert.equal(R.zel_boss.fixed, 1); assert.equal(R.zel_boss.can, 0); assert.equal(R.lux_boss.can, 1); assert.deepEqual(R.lux_boss.one_in, [14, 14]); assert.ok(R.lux_mob.one_in[0] > 50000); assert.equal(R.mr.goal, null); assert.ok(R.mr.one_in[0] >= 500 && R.mr.one_in[1] <= 5000);
     const St = (await T.call('GET', '/admin/api/settings', null, T.own)).j; assert.ok(St.rows.find(r => r.k === 'CASH_TEST').bad); assert.ok(!JSON.stringify(St).match(/password|secret|tok/i));
     const B = (await T.call('GET', '/admin/api/bosses', null, T.own)).j; assert.equal(B.rows.length, 10); assert.deepEqual(B.rows.find(r => r.id === 'draen').hours, [21]);
   } finally { T.stop(); }

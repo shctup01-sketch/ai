@@ -347,7 +347,7 @@ test('a boss gives its fixed reward every time and a luxury piece about once in 
 test('big monsters no longer roll the extra gear and scroll lines; plain gear drops at the table chance', () => {
   const R = seeded(12), N = 200000; let scr = 0, helm = 0, other = 0;
   for (let i = 0; i < N; i++) { const [LT] = E.loot({ type: 'h_lizard' }, HERO(5), 1, R); for (const l of LT) { if (l[0] === 'scrA' || l[0] === 'scrW') scr++; else if (l[0] === 'hm_iron') helm++; else if (E.IT[l[0]].gear && l[0] !== 'bt_dog') other++; } }
-  assert.equal(other, 0); assert.ok(scr < 40, 'scrolls ' + scr); assert.ok(Math.abs(helm / N - 1 / 300) < 0.15 / 300, 'helm ' + helm / N);
+  assert.equal(other, 0); assert.ok(Math.abs(scr / N - 1 / 3000) < 0.3 / 3000, 'scrolls ' + scr); assert.ok(Math.abs(helm / N - 1 / 300) < 0.15 / 300, 'helm ' + helm / N);
 });
 
 test('materials: 5% for the common-gear ones, 4% for the rest, one at a time', () => {
@@ -372,16 +372,30 @@ test('weekly share: chance = target / last week kills, first week uses the table
   assert.ok(Math.abs(W.p('s', bl, T28, t) - 2 / 300000) < 1e-12);                                 // books: 2 a week
 });
 
-test('weekly share of the enchant scrolls is by level band, and the week turns on Monday 00:00 in Seoul', () => {
-  let t = Date.UTC(2026, 11, 20, 14, 59); const W = new Weekly({ now: () => t });                // Sunday 23:59 KST
+test('enchant scrolls: each monster at its own rate; once last week comes to more than the share of a week all of them are thinned alike, and never does one come more often', () => {
+  let t = Date.UTC(2026, 11, 20, 14, 59); const W = new Weekly({ now: () => t }), M = E.MT, { OWN } = E;                // Sunday 23:59 KST
   const w0 = W.week(t); assert.equal(W.week(t + 60e3), w0 + 1); assert.equal(W.week(t + 60e3 + 7 * 86400e3 - 1), w0 + 1);
-  const zl = k => E.GD.DROP[k][2].find(r => r[5] === 'Z');
-  for (let i = 0; i < 40000; i++) W.count('s', E.MT.h_lizard, 5, t); for (let i = 0; i < 30000; i++) W.count('s', E.MT.x_toadfolk, 8, t);
-  for (let i = 0; i < 50000; i++) W.count('s', E.MT.h_lizard, 30, t);                               // far below the hunter's level: not counted
-  t += 60e3; assert.ok(Math.abs(W.p('s', zl('h_lizard'), E.MT.h_lizard, t) - 14 / 70000) < 1e-12); assert.ok(Math.abs(W.p('s', zl('x_toadfolk'), E.MT.x_toadfolk, t) - 14 / 70000) < 1e-12);
-  assert.equal(W.p('s', zl('w13'), E.MT.w13, t), zl('w13')[1]);                                   // the next band has no history
-  const W2 = new Weekly({ now: () => t }); W2.count('s', E.MT.h_lizard, 5, t - 60e3 - 1); t += 0; assert.equal(W2.p('s', zl('h_lizard'), E.MT.h_lizard, t), zl('h_lizard')[1] * 10); assert.equal(W2.p('s', zl('h_lizard'), E.MT.h_lizard, t, 2), zl('h_lizard')[1] * 10); assert.equal(W.p('s', zl('w13'), E.MT.w13, t, 2), zl('w13')[1] * 2);   // the multiplier never lifts a chance over that cap; in a first week it multiplies the table value
-    // a quiet week: capped at 10 times the table value
+  const l = (k, q) => E.GD.DROP[k][2].find(r => r[5] === (q || 'Z')), near = (a, b) => assert.ok(Math.abs(a / b - 1) < 1e-9, a + ' ' + b), kill = (k, n, lv) => W.add(W.week(t), 's', 'z:' + M[k].tid, n);
+  for (let i = 0; i < 500; i++) { W.count('s', M.h_golem, 25, t); W.count('s', M.h_golem, 35, t); }                // 35: far below the hunter's level, not counted
+  assert.equal(W.get(w0, 's', 'z:h_golem'), 500); t += 60e3; for (const k of ['h_golem', 'w24', 'h_lizard']) assert.equal(W.p('s', l(k), M[k], t), l(k)[1], k + ': a quiet week leaves it as it is written');
+  kill('h_golem', 80000); kill('w24', 600000); t += 7 * 86400e3;                                                     // 200 + 60 by their rates: twice the 130 of a week
+  for (const k of ['h_golem', 'w24', 'h_lizard', 'w50']) near(W.p('s', l(k), M[k], t), l(k)[1] / 2); near(W.p('s', l('w24', 'D'), M.w24, t), l('w24', 'D')[1]);   // 30 weapon scrolls are under their 60
+  near(W.p('s', l('h_golem'), M.h_golem, t, 2), l('h_golem')[1]); assert.equal(W.p('other', l('h_golem'), M.h_golem, t), l('h_golem')[1]);   // the control room's multiplier moves the share with it
+  for (let i = 0; i < 129; i++) W.got('s', l('h_golem'), M.h_golem, t); near(W.p('s', l('w24'), M.w24, t), l('w24')[1] / 2); W.got('s', l('w24'), M.w24, t); near(W.p('s', l('w24'), M.w24, t), l('w24')[1] / 4);   // the share of the week is out: half for the rest of it
+  try { OWN.set('h_golem', { L: [], X: [], M: new Map([['scrA', 300]]) }); W.m.delete(W.week(t) + '|s|g:Z'); assert.equal(W.p('s', l('w24'), M.w24, t), l('w24')[1], 'a line the owner set stands outside the share'); } finally { OWN.delete('h_golem'); }
+});
+
+test('what fell this week by bands of levels is read as one', () => { const { Db } = require('../src/db'), db = new Db(':memory:'), t = Date.UTC(2027, 0, 1); new Weekly({ db, now: () => t }); const w = new Weekly({ now: () => t }).week(t), ins = db.d.prepare('INSERT INTO weekly (wk, srv, k, n) VALUES (?, ?, ?, ?)'); ins.run(w, 's', 'g:Z1', 3); ins.run(w, 's', 'g:Z2', 4); ins.run(w, 's', 'g:D2', 5); ins.run(w, 's', 'g:Zx', 1);
+  for (let i = 0; i < 2; i++) { const W = new Weekly({ db, now: () => t }); assert.deepEqual([W.get(w, 's', 'g:Z'), W.get(w, 's', 'g:D'), W.get(w, 's', 'g:Z1')], [7, 5, 0]); } db.close(); });
+
+test('which monsters of the open land give enchant scrolls, and how often: no beast does', () => {
+  const D = E.GD.DROP, of = k => ['scrW', 'scrA'].map(i => { const L = D[k][2].filter(r => r[0] === i); assert.ok(L.length < 2); return L.length ? Math.round(1 / L[0][1]) : 0; }), few = [60000, 30000], some = [20000, 10000];
+  const T = { h_lizard: [0, 3000], h_grunt: few, gob: few, w10: [0, 1000], h_poacher: few, w13: [0, 1500], x_ratman: few, w17: few, w18: few, w20: [1500, 0], h_bandit: some, w23: some, w24: some, w26: some, w27: some, w29: some, w30: some, w21: [1200, 0], h_golem: [0, 400], x_beetle_war: [0, 400], x_stitched: [1000, 0], w28: [0, 1000] };
+  for (const k in T) assert.deepEqual(of(k), T[k], k); for (const k of ['h_thief', 'h_straw', 'h_spider', 'h_barnacle', 'h_kelp', 'h_toad', 'w12', 'w15', 'w16', 'x_beast_thorn', 'w22', 'x_spider_venom']) assert.deepEqual(of(k), [0, 0], k);
+});
+
+test('eight of them have a 루엔 of their own: never under the least, never over the most, as often as before', () => {
+  for (const [k, p, a, b] of [['x_ratman', 0.75, 20, 184], ['w17', 0.75, 20, 184], ['w18', 0.75, 20, 184], ['w20', 0.9, 20, 289], ['w26', 0.75, 30, 399], ['w29', 0.75, 35, 456], ['w27', 0.75, 32, 418], ['w30', 0.75, 32, 418]]) { const R = seeded(21), N = 40000; let n = 0, lo = 1e9, hi = 0; for (let i = 0; i < N; i++) { const [g] = E.goldRoll({ type: k }, E.MT[k], 0, 1, R); if (!g) continue; n++; lo = Math.min(lo, g); hi = Math.max(hi, g); } assert.ok(Math.abs(n / N - p) < 0.01, k); assert.deepEqual([lo, hi], [a, b], k); }
 });
 
 test('a hero 10 levels above a monster never gets its enchant scroll; the weekly chance is used as given', () => {
@@ -392,7 +406,7 @@ test('a hero 10 levels above a monster never gets its enchant scroll; the weekly
 
 test('루엔 scales with the monster level band, cap included', () => {
   const avg = (type, n) => { const R = seeded(15), T = E.MT[type]; let s = 0, mx = 0; for (let i = 0; i < n; i++) { const [g, j] = E.goldRoll({ type }, T, 0, 1, R); s += g; mx = Math.max(mx, g + j); assert.ok(g === 0 || g >= 20); } return [s / n, mx]; };
-  const one = (lo, hi) => Object.keys(E.MT).find(k => { const T = E.MT[k]; return T.gc === 2 && T.lv > lo && T.lv <= hi && !T.tank && !T.boss; }), k15 = one(10, 20), k25 = one(20, 30), k35 = one(30, 40);
+  const one = (lo, hi) => Object.keys(E.MT).find(k => { const T = E.MT[k]; return T.gc === 2 && !T.gd && T.lv > lo && T.lv <= hi && !T.tank && !T.boss; }), k15 = one(10, 20), k25 = one(20, 30), k35 = one(30, 40);
   assert.ok(k15 && k25 && k35, [k15, k25, k35].join());
   const [a15] = avg(k15, 60000), [a25, m25] = avg(k25, 60000), [a35, m35] = avg(k35, 60000);
   assert.ok(Math.abs(a25 / a15 - 1.4) < 0.08, 'x1.4: ' + a25 / a15); assert.ok(Math.abs(a35 / a15 - 1.8) < 0.1, 'x1.8: ' + a35 / a15); assert.ok(m25 <= 560 && m35 <= 720);
@@ -496,15 +510,11 @@ test('a character from the time of the quests comes in as before: what it was pa
   } finally { T.stop(); }
 });
 
-test('Lv41~70: enchant scrolls of ordinary monsters are on the weekly share by ten-level band; the four high bosses have tables of their own with scrolls for certain', () => {
+test('Lv41~70: enchant scrolls of ordinary monsters are on the weekly share; the four high bosses have tables of their own with scrolls for certain', () => {
   const D = E.GD.DROP, B = E.GD.BOSSDROP;
   for (const k in D) { const T = E.MT[k]; if (!T || T.lv <= 40) continue; assert.ok(!D[k][2].some(r => r[0] === '@e'), k);
     for (const r of D[k][2]) if (r[0] === 'scrA' || r[0] === 'scrW') { if (T.boss) assert.ok(r[1] >= 1, k); else assert.equal(r[5], r[0] === 'scrA' ? 'Z' : 'D', k); } }
   for (const k of ['boss_glacier', 'boss_heart', 'boss_jailer', 'boss_tower']) { assert.ok(B[k].some(r => r[0] === 'scrA' && r[1] === 1 && r[2] >= 2), k); assert.ok(B[k].some(r => r[0] === 'scrW' && r[1] === 1), k); assert.ok(B[k].some(r => /^bk_/.test(r[0])), k + ' books'); assert.ok(E.MT[k].gold > 0 && E.MT[k].gc > 0, k + ' ruen'); }
-  // a band of its own for 41~50, 51~60, 61~70: kills in one do not thin the chance of another
-  let t = Date.UTC(2026, 11, 21, 3); const W = new Weekly({ now: () => t }), zl = k => D[k][2].find(r => r[5] === 'Z');
-  for (let i = 0; i < 1000; i++) W.count('s', E.MT.w45, 45, t); t += 7 * 86400e3;
-  assert.ok(Math.abs(W.p('s', zl('w45'), E.MT.w45, t) - Math.min(14 / 1000, zl('w45')[1] * 10)) < 1e-9); assert.equal(W.p('s', zl('w55'), E.MT.w55, t), zl('w55')[1]); assert.equal(W.p('s', zl('w70'), E.MT.w70, t), zl('w70')[1]);
 });
 
 test('a knight holds one-handed swords only; what was in hand goes to the bag', () => {
