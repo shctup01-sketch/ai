@@ -7791,22 +7791,23 @@ function* mmGen(k, W, H) { const cv = MM.bk; if (cv.width !== W * 2 || cv.height
     stamp++; const O = []; wQuery(O, x0, x1, y0, y1, -2e9, 0); O.sort((a, b) => a.z - b.z || a.q - b.q); yield;
     n = 0; c.setTransform(1, 0, 0, 1, 0, 0); for (const it of O) if (big(it)) { if (!drawSp(it, c, 0, F)) ok = false; if (++n % 48 === 0) yield; } }                    // what stands, back to front
   c.setTransform(1, 0, 0, 1, 0, 0);
-  if (!ok && !MM.hard && MM.ok && MM.k === k && MM.ins === ins && MM.un === un) { MM.t = clock; return; }   // some page is still being unpacked: the old picture covers the view as well and is whole, so it stays till then
+  if (!ok && !MM.hard && MM.ok && MM.ins === ins && MM.un === un) { MM.t = clock; return; }   // some page is still being unpacked: the old picture covers the view as well and is whole, so it stays till then
   MM.hard = 0; const sw = MM.cv; MM.cv = cv; MM.bk = sw; Object.assign(MM, { k, x0, y0, arr, ins, un, t: t0, ok, W }); }
 // run the job for up to ms (Infinity: to the end, when the minimap cannot wait)
 function mmRun(ms) { const j = MM.job; if (!j) return; const t = performance.now(), w = BMWAIT, ah = AHEAD; BMWAIT = AHEAD = 1; SMALL = UI.pc || !window.createImageBitmap ? 0 : 1; /* what only the small map shows waits behind the pictures of the screen; a page that was let go is unpacked beside the game, not in the middle of a frame */ try { while (true) { if (j.next().done) { MM.job = null; return; } if (performance.now() - t > ms) return; } } finally { BMWAIT = w; AHEAD = ah; SMALL = 0; } }
 function drawMini() {
   const mc = $('mini'), m = mc.getContext('2d', GPUC), W = mc.width, H = mc.height; if (!W || !H) return;
   const k = W / (miniVW() * 1.5), hx = sx(P.x), hy = sy(P.z), vx = hx - W / 2 / k, vy = hy - H / 2 / k;   // k: world px -> minimap canvas px
-  const out = MM.k !== k || MM.cv.width !== W * 2 || vx < MM.x0 || vy < MM.y0 || vx + W / k > MM.x0 + 2 * W / k || vy + H / k > MM.y0 + 2 * H / k || MM.ins !== INSIDE || MM.un !== under();
+  const o = MM.k, ow = MM.cv.width / o, oh = MM.cv.height / o, re = o !== k || MM.cv.width !== W * 2 || MM.cv.height !== H * 2;   // re: another picture quality. The land it shows is the same: the old picture stays, drawn to the new size, while the new one is painted a few ms a frame (at once it took 0.1 s on a slow phone, in the very frame that changes the quality)
+  const out = !o || re && !MM.ok || vx < MM.x0 || vy < MM.y0 || vx + W / k > MM.x0 + ow || vy + H / k > MM.y0 + oh || MM.ins !== INSIDE || MM.un !== under();
   // painted again only while a piece of it was still missing: it used to be redone every 0.6 s for as long as any picture was arriving, which is all the time on a walk
   // out of the picture (or a new scale, a door, a floor): it is needed now, so it is painted at once (a teleport, an entrance). On a walk a new one is
   // started early, once the hero is a quarter of the way to its edge, and finished a few ms a frame
-  const far = Math.abs(hx - (MM.x0 + MM.W / k)) > W / k / 4 || Math.abs(hy - (MM.y0 + H / k)) > H / k / 4;
+  const far = Math.abs(hx - (MM.x0 + ow / 2)) > W / k / 4 || Math.abs(hy - (MM.y0 + oh / 2)) > H / k / 4;
   if (out) { MM.hard = 1; const j = MM.jk; if (!(MM.job && j && j[0] === k && j[1] === INSIDE && j[2] === under() && Math.abs(hx - j[3]) < W / k / 3 && Math.abs(hy - j[4]) < H / k / 3)) { MM.job = mmGen(k, W, H); MM.jk = [k, INSIDE, under(), hx, hy]; } mmRun(Infinity); }
-  else if (!MM.job && clock - MM.t > (far ? 0.6 : 1.5) && (far || !MM.ok)) { MM.job = mmGen(k, W, H); MM.jk = [k, INSIDE, under(), hx, hy]; }
+  else if (re ? !(MM.job && MM.jk[0] === k) && (MM.jk[0] !== k || clock - MM.t > 0.6) : !MM.job && clock - MM.t > (far ? 0.6 : 1.5) && (far || !MM.ok)) { MM.job = mmGen(k, W, H); MM.jk = [k, INSIDE, under(), hx, hy]; }
   if (MM.job && (CHT !== clock || ++MM.sk > 3)) { MM.sk = 0; mmRun(3); }   /* not in a frame that has worked on the ground, unless four such came one after another */
-  m.imageSmoothingEnabled = false; m.drawImage(MM.cv, Math.round((vx - MM.x0) * k), Math.round((vy - MM.y0) * k), W, H, 0, 0, W, H);
+  if (MM.k === k) { m.imageSmoothingEnabled = false; m.drawImage(MM.cv, Math.round((vx - MM.x0) * k), Math.round((vy - MM.y0) * k), W, H, 0, 0, W, H); } else { m.imageSmoothingEnabled = true; m.drawImage(MM.cv, (vx - MM.x0) * MM.k, (vy - MM.y0) * MM.k, W / k * MM.k, H / k * MM.k, 0, 0, W, H); }
   if (INSIDE >= 0) { m.fillStyle = 'rgba(0,0,0,.25)'; m.fillRect(0, 0, W, H); }
   const X = x => (sx(x) - vx) * k, Y = z => (sy(z) - vy) * k, seen = (x, y) => x > -6 && y > -6 && x < W + 6 && y < H + 6;
   // the part of the land the screen shows
