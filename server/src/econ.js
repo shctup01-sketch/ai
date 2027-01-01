@@ -198,6 +198,7 @@ function goldRoll(m, T, jack, gm, R) { gm = gm || 1; const O = T.gd, Rr = O ? O[
   if (jack) jg = (jack >= 20 ? 150 + R() * 250 : 40 + R() * 160) * (O ? O[4] : lm);
   g = g > 0 ? Math.round(Math.max(O ? O[5] : 20, Math.min(g, mx))) : 0; jg = Math.round(Math.min(jg, mx - g)); return [g, jg]; }
 const GEARK = k => k[0] === '@' ? !['@s', '@z', '@e', '@b'].includes(k) : k !== '$' && IT[k] && !IT[k].st && IT[k].k !== 'use';
+const SVMAX = 10000;   /* 루엔: the most a shop ever gives for one of anything */
 const ITX = { v: null };   /* what the gear gives more than as shipped, when the owner set it so (ownitem.js) */
 function canWear(it, cls, job) { return it.who !== undefined ? it.who.includes(cls === 'archer' ? job === 'd' ? 'd' : 'r' : cls[0]) : it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(cls[0]) >= 0) && (!it.dj || cls !== 'archer' || job === 'd') : cls === 'archer' ? it.wt === (job === 'd' ? 'staff' : 'bow') : cls === 'mage' ? it.wt === 'staff' : it.wt === 's1'; }
 // a knight holding anything but a one-handed sword: it goes to the bag (even a full one) and the best sword carried, or a plain one, takes its place; the same as the client
@@ -243,4 +244,4 @@ function spOf(d) { let wis = 0, sp = 0, add = 0; const sets = {}, put = o => { i
   for (const s in sets) { const S = (GD.SETS || {})[s]; if (S && sets[s] >= S.n) put(S.o); } for (const id in d.bss || {}) if (d.bss[id] > 0 && IT[id]) put(IT[id].op);
   return Math.max(0, Math.floor((Math.min(40, Math.min(18, int((d.st || {}).wis) || 18) + wis) - 18) / 2)) + add + sp; }
 
-module.exports = { ELEM, rcMark, rcSig, holds, spOf, dunOf, baseLearn, GD, IT, MT, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, IMB, imbOk, tidyItem, tidySave, guard, gainExp, cbm, expMul, goldRoll, loot, OWN, GEARK, canWear, ITX, swordOnly, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };
+module.exports = { ELEM, SVMAX, rcMark, rcSig, holds, spOf, dunOf, baseLearn, GD, IT, MT, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, IMB, imbOk, tidyItem, tidySave, guard, gainExp, cbm, expMul, goldRoll, loot, OWN, GEARK, canWear, ITX, swordOnly, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };

@@ -113,7 +113,7 @@ class Ops {
     const n = int(a.n) ? Math.min(int(a.n), max) : max, it = IT[id]; if (n <= 0) return { err: 'none' };
     if (a.sell && num(a.sv === undefined ? SV0[id] : a.sv) !== int(it.sv)) return priced(id);
     if (b) { if (int(b.n) > n) b.n = int(b.n) - n; else d.bag.splice(d.bag.indexOf(b), 1); } else E.cSet(d, id, max - n);
-    const g = a.sell ? int(it.sv) * n : 0; d.gold = int(d.gold) + g; return { r: { id, n, gold: g } };
+    const g = a.sell ? Math.min(E.SVMAX, int(it.sv)) * n : 0; d.gold = int(d.gold) + g; return { r: { id, n, gold: g } };
   }
   op_bagx(d) { const i = int(d.bx), c = BAGX[i]; if (c == null) return { err: 'max' }; if (int(d.gold) < c) return { err: 'gold' }; d.gold = int(d.gold) - c; d.bx = i + 1; return { r: { bx: d.bx, cost: c } }; }
 

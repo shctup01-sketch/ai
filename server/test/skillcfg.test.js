@@ -35,7 +35,7 @@ test('only an owner-made change is kept: checked, written to the record, there a
   assert.strictEqual(A.length, 0);
   assert.deepStrictEqual(skc.set('knight:k_taunt', { grade: 3, base: 0, shop: 1, price: 777000 }, 'owner1'), { ok: 1 });
   assert.strictEqual(A.length, 1); assert.deepStrictEqual([A[0][0], A[0][1], A[0][2]], ['owner1', 'skill.set', 'knight:k_taunt']); assert.strictEqual(A[0][3].price, 150000); assert.strictEqual(A[0][4].price, 777000);
-  assert.strictEqual(E.IT.bk_knight_k_taunt.pr, 777000); assert.strictEqual(E.IT.bk_knight_k_taunt.sv, 155400);
+  assert.strictEqual(E.IT.bk_knight_k_taunt.pr, 777000); assert.strictEqual(E.IT.bk_knight_k_taunt.sv, 10000);
   assert.deepStrictEqual(skc.pub(), { 'knight:k_taunt': [3, 'shop', 777000] });
   assert.strictEqual(skc.set('knight:k_taunt', { grade: 3, base: 0, shop: 1, price: 777000 }, 'owner1').same, 1); assert.strictEqual(A.length, 1);
   const again = boot(db).skc; assert.deepStrictEqual(again.pub(), { 'knight:k_taunt': [3, 'shop', 777000] }); assert.strictEqual(again.view().skills.find(s => s.key === 'knight:k_taunt').changed.by, 'owner1');

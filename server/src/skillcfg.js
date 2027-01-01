@@ -9,7 +9,7 @@
 //     boss : 우두머리 한 번당 확률
 // 운영실 드랍 배율(book_mob · book_boss)은 이 위에 그대로 곱해진다. 바꾸면 바로 적용되고 audit에 남는다.
 // 게임 화면에는 드랍 확률 숫자가 가지 않는다 (등급 · 얻는 곳 · 값만).
-const E = require('./econ'), { GD, IT, MT } = E, SKD = GD.SKD || {}, DROP = GD.DROP || {}, BOSSDROP = GD.BOSSDROP || {};
+const E = require('./econ'), { GD, IT, MT, SVMAX } = E, SKD = GD.SKD || {}, DROP = GD.DROP || {}, BOSSDROP = GD.BOSSDROP || {};
 const GRADES = [
   { k: 0, n: '일반', mob: 1 / 20000, week: 4, boss: 1 / 4 },
   { k: 1, n: '고급', mob: 1 / 60000, week: 2, boss: 1 / 7 },
@@ -17,11 +17,11 @@ const GRADES = [
   { k: 3, n: '영웅', mob: 1 / 600000, week: 0.5, boss: 1 / 40 },
   { k: 4, n: '전설', mob: 1 / 2000000, week: 0.2, boss: 1 / 120 }];
 const gradeOf = lv => lv <= 20 ? 0 : lv <= 35 ? 1 : lv <= 45 ? 2 : lv <= 60 ? 3 : 4;   /* the first grade of a skill, by its level (the game uses the same rule) */
-const BK = GD.BK || { BKBUY: { 15: 100000, 20: 150000, 25: 250000, 30: 400000, 35: 600000, 50: 1200000 }, BKSELL: { 15: 500000, 25: 800000, 30: 1000000, 35: 1500000, 40: 2000000, 45: 2500000, 50: 3000000, 55: 4000000, 60: 5000000, 65: 6000000, 70: 8000000 }, BKSV: { 5: 100, 10: 300, 15: 800, 20: 3000, 25: 6000, 30: 10000, 35: 20000, 40: 30000, 45: 50000, 50: 80000, 55: 120000, 60: 200000, 65: 320000, 70: 500000 } };
+const BK = GD.BK || { BKBUY: { 15: 100000, 20: 150000, 25: 250000, 30: 400000, 35: 600000, 50: 1200000 }, BKSV: { 5: 100, 10: 300, 15: 800, 20: 3000, 25: 6000 } };
 /* a drop-only book with no place of its own in the tables drops by its grade: the higher the grade, the harder the ground (monster levels) and the boss */
 const GBAND = [[11, 24], [21, 34], [31, 42], [51, 61], [62, 70]], GBOSS = [[1, 10], [11, 20], [21, 30], [31, 65], [66, 70]];
 const WEEK0 = 2, PMAX = 100000000, CLSN = { knight: '기사', archer: '레인저 · 드루이드', mage: '마법사' }, JOBN = { r: '레인저', d: '드루이드' };
-const svOf = (src, lv, pr) => src === 'drop' ? BK.BKSELL[lv] || 1000000 : src === 'shop' ? Math.floor(pr * 0.2) : BK.BKSV[lv] || 1000;
+const svOf = (src, lv, pr) => src === 'drop' ? SVMAX : src === 'shop' ? Math.min(SVMAX, Math.floor(pr * 0.2)) : lv < 30 ? BK.BKSV[lv] || 1000 : SVMAX;
 
 // every skill, with what the game shipped with (the first values)
 const ALL = [], BY = Object.create(null), BYBK = Object.create(null);   /* no inherited names: a key such as __proto__ is simply not a skill */
