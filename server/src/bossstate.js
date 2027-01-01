@@ -2,10 +2,14 @@
 // When each boss was last killed, kept in the database so that a server restart neither brings a dead boss back
 // before its next appearance nor moves the appearance minutes (the salt they are hashed from is kept too).
 class BossState {
-  constructor(db) { const d = this.d = db.d; d.exec('CREATE TABLE IF NOT EXISTS boss_state (srv TEXT NOT NULL, boss TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (srv, boss))');
+  constructor(db) { const d = this.d = db.d; d.exec('CREATE TABLE IF NOT EXISTS boss_state (srv TEXT NOT NULL, boss TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (srv, boss)); CREATE TABLE IF NOT EXISTS boss_won (srv TEXT NOT NULL, boss TEXT NOT NULL, gid INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (srv, boss))');
+    this.ws = d.prepare('INSERT INTO boss_won (srv, boss, gid, t) VALUES (?, ?, ?, ?) ON CONFLICT (srv, boss) DO UPDATE SET gid = excluded.gid, t = excluded.t'); this.wg = d.prepare('SELECT gid, t FROM boss_won WHERE srv = ? AND boss = ?');
     this.qg = d.prepare('SELECT t FROM boss_state WHERE srv = ? AND boss = ?'); this.qs = d.prepare('INSERT INTO boss_state (srv, boss, t) VALUES (?, ?, ?) ON CONFLICT (srv, boss) DO UPDATE SET t = excluded.t'); this.qa = d.prepare('SELECT boss, t FROM boss_state WHERE srv = ?'); }
   get(srv, boss) { const r = this.qg.get(String(srv), String(boss)); return r ? Number(r.t) : 0; }
   set(srv, boss, t) { this.qs.run(String(srv), String(boss), Math.floor(t)); }
+  // the guild that last brought a boss down, until it next falls (0: one without a guild did)
+  win(srv, boss, gid, t) { this.ws.run(String(srv), String(boss), gid | 0, Math.floor(t)); }
+  won(srv, boss) { const r = this.wg.get(String(srv), String(boss)); return r ? { gid: Number(r.gid), t: Number(r.t) } : null; }
   all(srv) { const m = new Map(); for (const r of this.qa.all(String(srv))) m.set(r.boss, Number(r.t)); return m; }
   // when the realm was first opened (kept): a boss nobody has killed yet first comes at its first hour after this, not the moment the server starts
   // A realm that was already being played before this was kept (it has characters older than an hour the first time this is asked) is not "newly opened":

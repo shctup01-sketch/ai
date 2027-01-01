@@ -3807,6 +3807,8 @@ const LGD = new Set(), isLg = id => LGD.has(id), lgC = id => LGD.has(id) ? ' lgd
 const lgBk = id => !!(IT[id] && IT[id].use === 'learn') && LGD.has(id);
 function lbSet(o) { const F = { L: o && Array.isArray(o.L) ? o.L.filter(r => Array.isArray(r) && IT[r[0]] && typeof r[1] === 'string') : [], b: o && Array.isArray(o.b) ? o.b : [], a: o && Array.isArray(o.a) ? o.a : null };   /* the monsters may not be read yet: who is not there is passed over where they are looked up */ if (JSON.stringify(F) === JSON.stringify(LBF)) return; LBF = F; LAND.M = null; for (const c in SKD) for (const s of SKD[c]) if (s.bk && s.src !== 'base' && OWN.shop[s.bk]) s.auto = OWN.shop[s.bk][0] || (BKPL[c] || {})[s.id] || bkAp(s.bk) ? 0 : 1; if (window.cdxAgain) window.cdxAgain(); }
 function lgSet(o) { let L = o && o.ids; LGF = o && o.ids ? { f: o.f, b: (o.b || []).filter(k => MT[k]) } : { f: 0, b: [] }; L = Array.isArray(L) ? L.filter(id => IT[id]) : []; for (const c in SKD) for (const s of SKD[c]) if (s.bk && s.gr === 4 && s.src !== 'base' && !L.includes(s.bk)) L.push(s.bk); if (L.length === LGD.size && L.every(isLg)) return; LGD.clear(); for (const id of L) LGD.add(id); if (/^(menu|char|bag)$/.test(dlgKind) && $('modal').classList.contains('on')) openDlg(dlgKind); }
+/* a boss fell: which guild brought it down, for everyone in the realm */
+function bwSay(m) { const T = MT[m.ty]; if (T && m.g) { const s = jo(`${T.name}이(가) 쓰러졌습니다.`) + ` 이긴 혈맹은 「${m.g}」입니다.`; log(s); toast(s); } }
 function lgSay(m) { if (m && IT[m.id]) log(`누군가 ${IT[m.id].n}을(를) 얻었습니다.`); }   /* what, and never who or where: the server does not say */
 // one's own: told on a plate that stays until it is touched (whoever hunts on 자동 may not be looking)
 function lgGot(id, was) { const it = IT[id]; if (!it) return; addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.8 }); if (!was) log(`[획득] ${it.n}`); lgPlate(id, was); }
@@ -9183,6 +9185,7 @@ function livMsg(m) {
     case 'pos': if (!SVM.on) return; if (m.j) teleport(m.x / 100, m.z / 100, ''); else if (Math.hypot(m.x / 100 - P.x, m.z / 100 - P.z) < 30) { P.x = m.x / 100; P.z = m.z / 100; P.goal = null; } LIV.mv[0] = NaN; return;   /* the server put the hero back: a walk through a wall, a jump it did not allow, or where it last saw them at login */
     case 'kill': return svmKill(m);
     case 'lg': return lgSay(m);
+    case 'bw': return bwSay(m);
     case 'gd': return gdShow(m);
     case 'pg': return ptLoot(m);
     case 'pty': return ptMsg(m);
