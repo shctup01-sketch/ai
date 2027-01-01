@@ -20,7 +20,7 @@ let SCRB = 0; for (const k in GD.BOSSDROP || {}) if (GD.BOSSDROP[k].some(r => r[
 // the watched lines: name, why it matters in a few words, this week's target for the whole realm (null: no target)
 const { OWN } = require('./econ');
 const LINES = [
-  { key: 'day_mob', get name() { return IT.scrW.n + ' (일반 몬스터)'; }, get goal() { return Q.D; } }, { key: 'zel_mob', get name() { return IT.scrA.n + ' (일반 몬스터)'; }, get goal() { return Q.Z; } },
+  { key: 'day_mob', get name() { return IT.scrW.n + ' (일반 몬스터)'; }, get goal() { return Q.D; }, cap: 1 }, { key: 'zel_mob', get name() { return IT.scrA.n + ' (일반 몬스터)'; }, get goal() { return Q.Z; }, cap: 1 },
   { key: 'day_boss', get name() { return IT.scrW.n + ' (보스 확정)'; }, goal: SCRB, fixed: 1 }, { key: 'zel_boss', get name() { return IT.scrA.n + ' (보스 확정)'; }, goal: SCRB, fixed: 1 },
   { key: 'lux_boss', name: '명품 (보스)', goal: LUX.size * Q.L }, { key: 'lux_mob', name: '명품 (일반 몬스터)', goal: LUX.size * Q.L },
   { key: 'book_boss', name: '스킬북 (보스)', goal: BOOKS.size * Q.B }, { key: 'book_mob', name: '스킬북 (일반 몬스터)', goal: BOOKS.size * Q.B },
@@ -100,11 +100,11 @@ class Control {
     for (const type in GD.BOSSDROP || {}) for (const r of (OWN.get(type) || { L: GD.BOSSDROP[type] }).L) put(keyOf(r, true), r[6] ? EV(r, true) : Math.min(1, r[1] * ML(r, true)));
     for (const [type, O] of OWN) if (!GD.DROP[type] && !(GD.BOSSDROP || {})[type]) for (const r of O.L) if (r[6]) put(keyOf(r, !!MT[type].boss), EV(r, !!MT[type].boss));   /* a monster that had the table of another */
     const rows = LINES.map(L => { const n = got[L.key] || 0, v = V.keys[L.key], O = (odds[L.key] || []).sort((a, b) => a - b), mult = v ? v.mult : 1;
-      return { key: L.key, name: L.name, goal: L.goal && !L.fixed ? Math.round(L.goal * mult * 10) / 10 : L.goal, goal0: L.goal, sofar: n, forecast: Math.round(n * WEEK / el), fixed: L.fixed ? 1 : 0, can: KEYS.includes(L.key) ? 1 : 0,
+      return { key: L.key, name: L.name, goal: L.goal && !L.fixed ? Math.round(L.goal * mult * 10) / 10 : L.goal, goal0: L.goal, sofar: n, forecast: Math.round(n * WEEK / el), fixed: L.fixed ? 1 : 0, cap: L.cap ? 1 : 0, can: KEYS.includes(L.key) ? 1 : 0,
         one_in: O.length ? [Math.round(1 / O[O.length - 1]), Math.round(1 / O[0])] : null, mult, mult_name: LNAME[mult], active: v ? v.active : null, scheduled: v ? v.scheduled : null }; });
     return { srv, week_start: w0, week_end: w0 + WEEK, now: t, early: el < DAY ? 1 : 0, rows, event: V.event, levels: Object.keys(LNAME).map(Number).sort((a, b) => a - b).map(m => ({ mult: m, name: LNAME[m] })) };
   }
-  light(rows, early) { let s = 0; if (early) return 0; for (const r of rows) { if (!r.goal) continue; const x = r.forecast / r.goal; if (x > 2) s = 2; else if ((x > 1.3 || x < 0.5) && s < 1) s = 1; } return s; }
+  light(rows, early) { let s = 0; if (early) return 0; for (const r of rows) { if (!r.goal) continue; const x = r.forecast / r.goal; if (x > 2) s = 2; else if ((x > 1.3 || x < 0.5 && !r.cap) && s < 1) s = 1; } return s; }
 
   // ---- bosses: today's hours, who killed it last, the last seven days
   bosses(srv) {
@@ -200,7 +200,7 @@ class Control {
   summary() {
     const t = this.now(), D = this.drops('draen'), B = this.bosses('draen'), Ec = this.economy(7), P = this.people(), A = this.all("SELECT sev, COUNT(*) n FROM alerts WHERE state != 'done' GROUP BY sev"), open = A.reduce((a, r) => a + r.n, 0), cash = this.cfg.CASH_TEST !== '0', free = !!(this.trial && this.trial.free());
     const today = Ec.days[Ec.days.length - 1] || { in: 0, out: 0 }, L = (k, name, s, say) => ({ k, name, s, say });
-    const dl = this.light(D.rows, D.early), off = D.rows.filter(r => r.goal && !D.early && (r.forecast / r.goal > 1.3 || r.forecast / r.goal < 0.5)).map(r => r.name);
+    const dl = this.light(D.rows, D.early), off = D.rows.filter(r => r.goal && !D.early && (r.forecast / r.goal > 1.3 || r.forecast / r.goal < 0.5 && !r.cap)).map(r => r.name);
     const bl = this.bossLight(B.rows), el = this.ecoLight(Ec), pl = P.cap && P.peak >= P.cap * 0.9 ? 1 : 0, sl = P.tick && (P.tick.overruns > 0 || P.tick.max > 50) ? 1 : 0, al = A.some(r => r.sev >= 2) ? 2 : open ? 1 : 0;
     return { now: t, lights: [
       L('pay', '결제', cash ? 2 : free ? 1 : 0, cash ? '시험 결제가 켜져 있습니다. 정식으로 열기 전에 꺼야 해요.' : free ? '시험 기간이라 캐시를 무료로 채울 수 있습니다. 정식으로 열면 꺼집니다.' : '시험 결제가 꺼져 있습니다.'),

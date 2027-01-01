@@ -84,7 +84,7 @@ async function home() {
 /* ---- 드랍 */
 const oneIn = r => { if (r.fixed) return '보스를 잡으면 반드시 나와요'; if (!r.one_in) return '지금은 나오는 곳이 없어요'; const [a, b] = r.one_in, boss = /_boss$/.test(r.key), u = boss ? '번 잡으면' : '마리 잡으면';
   return a === b ? `약 ${num(a)}${u} 1개` : `약 ${num(a)}~${num(b)}${u} 1개 (몬스터마다 달라요)`; };
-const rowLight = (r, early) => { if (!r.goal || early) return null; const x = r.forecast / r.goal; return x > 2 ? 2 : x > 1.3 || x < 0.5 ? 1 : 0; };
+const rowLight = (r, early) => { if (!r.goal || early) return null; const x = r.forecast / r.goal; return x > 2 ? 2 : x > 1.3 || x < 0.5 && !r.cap ? 1 : 0; };
 const lvIdx = m => D.levels.findIndex(l => l.mult === m);
 const setOf = r => r.scheduled ? r.scheduled.mult : r.active ? r.active.mult : 1;   /* what is already chosen for this row */
 const changes = () => D ? D.rows.filter(r => r.can && pendAdj[r.key] != null && pendAdj[r.key] !== setOf(r)) : [];
@@ -101,8 +101,8 @@ function drawDrop() {
     const exp = Math.round(r.sofar + (r.forecast - r.sofar) * (a / (r.mult || 1)));
     return `<div class="card"><div class="row"><div><h3>${esc(r.name)}</h3><span class="sample">지금 확률: ${oneIn(r)}</span></div>${s == null ? pill('n', r.goal ? '판단 전' : '목표 없음') : pill(SC[s], SN[s])}</div>
 <div class="bar" aria-hidden="true"><span style="width:${r.forecast / max * 100}%;background:${col};opacity:.3"></span><span style="width:${r.sofar / max * 100}%;background:${col}"></span>${r.goal ? `<i style="left:${r.goal / max * 100}%"></i>` : ''}</div>
-<div class="cap"><span>지금까지 <b>${num(r.sofar)}</b></span><span>이대로면 일요일까지 <b>${num(r.forecast)}</b></span>${r.goal ? `<span>목표 <b>${num(r.goal)}</b>${r.goal0 && r.goal0 !== r.goal ? ` (기본 ${num(r.goal0)} × 조정 ${r.mult})` : ''}</span>` : ''}</div>
-${r.fixed ? '<p class="sample top8">보스가 반드시 주는 것은 조정하지 않아요.</p>' : !r.can ? '' : own ? `<label for="r-${r.key}" class="effect own">조정: <b>${esc(L.name)}</b>${a !== base ? ` → 일요일까지 약 ${num(exp)}${r.goal ? ` (목표 ${num(r.goal)})` : ''} · 아직 적용 안 됨` : ''}<input type="range" id="r-${r.key}" min="0" max="${D.levels.length - 1}" step="1" value="${lvIdx(a)}" data-id="${r.key}" aria-valuetext="${esc(L.name)}"></label>` : `<p class="effect">조정: <b>${esc(D.levels[lvIdx(r.mult)].name)}</b></p>`}</div>`; }).join('');
+<div class="cap"><span>지금까지 <b>${num(r.sofar)}</b></span><span>이대로면 일요일까지 <b>${num(r.forecast)}</b></span>${r.goal ? `<span>${r.cap ? '한 주 몫' : '목표'} <b>${num(r.goal)}</b>${r.goal0 && r.goal0 !== r.goal ? ` (기본 ${num(r.goal0)} × 조정 ${r.mult})` : ''}</span>` : ''}</div>
+${r.fixed ? '<p class="sample top8">보스가 반드시 주는 것은 조정하지 않아요.</p>' : !r.can ? '' : own ? `<label for="r-${r.key}" class="effect own">조정: <b>${esc(L.name)}</b>${a !== base ? ` → 일요일까지 약 ${num(exp)}${r.goal ? ` (${r.cap ? '한 주 몫' : '목표'} ${num(r.goal)})` : ''} · 아직 적용 안 됨` : ''}<input type="range" id="r-${r.key}" min="0" max="${D.levels.length - 1}" step="1" value="${lvIdx(a)}" data-id="${r.key}" aria-valuetext="${esc(L.name)}"></label>` : `<p class="effect">조정: <b>${esc(D.levels[lvIdx(r.mult)].name)}</b></p>`}</div>`; }).join('');
   const e = D.event;
   $('evnow').innerHTML = e ? `${e.state === 'active' ? '지금 진행 중' : '예약됨'}: <b>${e.mult}배</b> · ${when(e.start_at)} ~ ${when(e.end_at)}${e.exclude_rare ? ' · 귀한 물건은 빼고' : ' · 귀한 물건도 함께'} ${own ? '<button type="button" id="evoff" class="small">이벤트 끄기</button>' : ''}` : '지금은 이벤트가 없어요.';
   $('evform').hidden = !!e;
@@ -333,7 +333,7 @@ async function start() {
     clearInterval(timer); timer = setInterval(async () => { if (document.hidden || $('holdgo').disabled) return; try { const m = await api('GET', 'me'); if (m.hold) await hold(); else await start(); } catch (e) { } }, 15000); return; }
   $('login').hidden = true; $('app').hidden = false; document.body.classList.toggle('view', me.role !== 'owner'); $('who').textContent = `${me.id} · ${ROLE[me.role] || me.role}`;
   tabs(); if (cur() !== 'home') { try { await home(); } catch (e) { } } show();
-  clearInterval(timer); timer = setInterval(async () => { if (document.hidden) return; try { if ((await api('GET', 'me')).hold) { if ($('dlg').open) $('dlg').close(); return start(); } } catch (e) { if (e.message === 'login') return; } if ($('dlg').open) return; const k = cur(); if (k === 'drop' && changes().length) return; if (k === 'watch' && document.activeElement && document.activeElement.tagName === 'TEXTAREA') return; if (k === 'access' || k === 'trial' || /^o(drop|shop|chg)$/.test(k)) return; if (k === 'skill' && Object.keys(skEd).length) return; load(k); if (k !== 'home') home().catch(() => { }); }, 60000);
+  clearInterval(timer); timer = setInterval(async () => { if (document.hidden) return; try { if ((await api('GET', 'me')).hold) { if ($('dlg').open) $('dlg').close(); return start(); } } catch (e) { if (e.message === 'login') return; } if ($('dlg').open) return; const k = cur(); if (k === 'drop' && (changes().length || OW.typed())) return; if (k === 'watch' && document.activeElement && document.activeElement.tagName === 'TEXTAREA') return; if (k === 'access' || k === 'trial' || /^o(drop|shop|chg)$/.test(k)) return; if (k === 'skill' && Object.keys(skEd).length) return; load(k); if (k !== 'home') home().catch(() => { }); }, 60000);
 }
 start();
 })();

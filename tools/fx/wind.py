@@ -1,5 +1,5 @@
 # fx/wind.webp for the mage's two spells of the wind: six strokes of lightning from the sky with their branches (the top row), a storm cloud's shadow and three scorches,
-# three gusts of driven dust, three blades of wind, four cuts they leave in the ground, dry stalks, leaves, six drifts of dust, and what the wind does to the ground: four patches of swept soil, four of grass pressed flat.
+# three gusts of driven dust, three blades of wind, four cuts they leave in the ground, four scores on stone, dry stalks, leaves, six drifts of dust, and what the wind does to the ground: four patches of swept soil, four of grass pressed flat.
 # python -X utf8 tools/fx/wind.py [out.webp] [folder of the leaf photographs, or an earlier wind.webp to take the leaves from]. numpy and PIL only; the same picture every time
 import sys, math, numpy as np
 from PIL import Image, ImageDraw
@@ -74,22 +74,28 @@ def pressed(seed, w=288, h=128):
             for j in range(8): d.line([(P[j][0], P[j][1] + o), (P[j + 1][0], P[j + 1][1] + o)], fill=c + (al,), width=max(1, int(wd * (1 - .8 * j / 8))))
     a = np.asarray(im, np.float32) / 255; z = a.copy(); z[..., :3] *= z[..., 3:]; z = np.dstack([np.asarray(Image.fromarray(z[..., j], 'F').resize((w, h), Image.BOX)) for j in range(4)]); z[..., :3] /= np.maximum(z[..., 3:], 1e-3); y, x = np.mgrid[0:h, 0:w]; e = np.clip(np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)) / 9, 0, 1); z[..., 3] *= np.clip(.78 + .22 * noise(h, w, 50, seed + 1), .3, 1) * e; return z.astype(np.float32)
 def blade(seed, w=384, h=192):
-    """a blade of wind: air pressed so hard that it shows. It flies upwards in the picture. Its foremost edge is as thin as a hair and runs out into two points; close behind it lies a dark line, where the ground is seen bent through it; and then it frays into threads that trail back from it, and into dust. Grey, and it gives no light"""
-    k = 3; W, H = w * k, h * k; y, x = np.mgrid[0:H, 0:W].astype(np.float32); rs = np.random.RandomState(seed); hw = W * .478; u = (x - W / 2) / hw + .02 * rs.normal(); sk = rs.uniform(-.16, .16); dp = H * .60
-    top = 9 * k + dp * (np.abs(u) ** 2.05 * .80 + .20 * np.abs(u) ** 4) + sk * dp * .22 * u * (1 - u * u) + gf(noise(4, W, 210, seed + 1, .5), 3)[1][None] * .8 * k   # the edge: a bow drawn wide, a little heavier to one side
-    slope = np.gradient(top[0])[None]; q = (y - top) / np.sqrt(1 + slope * slope) / k; end = np.clip(1 - np.abs(u) ** 2.6, 0, 1); thick = 37 * end ** 1.15 * (1 + .25 * sk * u) + 1.0
-    t = np.clip(q / thick, 0, 3); along = np.clip((u * .5 + .5), 0, 1) * 900
-    def lay(o, sd, sx, p): a = noise(260, int(900 / sx), o, sd, p); return bil(np.asarray(Image.fromarray(a, 'F').resize((900, 260), Image.BICUBIC)), np.clip(q * 2.2 + 30 + 9 * np.abs(u) ** 2, 0, 258), along)
-    th = lay(16, seed + 2, 9, .72); th2 = lay(7, seed + 3, 14, .7); cl = noise(H, W, 46 * k, seed + 4, .66); nick = np.clip(.90 + .20 * lay(40, seed + 6, 3, .6), .45, 1)
-    edge = np.exp(-((q - .85) / (.62 + .75 * end)) ** 2) * (q > -2.2) * np.clip(end * 3.2, 0, 1) ** .8 * nick                                                          # the hair line
-    body = np.clip(1 - t, 0, 1) ** 1.25 * (q > 0) * np.clip(.52 + .30 * th + .20 * th2, 0, 1) * np.clip(q / 2.2, 0, 1); dark = np.exp(-((q - 3.6 - 1.4 * end) / (1.5 + .9 * end)) ** 2) * end ** .6 * np.clip(.85 + .25 * th, .3, 1)
-    tail = np.clip(1 - q / (74 + 16 * cl), 0, 1) ** 1.5 * np.clip((q - thick * .35) / 14, 0, 1) * np.clip(.06 + .36 * cl + .22 * th, 0, 1) * np.clip(end * 1.5, 0, 1)
-    thr = np.zeros((H, W), np.float32)
-    for i in range(30):                                                                                # threads torn off the back of it, each on its own way
-        c, e = rs.uniform(-.86, .86), rs.uniform(.05, .24); r = (u - c) / e; p = rs.uniform(.25, 1.5) * 30 * np.clip(1 - c * c, .1, 1) + (u - c) * rs.normal(0, 26); thr = np.maximum(thr, (np.abs(r) < 1) * np.clip(1 - r * r, 0, 1) ** 1.3 * rs.uniform(.15, .55) * np.exp(-((q - p) / (rs.uniform(.5, 1.5) * (1 - .5 * np.abs(r)))) ** 2))
-    thr = gf(thr, 1.1) * (q > 1); L = np.array(.90, np.float32); A = np.clip(edge * .97, 0, 1); col = A * 1.0
-    for a, v in ((thr * .75, .84), (body * .84, .80 + .10 * np.clip(th, -1, 1)), (dark * .46, .10), (gf(tail, 1.6) * .86, .64 + .16 * np.clip(cl, -1, 1))): col = col + (1 - A) * a * v; A = A + (1 - A) * a
+    """a blade of wind: air pressed so hard that it shows. It flies upwards in the picture. One clear edge, stout in the middle and running out into two hairs, hard in front and softer behind, with a dark line at its back where the ground is seen bent through it; and two or three lines trail after it, broken, no two of a length. Grey, and it gives no light"""
+    k = 4; W, H = w * k, h * k; y, x = np.mgrid[0:H, 0:W].astype(np.float32); rs = np.random.RandomState(seed); u = (x - W / 2) / (W * .478); sk = rs.choice([-1, 1]) * rs.uniform(.22, .34); dp = H * .50; n1 = lambda o, sd, p=.55: gf(noise(4, W, o * k, sd, p), 3)[1][None]
+    bow = lambda d, m: 14 * k + d * (np.abs(u) ** 2.1 * .86 + .14 * np.abs(u) ** 4) + sk * d * .42 * u * (1 - u * u) + n1(150, seed + m) * .9 * k
+    def line(top, wd, soft):                                                                           # wd: how stout at each place, in points
+        q = (y - top) / np.sqrt(1 + np.gradient(top[0])[None] ** 2) / k; return q, np.clip(q / .7 + 1, 0, 1) * np.where(q < wd * .42, 1, np.exp(-((q - wd * .42) / np.maximum(wd * soft, .25)) ** 2)) * np.clip(wd / .55, 0, 1)
+    end = np.clip(1 - np.abs(u - sk * .25) ** 1.7, 0, 1) * (np.abs(u) < 1); wd = (11.5 * end ** 1.8 + .55 * np.clip(end * 9, 0, 1)) * np.clip(1 + .10 * n1(34, seed + 2), .7, 1.3); top = bow(dp, 1); q, edge = line(top, wd, .58)
+    grain = np.clip(.90 + .10 * noise(H, W, 26 * k, seed + 5, .7), .6, 1); core = np.exp(-((q - wd * .20) / np.maximum(wd * .30, .5)) ** 2); dark = np.exp(-((q - wd * 1.25 - 1.2) / (1.3 + wd * .34)) ** 2) * np.clip(end * 1.6, 0, 1) ** 1.3
+    tr = np.zeros((H, W), np.float32); n = 2 + seed % 2
+    for i in range(n):                                                                                 # the lines after it
+        b = (25 + 17 * i + rs.uniform(-3, 3)) * k; a0 = rs.uniform(-.80, -.42) if i % 2 == 0 else rs.uniform(-.40, -.05); a1 = a0 + rs.uniform(.62, 1.12) * (1 - .18 * i); v = np.clip((u - a0) / (a1 - a0), 0, 1); m = np.sin(v * math.pi) * (u > a0) * (u < a1); gap = np.clip((n1(40, seed + 20 + i, .7) + .9) * 1.7, 0, 1); _, l = line(bow(dp * (.90 - .07 * i), 10 + i) + b, (2.9 - .7 * i) * m ** .8 * gap, .6); tr = np.maximum(tr, l * (.62 - .13 * i) * m ** .35 * gap)
+    film = np.clip(1 - q / (30 * end + 1), 0, 1) ** 2 * (q > 0) * end * np.clip(.16 + .07 * noise(H, W, 60 * k, seed + 6, .6), 0, 1); A = np.clip(edge * grain * (.50 + .46 * np.exp(-(q / np.maximum(wd * .42, .7)) ** 2)) * np.clip(.93 + .16 * noise(H, W, 46 * k, seed + 7, .7), .55, 1.05), 0, 1); col = A * (.80 + .18 * core)
+    for a, v in ((gf(tr, 1.2), .84), (dark * .40, .08), (film, .78)): col = col + (1 - A) * a * v; A = A + (1 - A) * a
     L = col / np.maximum(A, 1e-3); e = np.clip(np.minimum(np.minimum(x, W - 1 - x) / (4 * k), np.minimum(y, H - 1 - y) / (8 * k)), 0, 1); A = A * e; f = lambda z: np.asarray(Image.fromarray(z.astype(np.float32), 'F').resize((w, h), Image.BOX)); z = f(A); return np.dstack([f(L * A) / np.maximum(z, 1e-3)] * 3 + [z])
+def score(seed, w=288, h=48):
+    """the same over stone: it does not open, it is scored. A thin scratch skips along, bright with fresh stone dust in the middle and dark at both lips. Lit from the upper left. Grey"""
+    k = 6; W, H = w * k, h * k; y, x = np.mgrid[0:H, 0:W].astype(np.float32); u = x / W * 2 - 1; rs = np.random.RandomState(seed); n1 = lambda o, sd, p=.6: gf(noise(4, W, o * k, sd, p), 2)[1][None]
+    mid = H / 2 + n1(150, seed + 1) * 1.5 * k + n1(26, seed + 2, .75) * .75 * k + rs.uniform(-3, 3) * k * u * u; end = np.clip(1 - np.abs(u / .95) ** 2.4, 0, 1); wd = end ** .8 * (3.5 + 1.5 * n1(30, seed + 3, .8)).clip(1.2, 6) * k * np.clip((n1(40, seed + 4, .7) + 1.25) * 1.6, .1, 1); d = y - mid; r = np.abs(d)
+    gr = np.clip(.9 + .16 * noise(H, W, 5 * k, seed + 5, .8), .5, 1.2); pale = np.clip((wd - r) / (.6 * k) + .5, 0, 1) * (wd > .25 * k); lip = np.exp(-((r - wd - 1.9 * k) / (2.3 * k)) ** 2) * np.clip(wd / (1.1 * k), 0, 1) * np.where(d < 0, .92, .74); dust = np.exp(-(r / (8 * k)) ** 2) * end * np.clip(.16 + .15 * noise(H, W, 14 * k, seed + 6, .75), 0, .3)
+    A = np.clip(pale * .92, 0, 1); col = A * np.clip(.60 * gr, 0, 1)
+    for a, v in ((lip, .05), (dust, .72)): col = col + (1 - A) * a * v; A = A + (1 - A) * a
+    col = gf(col, 1.1 * k); A = gf(A, 1.1 * k)                                                       # it is shown at a third of this size
+    f = lambda z: np.asarray(Image.fromarray(z.astype(np.float32), 'F').resize((w, h), Image.BOX)); z = f(A); return np.dstack([np.clip(f(col) / np.maximum(z, 1e-3), 0, 1)] * 3 + [z])
 def cut(seed, w=288, h=48):
     """what a blade leaves where it met the ground: one thin cut, deep in the middle, running out at both ends, not quite straight, its lip chipped and a few crumbs beside it. Lit from the upper left. Grey"""
     k = 4; W, H = w * k, h * k; y, x = np.mgrid[0:H, 0:W].astype(np.float32); u = x / W * 2 - 1; rs = np.random.RandomState(seed); n1 = lambda o, sd: gf(noise(6, W, o, sd, .62), 2)[2][None]
@@ -134,7 +140,7 @@ def leaves(src, c=40):
             N = 240; yy, xx = np.mgrid[0:N, 0:N] / (N - 1) * 2 - 1; X = xx / sx / .92; Y = yy / .92 + curl * (X * X - .4); m = np.dstack([bil(im[..., j], (Y * .5 + .5) * (h - 1), (X * .5 + .5) * (w - 1)) for j in range(4)]) * ((np.abs(X) < 1) & (np.abs(Y) < 1))[..., None]; m[..., :3] *= np.clip(1 - .30 * X * (q > 0) - .12 * q, .5, 1.25)[..., None]
             a = m[..., 3:]; z = np.dstack([m[..., :3] * a, a]); z = np.dstack([np.asarray(Image.fromarray(z[..., j].astype(np.float32), 'F').resize((c - 4, c - 4), Image.BOX)) for j in range(4)]); z[..., :3] /= np.maximum(z[..., 3:], 1e-3); o[(n // 6) * c + 2:(n // 6) * c + c - 2, (n % 6) * c + 2:(n % 6) * c + c - 2] = z; n += 1
     return o
-O = np.zeros((448 + 384 + 160 + 256 + 240, 1152, 4), np.float32)
+O = np.zeros((448 + 384 + 160 + 256 + 288, 1152, 4), np.float32)
 for i in range(6): O[:448, i * 192:(i + 1) * 192] = bolt([3, 11, 29, 41, 58, 86][i])
 O[448:832, :384] = shade()
 for i in range(3): O[448:576, 384 + i * 128:512 + i * 128] = scorch(5 + i)
@@ -144,5 +150,5 @@ for i in range(6): O[576 + i // 3 * 128:704 + i // 3 * 128, 384 + i % 3 * 256:64
 for i in range(3): O[832:992, i * 384:(i + 1) * 384] = gust(21 + i)
 for i in range(4): O[992:1120, i * 288:(i + 1) * 288] = scrape(31 + i); O[1120:1248, i * 288:(i + 1) * 288] = pressed(51 + i)
 for i in range(3): O[1248:1440, i * 384:(i + 1) * 384] = blade(61 + i)
-for i in range(4): O[1440:1488, i * 288:(i + 1) * 288] = cut(71 + i)
+for i in range(4): O[1440:1488, i * 288:(i + 1) * 288] = cut(71 + i); O[1488:1536, i * 288:(i + 1) * 288] = score(81 + i)
 out = sys.argv[1] if len(sys.argv) > 1 else 'rpg/fx/wind.webp'; Image.fromarray((np.clip(O, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA').save(out, quality=88, method=6, alpha_quality=90, exact=False); print(out, O.shape)

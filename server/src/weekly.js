@@ -36,7 +36,7 @@ class Weekly {
   count(srv, T, lv, t) { const w = this.week(t); this.add(w, srv, 'k:' + T.gid, 1); if (lv - T.lv < 10) this.add(w, srv, 'z:' + T.tid, 1); if (t - this.last > 5000) this.flush(t); }
   // this week's chance of the weekly-share line r of monster T
   // mul: 운영실 배율(항목 배율 × 전체 이벤트). 주간 목표도 같은 배율로 늘거나 줄고(목표 × 배율), 명품과 책의 결과는 상한(첫 주 값 × CAP)을 넘지 못한다
-  p(srv, r, T, t, mul) { const w = this.week(t), kind = r[5]; mul = mul > 0 ? mul : 1; const q = Q[kind] * mul; if (!(Q[kind] >= 0)) return -1; let p;
+  p(srv, r, T, t, mul) { const w = this.week(t), kind = r[5]; mul = mul > 0 ? mul : 1; const q = Q[kind] * mul; if (!(Q[kind] >= 0)) return -1; if (SCR[kind] && !Q[kind]) return 0; let p;
     if (SCR[kind]) { const all = this.due(srv, kind, w); p = r[1] * mul * (all > Q[kind] ? Q[kind] / all : 1); }
     else { const n = this.get(w - 1, srv, 'k:' + T.gid); p = Math.min(n > 0 ? q / n : r[1] * mul, r[1] * CAP); }
     if (this.get(w, srv, this.gk(r, T)) >= q) p /= 2;

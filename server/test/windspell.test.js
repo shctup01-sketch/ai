@@ -33,8 +33,8 @@ test('what flies with the wind: leaves over grass, grit over stone; less of it i
   ev(`WND.ok = true; WND.im = {}; window.__c = document.createElement('canvas').getContext('2d'); 0`);
   assert.deepEqual(JSON.parse(ev(`JSON.stringify(['grass', 'leaves', 'stone', 'sand', 'snow'].map(gr => wndGrass({ gr })))`)), [true, true, false, false, false]);
   for (const pc of [true, false]) { ev(`UI.pc = ${pc}; WNT = null; for (const k in KDC) wndTint(KDC[k][0]); 0`); assert.ok(ev('WNT.length') <= 6); }
-  ev('blocked = () => false; 0');
-  for (const gr of ['grass', 'stone', 'water']) for (const wk of [1, 2]) for (const age of [0.01, 0.3, 3, 8]) ev(`wndMark({ wk: ${wk}, x: P.x, z: P.z, a: 1, r: 10, sd: 77, age: ${age}, life: 9, gr: '${gr}' }, 26.8); 0`);
+  ev('blocked = () => false; fxTint = () => ({}); 0');
+  for (const gr of ['grass', 'stone', 'water']) for (const wk of [1, 2]) for (const age of [0.01, 0.3, 3, 8]) ev(`wndMark({ wk: ${wk}, i: 2, x: P.x, z: P.z, a: 1, r: 10, sd: 77, age: ${age}, life: 9, gr: '${gr}' }, 26.8); 0`);
 });
 test('another\'s storm strikes those who can be seen struck, one\'s own only what it can reach; marks of others leave room', () => {
   const r = JSON.parse(ev(`(() => { const m0 = mobs.splice(0), o0 = others.splice(0), d0 = DEC.splice(0), h0 = skHit, n0 = fx.length, du = DU.in; try { skHit = () => {}; const at = o => { o.tick = 0; fx.length = n0; tempestTick(o, 0.01); return fx.slice(n0).filter(q => q.t === 'tbolt').length; }, e = { x: P.x, z: P.z, r: 0.4, hp: 1 }, f = { x: P.x + 1, z: P.z, r: 0.4, hp: 1 }; others.push(e, f);

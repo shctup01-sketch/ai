@@ -178,7 +178,7 @@ class Ops {
     const id = String(a.id), p = CSP[id]; if (!p || p.off) return { err: 'bad_item' }; const cb = d.cb || (d.cb = {}), wk = Math.floor((this.now() / E.DAY + 3) / 7);
     let left = 99; if (p.lim) left = Math.min(left, p.lim - int(cb[id])); if (p.wk) left = Math.min(left, p.wk - (d.cbw && d.cbw.w === wk ? int(d.cbw[id]) : 0));
     if (id === 'bag') left = Math.min(left, BAGX.length - int(d.bx)); if (id === 'fox' && E.have(d, 'pet_fox')) left = 0; left = Math.max(0, left);
-    if (!left) return { err: 'limit' }; const q = Math.max(1, Math.min(int(a.q) || 1, p.q ? Math.min(10, left) : 1)), cost = p.pr * q; if (ctx.cash < cost) return { err: 'cash' };
+    if (!left) return { err: 'limit' }; const q = Math.max(1, Math.min(int(a.q) || 1, p.q ? Math.min(10, left) : 1)), cost = p.pr * q; if (a.pr !== undefined && a.pr !== p.pr) return { err: 'price', id, pr: p.pr }; if (ctx.cash < cost) return { err: 'cash' };
     let L = []; const R = this.R;
     if (p.box) { const T = CBOX[p.box] || [], s = T.reduce((x, r) => x + r[2], 0); for (let k = 0; k < (p.cnt || 1) * q; k++) { let r = R() * s, e = T[0]; for (const t of T) { if ((r -= t[2]) < 0) { e = t; break; } } L.push([e[0], e[1]]); } }
     else if (p.got) L = p.got.map(([g, n]) => [g, g[0] === '@' ? n : n * q]);
