@@ -2389,7 +2389,7 @@ function atBox() { const q = ATN.st; if (!q) return '<div class="atbx"><p class=
   return `<div class="atbx">${al === undefined ? '' : `<div class="kv"><div><span>성향</span><b style="color:${c}">${lawN(PV.lw)} ${fmt(al)}</b></div><div><span>${IT.c_aton.n}</span><b>${q.n}장</b></div><div><span>오늘 태울 수 있는 장수</span><b>${q.left} / ${q.day}</b></div></div><p class="hint">한 장에 성향 +${fmt(q.up)} (0까지)</p>`}${q.why ? `<p>${esc(atWhy(q.why, q.m))}.</p>` : ''}<div class="row">${q.why ? '' : '<button class="btn pri" data-a="atburn">두루마리를 태운다</button>'}<button class="btn" data-a="close">닫기</button></div></div>`; }
 function atHtml(ask) { if (ask) { ATN.st = null; atAsk(); } return `<h3>속죄의 제단</h3><p>타다 남은 종이와 재가 돌 틈에 쌓여 있다.</p>${atBox()}`; }
 /* from the bag: in the village one walks to the altar */
-function atUse() { const n = npcs.find(q => q.alt); closeDlg(); if (!n) return toast(SVERR.altar); if (Math.hypot(n.x - P.x, n.z - P.z) < 3.4) return openDlg('altar'); toast(SVERR.altar); const T = WORLD && WORLD.towns.find(t => { const a = t.a || t.p; return !t.c && Math.hypot(a[0] - P.x, a[1] - P.z) < 75; }); if (T && Math.hypot(n.x - P.x, n.z - P.z) < 150) onPick(n); }
+function atUse() { const n = npcs.find(q => q.alt); closeDlg(); if (!n) return toast(SVERR.altar); if (Math.hypot(n.x - P.x, n.z - P.z) < 3.4) return openDlg('altar'); const z = WORLD && wZone(n.x, n.z); if (z && wZone(P.x, P.z) === z) { onPick(n); if (!P.noway) return toast(SVERR.altar); P.goal = P.path = P.talk = null; } toast('속죄의 제단은 하르벤 마을 묘지 앞에 있습니다'); }
 /* asked once more, then on the knees. Whoever moves or is struck gets up again, and nothing is burnt unless the server was already asked */
 async function atBurn() { if (ATN.t >= 0 || P.dead || ATN.busy) return; ATN.busy = 1; const q = await atAsk(); ATN.busy = 0; if (q.why || P.dead) return; closeDlg(); const n = npcs.find(q => q.alt); if (!n) return; if (P.auto) { P.auto = false; syncAuto(); } P.goal = null; P.path = null; P.pick = null; P.engage = false; P.target = null; P.dir = dirOf(n.x - P.x, n.z - P.z);
   const K = KA.pick, ms = K ? Array.isArray(K.ms) ? K.ms.reduce((a, b) => a + b, 0) : K.ms * (K.n || 8) : 0; ATN.k = ms ? ms / (ATT.end * 1000) : 1; ATN.t = 0; ATN.sent = 0; ATN.hit = 0; ATN.L.length = 0; ATN.F = null; atPaper(0); const d = Math.hypot(n.x - P.x, n.z - P.z) || 1; ATN.at = [P.x, P.z, (n.x - P.x) / d, (n.z - P.z) / d]; if (K) { P.anim = 'pick'; P.t = 0; P.done = { p: 1 }; } }
@@ -3291,11 +3291,11 @@ const SKD = {
     { id: 's2', lv: 30, n: '파이어스톰', k: '광역', mp0: 70, cd: 10, ic: 'skill_firestorm', d: '던진 불길이 터져 반경 3.5m를 휩쓴다. 불 대미지 3d6 + L/6' },
     { id: 'm_pillar', lv: 35, n: '플레임 필라', k: '광역', mp0: 55, cd: 9, add: 1, d: '고른 자리에 불기둥이 솟는다. 반경 1.8m에 불 대미지 3d6 + L/5. 그 뒤로도 3초 동안 안에 든 적을 태운다' },
     { id: 's3', lv: 40, n: '아케인 포커스', k: '강화', mp0: 0, cd: 40, ic: 'skill_focus', sb: 20, d: '20초간 주문 MP 소모 −50%, 주문력 +3' },
-    { id: 'm_gale', lv: 40, n: '윈드 슬래시', k: '단일 공격', mp0: 50, cd: 7, d: '칼바람 세 줄기가 잇달아 벤다. 줄기마다 바람 대미지 2d8 + L/10' },
+    { id: 'm_gale', hold: 1, lv: 40, n: '윈드 슬래시', k: '단일 공격', mp0: 50, cd: 7, d: '칼바람 세 줄기가 잇달아 벤다. 줄기마다 바람 대미지 2d8 + L/10' },
     { id: 'm_judge', lv: 45, n: '하늘의 심판', k: '단일 공격', mp0: 70, cd: 8, d: '하늘에서 빛의 검이 떨어진다. 바람 대미지 6d10 + 10 + L/2, 0.5초 기절' },
     { id: 'm_prison', lv: 50, n: '아이스 프리즌', k: '제어', mp0: 60, cd: 25, d: '반경 5m의 몬스터를 2.5초 얼린다 (우두머리는 1초)' },
     { id: 'm_hole', lv: 55, n: '블랙홀', k: '제어', mp0: 100, cd: 30, d: '고른 자리에 6초 동안 검은 구멍이 열려 반경 20m의 적을 천천히 끌어당긴다. 피해는 없다 (우두머리는 덜 끌려온다)' },
-    { id: 'm_tempest', lv: 55, n: '템페스트', k: '광역', mp0: 130, cd: 25, d: '고른 자리에 5초 동안 먹구름이 깔린다. 0.5초마다 반경 10m 안의 적 셋에게 벼락이 떨어진다. 벼락마다 바람 대미지 2d8 + L/7. 한 적은 네 번까지 맞는다' },
+    { id: 'm_tempest', hold: 1, lv: 55, n: '템페스트', k: '광역', mp0: 130, cd: 25, d: '고른 자리에 5초 동안 먹구름이 깔린다. 0.5초마다 반경 10m 안의 적 셋에게 벼락이 떨어진다. 벼락마다 바람 대미지 2d8 + L/7. 한 적은 네 번까지 맞는다' },
     { id: 'm_meteor', lv: 60, n: '메테오', k: '광역', mp0: 150, cd: 20, d: '땅에 마법진을 그린다. 3초 뒤 그 자리에 유성이 떨어진다. 반경 8m에 불 대미지 4d10 + 4 + L/3' },
     { id: 'm_blizzard', lv: 65, n: '블리자드', k: '초광역', mp0: 180, cd: 40, d: '반경 18m에 4초 동안 눈보라가 몰아친다. 0.5초마다 물 대미지 2d6 + L/8, 맞은 적은 느려진다' },
     { id: 'm_stop', lv: 70, n: '타임 스톱', k: '생존', mp0: 100, cd: 180, sb: 3, d: '3초 동안 어떤 공격도 통하지 않는다. 그동안 움직일 수도 없다. 끝나면 MP를 30% 회복한다' } ] };
@@ -3963,7 +3963,7 @@ function chainBolt(T, n, proc) { if (!T || T.dead) return; SND.play('chain', P.x
   addFx({ t: 'chain', pts, life: 0.55 + hit.length * 0.09 }); }
 // ================= 마법 부여 (마탑의 주인 세리아): 기사의 검 + 마법사 공격 마법서 → 공격할 때 확률로 그 마법이 터진다 =================
 // 마나는 들지 않는다. 대미지는 마법사와 같은 식: (주사위 + 기본) × (1 + 주문력/10). 주문력이 없으면 기본 대미지 그대로, 주문력 옵션 장비(마나의 반지 등)를 끼면 오른다
-const enchTxt = sid => `마법 부여: ${SKI_ALL(sid).n} · 공격 시 ${Math.round(ENCH[sid] * 100)}% 확률로 발동 (MP 소모 없음, 주문력 1당 +10%)`;
+const enchTxt = sid => `마법 부여: ${SKI_ALL(sid).n} · 몬스터를 공격할 때 ${Math.round(ENCH[sid] * 100)}% 확률로 발동 (MP 소모 없음, 주문력 1당 +10%)`;
 function SKI_ALL(sid) { return (SKD.mage || []).find(s => s.id === sid) || { n: sid }; }
 /* what the falling rock does to the ground: the blast itself and the hole it leaves (looks only: damage and reach are in meteorAt) */
 function meteorLand(x, z, g) { const R = Math.random, n = g ? 18 : 30; addFx({ t: 'mimp', x, z, g, life: 2.4, sc: 2, rk: 1, deb: Array.from({ length: n }, (_, i) => { const up = 3.5 + R() * 6.5, h0 = 0.2; return { a: R() * 6.283, sp: 1.6 + R() * 5.4, up, h0, tl: (up + Math.sqrt(up * up + 19.6 * h0)) / 9.8, s: i % 5 ? 0.2 + R() * 0.34 : 0.4 + R() * 0.3, r: R() * 6, w: 5 + R() * 9, k: i % 8, hot: i % 3 === 0 }; }) });
@@ -3988,14 +3988,14 @@ function enchHtml(kind) { const W = encW(), B = encB(); if (!W.some(a => a[0] ==
   const w = encGet(ENC.w), b = encGet(ENC.b), sid = b && enchBk(b.id);
   const slot = (o, t) => o ? `<div class="encs on">${iIcon(o.id)}<b class="${lgN(o.id)}">${(o.en ? '+' + o.en + ' ' : '') + IT[o.id].n}</b></div>` : `<div class="encs"><span>${t}</span></div>`;
   let h = `<h3>${esc(npcName(kind) || '세리아')} · 마법 부여</h3><p class="sm">기사의 검 하나, 공격 마법서 하나. 책은 타서 없어지고 글만 칼에 남는다. 먼저 새긴 글이 있으면 그건 지워진다.</p>
-<div class="encr">${slot(w, '검')}<i>+</i>${slot(b, '마법서')}<i>→</i><div class="encs res">${sid ? `<b>${SKI_ALL(sid).n}</b><span>공격 시 ${Math.round(ENCH[sid] * 100)}% 발동</span>` : '<span>결과</span>'}</div></div>
+<div class="encr">${slot(w, '검')}<i>+</i>${slot(b, '마법서')}<i>→</i><div class="encs res">${sid ? `<b>${SKI_ALL(sid).n}</b><span>몬스터를 공격할 때 ${Math.round(ENCH[sid] * 100)}% 발동</span>` : '<span>결과</span>'}</div></div>
 ${w && w.mg ? `<p class="sm">지금 이 검: ${SKI_ALL(w.mg).n} (${Math.round(ENCH[w.mg] * 100)}%)</p>` : ''}<div class="row"><button class="btn pri${w && sid ? '' : ' off'}" data-a="encgo">마법 부여</button></div>
 <p class="sm"><b>검</b></p><div class="list">${W.length ? W.map(([k, o]) => `<div class="item${k === ENC.w ? ' sel' : ''}">${iIcon(o.id)}<div><b class="${lgN(o.id)}">${(o.en ? '+' + o.en + ' ' : '') + IT[o.id].n}${k === 'eq' ? ' (착용 중)' : ''}</b>${o.mg ? SKI_ALL(o.mg).n + ' 부여됨' : '부여된 마법 없음'}</div><button class="btn" data-a="encw_${k}">${k === ENC.w ? '올림' : '올리기'}</button></div>`).join('') : '<p class="sm">기사의 한손검이나 양손검이 없습니다.</p>'}</div>
-<p class="sm"><b>마법서</b></p><div class="list">${B.length ? B.map(([k, o]) => { const s = enchBk(o.id); return `<div class="item${k === ENC.b ? ' sel' : ''}">${iIcon(o.id)}<div><b>${IT[o.id].n}</b>공격 시 ${Math.round(ENCH[s] * 100)}% 발동 · 보유 ${o.n || 1}</div><button class="btn" data-a="encb_${k}">${k === ENC.b ? '올림' : '올리기'}</button></div>`; }).join('') : '<p class="sm">부여할 수 있는 마법서가 없습니다. (체인 라이트닝 · 플레임 필라 · 메테오 · 하늘의 심판)</p>'}</div>`;
+<p class="sm"><b>마법서</b></p><div class="list">${B.length ? B.map(([k, o]) => { const s = enchBk(o.id); return `<div class="item${k === ENC.b ? ' sel' : ''}">${iIcon(o.id)}<div><b>${IT[o.id].n}</b>몬스터를 공격할 때 ${Math.round(ENCH[s] * 100)}% 발동 · 보유 ${o.n || 1}</div><button class="btn" data-a="encb_${k}">${k === ENC.b ? '올림' : '올리기'}</button></div>`; }).join('') : '<p class="sm">부여할 수 있는 마법서가 없습니다. (체인 라이트닝 · 플레임 필라 · 메테오 · 하늘의 심판)</p>'}</div>`;
   return h + `<button class="x" data-a="close" aria-label="닫기">✕</button>`; }
 function enchGo() { const w = encGet(ENC.w), b = encGet(ENC.b), sid = b && enchBk(b.id); if (!w || !sid || !enchOk(IT[w.id])) return;
   const done = () => { SND.ui('open'); addFx({ t: 'spark', x: P.x, z: P.z, h: 1.2, life: 0.5, big: 1, col: '#c8a8ff' });
-  toast(`${IT[w.id].n}에 ${SKI_ALL(sid).n}을(를) 새겼습니다`); log(`${IT[w.id].n}에 ${SKI_ALL(sid).n}을(를) 새겼습니다. (공격 시 ${Math.round(ENCH[sid] * 100)}% 발동)`); };
+  toast(`${IT[w.id].n}에 ${SKI_ALL(sid).n}을(를) 새겼습니다`); log(`${IT[w.id].n}에 ${SKI_ALL(sid).n}을(를) 새겼습니다. (몬스터를 공격할 때 ${Math.round(ENCH[sid] * 100)}% 발동)`); };
   if (ONL) { if (ENC.q) return; ENC.q = 1;   /* the server uses the book up and writes the spell (ops.js imbue); one at a time, so a second press does not use a second book */
     svOp('imbue', { w: ENC.w, id: w.id, en: w.en || 0, mg: w.mg || '', s: sid }).then(x => { ENC.q = 0; if (x.err) svErr(x); else { ENC.w = x.r.w; ENC.b = ''; done(); } if (dlgKind === 'seria' && $('modal').classList.contains('on')) openDlg(dlgKind); }); return; }
   if ((b.n || 1) > 1) b.n--; else S.bag.splice(+ENC.b.slice(1), 1);
@@ -4645,7 +4645,7 @@ function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx)
   const strip = L => { for (let i = L.length - 1; i >= 0; i--) if (L[i] && typeof L[i][0] === 'string' && L[i][0].startsWith('bk_')) L.splice(i, 1); }, bossL = t => BOSSDROP[t] || (DROP[t] && DROP[t][2]);
   for (const k in DROP) strip(DROP[k][2] || []); for (const k in BOSSDROP) strip(BOSSDROP[k] || []);
   for (const t in MT) { const T = MT[t], src = T.boss && !BOSSDROP[t] && !DROP[t] && DROP[T.drop]; if (src) DROP[t] = [src[0], src[1], src[2].filter(r => r[5] !== 'Z' && r[5] !== 'D' && !/^p[cswm]$/.test(r[0]))]; }   /* 버프 물약은 일반 몬스터만 준다 · 남의 드랍표를 빌려 쓰던 우두머리는 같은 내용의 제 표를 갖는다 (책 줄을 따로 넣으려고) */
-  for (const c in SKD) for (const s of SKD[c]) { if (!s.bk || s.src !== 'drop') continue; const pl = (BKPL[c] || {})[s.id]; if (!pl) { s.auto = 1; continue; }
+  for (const c in SKD) for (const s of SKD[c]) { if (!s.bk || s.src !== 'drop' || s.hold) continue; const pl = (BKPL[c] || {})[s.id]; if (!pl) { s.auto = 1; continue; }
     const wk = pl[0].endsWith('*'); for (const t of pl[0].replace('*', '').trim().split(' ')) if (DROP[t]) DROP[t][2].push(wk ? [s.bk, BKP[s.gr][0], 0, 0, 1, 'B'] : [s.bk, BKP[s.gr][0], 0, 0, 1]);
     for (const bt of pl.slice(1)) { const B = bossL(bt); if (B) B.push([s.bk, BKP[s.gr][1], 0, 0, 1]); } } }
 /* 우두머리는 혼자 잡는 상대가 아니다 (서버 게임): 종류마다 권하는 인원 n. 한 사람이 넣을 수 있는 대미지는 초당 c = 20 + 우두머리 레벨까지만 세고,
@@ -8355,7 +8355,7 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   if (kind === 'guard') h = `<h3>마을 경비병</h3><p>마을은 내가 지키고 있소.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'instructor') h = `<h3>훈련 교관 하겐</h3><p>훈련용 허수아비는 무속성입니다.</p><p>허수아비는 언제든 자네를 기다리고 있네. 배쉬와 체인 바인드를 섞어 초당 대미지를 끌어올려 보게.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'hunter') h = `<h3>사냥꾼 에드릭</h3><p>초원은 바람이 좋지. 사냥에 필요한 물약은 여기서도 살 수 있네.</p><div class="item">${ICO('pot_hp1')}<div><b>${IT.hp1.n}</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICO('pot_hp1')}<div><b>${IT.hp1.n} ×10</b>야영지 특가</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
-  else if (!NET && /^(merchant|shop|peddler)$/.test(kind)) h = shopHtml();
+  else if (!NET && /^(merchant|shop|peddler)$/.test(kind)) { if (dlgKind !== kind || !$('modal').classList.contains('on')) SHOP.cf = ''; h = shopHtml(); }
   else if (!NET && (CRAFT_AS[kind] || kind.startsWith('mkat:'))) h = craftHtml(kind);
   else if (kind === 'merchant' || kind === 'shop') h = `<h3>마을 상인</h3><p>어서 오세요! 여행에 필요한 물건이 있답니다. (보유 루엔 ${fmt(S.gold)})</p><div class="item">${ICO('pot_hp1')}<div><b>${IT.hp1.n}</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICO('pot_hp1')}<div><b>${IT.hp1.n} ×10</b>한 번에 10개</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="item">${potIcon(BP.s.col)}<div><b>${IT.ps.n}</b>${BP.s.d} · 보유 ${S.bp.s}개</div><button class="btn" data-a="buyS">200 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'teleporter' && WORLD) h = tpHtml();
@@ -8451,7 +8451,7 @@ function svShop(k) { let id, n, sell = null;
   if (performance.now() < OWN.hold) return;   /* the prices changed under the finger a moment ago */
   /* the shop has another price now than the one shown here: nothing was bought or sold, the new one is shown and it is for the player to press again */
   const priced = (x, s) => { const it = x.err === 'price' && IT[x.id]; if (!it) return 0; if (!OWN.base) OWN.base = { it: {}, use: SHOP_USE.slice(), d: {}, b: {}, x: {} }; if (!OWN.base.it[x.id]) OWN.base.it[x.id] = [it.pr, it.sv]; it.pr = x.pr; it.sv = x.sv; OWN.shop[x.id] = [x.pr > 0 ? 1 : 0, x.pr, x.sv]; for (const k in MKB) delete MKB[k]; toast(s ? `${it.n}: 사들이는 값이 ${fmt(x.sv)} 루엔으로 바뀌었습니다. 다시 눌러 주세요` : `${it.n}: 값이 ${fmt(x.pr)} 루엔으로 바뀌었습니다. 다시 눌러 주세요`); re(); return 1; };
-  if (!sell) SHOP.cf = ''; else { const o = sell[0] === 'b' && S.bag[+sell.slice(1)], u = o && isLg(o.id) ? 'u' + o.u : ''; if (u && SHOP.cf !== u) { SHOP.cf = u; re(); return; } SHOP.cf = ''; }   /* 전설급: asked once more */
+  if (!sell) SHOP.cf = ''; else { const o = sell[0] === 'b' && S.bag[+sell.slice(1)], u = o && isLg(o.id) ? 'u' + o.u : ''; if (u && (SHOP.cf !== u || performance.now() < SHOP.ct)) { SHOP.cf = u; SHOP.ct = performance.now() + 900; re(); return; } SHOP.cf = ''; }   /* 전설급: asked once more */
   if (sell) { const c = sell, o = c[0] === 'c' ? null : S.bag[+c.slice(1)]; if (c[0] !== 'c' && (!o || SV.sl)) return; if (o) SV.sl = 1;   /* one bag cell at a time, and by its item too: once one is gone the cells after it move up */
     const nm = o ? iname(o) : IT[c.slice(2)].n; svOp('sell', { c, n, sell: 1, sv: IT[o ? o.id : c.slice(2)].sv, id: o ? o.id : c.slice(2) }).finally(() => { if (o) SV.sl = 0; }).then(x => { if (x.err) { priced(x, 1) || svErr(x); return; } log(`${nm}${x.r.n > 1 ? ' ' + x.r.n + '개' : ''}을(를) 팔았습니다. (+${fmt(x.r.gold)} 루엔)`); INV.sel = ''; re(); }); return; }
   const it = IT[id]; if (!it) return; if (S.gold < it.pr * n) { toast('루엔이 부족합니다'); return; }

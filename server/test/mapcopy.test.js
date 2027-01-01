@@ -92,3 +92,7 @@ test('it tries again by itself, one try at a time', async () => {
       assert.equal(fs.readdirSync(path.join(D, 'backup')).length, 1, 'a copy that could not be written down is kept, not made twice'); const d = new DatabaseSync(f, { readOnly: true }); assert.equal(d.prepare("SELECT admin FROM audit WHERE action = 'copy.open'").get().admin, 'system'); assert.equal(d.prepare('SELECT ok FROM map_copy WHERE map = 1').get().ok, 1); assert.equal(d.prepare('SELECT COUNT(*) n FROM admins').get().n, 2); d.close();
     } finally { console.error = cE; console.log = cL; } } finally { clean(D); }
 });
+
+// every table that a server makes is known to the tool of the official opening (tools/reset.js)
+test('the reset for the opening knows every table of a server that has run, and the mark of the plan outlives it', async () => { const D = DIR(), run = (...a) => require('child_process').spawnSync(process.execPath, [path.join(__dirname, '../tools/reset.js'), ...a], { env: Object.assign({}, process.env, { DATA_DIR: D, DB_FILE: '' }), encoding: 'utf8' }); let T; try { T = await start(D); await T.stop(); T = null;
+  let r = run(); assert.equal(r.status, 0, r.stdout + r.stderr); r = run('--accounts', 'keep', '--no-backup', '--yes', '초기화'); assert.equal(r.status, 0, r.stdout + r.stderr); const c = new DatabaseSync(path.join(D, 'draen.db'), { readOnly: true }); assert.equal(c.prepare('SELECT COUNT(*) n FROM owner_mark').get().n, 1); c.close(); } finally { if (T) await T.stop(); clean(D); } });

@@ -44,6 +44,8 @@ class Weekly {
   day(t) { return Math.floor((t + KST) / DAY); }
   // someone of this account has just brought down T: the five minutes it falls in are hunted ones
   hunt(srv, acc, T, lv, t) { if (!acc || T.ani || lv - T.lv >= 10) return; const k = this.day(t) + '|' + srv + '|' + acc, at = Math.floor(t / SLOT); let o = this.ht.get(k); if (!o) this.ht.set(k, o = { n: 0, at: 0 }); if (o.at === at) return; o.n++; o.at = at; this.hd.add(k); if (t - this.last > 5000) this.flush(t); }
+  // the account is gone: what was hunted under it is no longer counted nor written down (trial.js leave)
+  forget(acc) { for (const k of [...this.ht.keys()]) if (k.slice(k.indexOf('|', k.indexOf('|') + 1) + 1) === acc) { this.ht.delete(k); this.hd.delete(k); } this.hn = {}; }
   // how many people hunted for more than an hour in the seven days up to today (counted anew once a minute)
   heads(srv, t) { const c = this.hn[srv]; if (c && t >= c.t && t - c.t < 60e3) return c.n; const d0 = this.day(t) - 7, by = new Map(); for (const [k, o] of this.ht) { const [d, s, a] = k.split('|'); if (s === srv && +d > d0) by.set(a, (by.get(a) || 0) + o.n); } let n = 0; for (const v of by.values()) if (v > HOURS) n++; this.hn[srv] = { t, n }; return n; }
   // the scrolls of a kind for one week
