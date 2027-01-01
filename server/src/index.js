@@ -33,7 +33,7 @@ async function main() {
   const skc = new SkillCfg({ db, audit: (...x) => gw.admin.audit(...x) });
   const own = ownAll({ db, audit: (...x) => gw.admin.audit(...x), tune, skc, stats, live: gw.live });
   const align = new Align({ db, own, tune, skc, audit: (...x) => gw.admin.audit(...x) }); { const n = align.run(); if (n) console.log(`[align] ${n} lines set by the owner were moved aside, the first values hold`); }
-  gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req), live: gw.live, stats, tune, skc, own }); own.K.drop.weekly = gw.api.weekly;
+  gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req), live: gw.live, stats, tune, skc, own }); own.K.drop.weekly = own.K.week.weekly = gw.api.weekly;
   { const h3 = gw.api.h3 = new Hero3d({ dir: path.join(cfg.DATA_DIR, 'hero3d'), max: cfg.H3_MAX, pin: require('../shared/hero3d.json').sum }), A = gw.admin;
     h3.put1 = i => A.audit('game', 'hero3d.put', i.tag, '', i.tag, `이 버전에 딸린 3D 캐릭터 파일 ${i.n}개가 들어옴`);
     A.route('GET', 'hero3d', 'viewer', () => h3.info());

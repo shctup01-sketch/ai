@@ -5,7 +5,7 @@
 //     keep: people log in as before, with no characters and no cash · delete: the accounts go too (the owner's own one stays: its id is never given out again)
 // The control room's people and records, the operator's settings and the skill settings stay.
 const fs = require('fs'), path = require('path'), { DatabaseSync } = require('node:sqlite');
-const WIPE = ['tokens', 'chars', 'char_pos', 'boss_state', 'alerts', 'alert_memo', 'ruen_total', 'dx', 'dx_day', 'stalls', 'market', 'weekly', 'legend_week', 'legend_log', 'lbook_week', 'lbook_kill', 'invite_use', 'drops_log', 'boss_log', 'ruen_day', 'kills_day', 'trades_log', 'online_5m', 'sessions', 'guilds', 'gmem', 'gapp'];
+const WIPE = ['tokens', 'chars', 'char_pos', 'boss_state', 'alerts', 'alert_memo', 'ruen_total', 'dx', 'dx_day', 'stalls', 'market', 'weekly', 'hunt_day', 'legend_week', 'legend_log', 'lbook_week', 'lbook_kill', 'invite_use', 'drops_log', 'boss_log', 'ruen_day', 'kills_day', 'trades_log', 'online_5m', 'sessions', 'guilds', 'gmem', 'gapp'];
 const KEEP = ['accounts', 'admins', 'admin_tokens', 'admin_fail', 'admin_known', 'admin_meta', 'audit', 'skill_cfg', 'drop_override', 'drop_event', 'stat_meta', 'invites', 'trial_cfg', 'trial_meta', 'map_copy'];
 const say = s => process.stdout.write(s + '\n'), stop = s => { say(s); process.exit(1); };
 const A = process.argv.slice(2), val = k => { const i = A.indexOf(k); return i < 0 ? null : A[i + 1] || ''; }, mode = val('--accounts'), bk = val('--backup'), go = A.includes('--yes');
