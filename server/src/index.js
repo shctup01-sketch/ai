@@ -13,7 +13,7 @@ const { Admin } = require('./admin');
 const { Stats } = require('./stats');
 const { Tune } = require('./tune');
 const { SkillCfg } = require('./skillcfg');
-const { ownAll } = require('./ownall');
+const { ownAll } = require('./ownall'), { Align } = require('./align');
 const { Control } = require('./control');
 const { Invite } = require('./invite');
 const { Trial } = require('./trial');
@@ -32,6 +32,7 @@ async function main() {
   const tune = new Tune({ db, audit: (...x) => gw.admin.audit(...x) });
   const skc = new SkillCfg({ db, audit: (...x) => gw.admin.audit(...x) });
   const own = ownAll({ db, audit: (...x) => gw.admin.audit(...x), tune, skc, stats, live: gw.live });
+  const align = new Align({ db, own, tune, skc, audit: (...x) => gw.admin.audit(...x) }); { const n = align.run(); if (n) console.log(`[align] ${n} lines set by the owner were moved aside, the first values hold`); }
   gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req), live: gw.live, stats, tune, skc, own }); own.K.drop.weekly = gw.api.weekly;
   { const h3 = gw.api.h3 = new Hero3d({ dir: path.join(cfg.DATA_DIR, 'hero3d'), max: cfg.H3_MAX, pin: require('../shared/hero3d.json').sum }), A = gw.admin;
     h3.put1 = i => A.audit('game', 'hero3d.put', i.tag, '', i.tag, `이 버전에 딸린 3D 캐릭터 파일 ${i.n}개가 들어옴`);
@@ -40,7 +41,7 @@ async function main() {
     A.route('POST', 'hero3d/clear', 'owner', a => { const was = h3.tag, i = h3.clear(); A.audit(a.id, 'hero3d.clear', '', was, '', '3D 캐릭터 대신 그림으로'); return i; }); }
   gw.api.invite = new Invite({ cfg, db, admin: gw.admin, live: gw.live });
   const trial = gw.api.trial = new Trial({ db, admin: gw.admin, live: gw.live, stats, invite: gw.api.invite });
-  const control = new Control({ cfg, db, admin: gw.admin, stats, tune, skc, weekly: gw.api.weekly, live: gw.live, trial, own }); control.mapcopy = copied;
+  const control = new Control({ cfg, db, admin: gw.admin, stats, tune, skc, weekly: gw.api.weekly, live: gw.live, trial, own, align }); control.mapcopy = copied;
   const ctlT = setInterval(() => { try { control.tick(); } catch (e) { console.error('[control]', e); } try { trial.tick(); } catch (e) { console.error('[trial]', e); } }, 60e3); ctlT.unref();
   gw.hold = null; shut = () => { gw.api.close(); stats.close(); db.close(); };
   /* the ground of the whole world, a block at a time between the ticks, so that nobody walks onto one that has to be read first */

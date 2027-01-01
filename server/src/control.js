@@ -31,7 +31,7 @@ const IN_KINDS = { 'pick+': '사냥', 'sell+': '상점에 팔기', 'quest+': '�
 const P2P = /^(mk|vd)/;   // 사람끼리 오간 루엔 (생긴 것도 사라진 것도 아님)
 
 class Control {
-  constructor({ cfg, db, admin, stats, tune, weekly, live, now, env, skc, trial, own: ownv }) { this.skc = skc || null; this.own = ownv || null; this.trial = trial || null;
+  constructor({ cfg, db, admin, stats, tune, weekly, live, now, env, skc, trial, own: ownv, align }) { this.skc = skc || null; this.align = align || null; this.own = ownv || null; this.trial = trial || null;
     this.cfg = cfg || {}; this.db = db; this.d = db.d; this.admin = admin; this.stats = stats; this.tune = tune; this.weekly = weekly || null; this.live = live || null; this.now = now || Date.now; this.env = env || process.env;
     this.d.exec(`CREATE TABLE IF NOT EXISTS alerts (n INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL, detail TEXT NOT NULL, sev INTEGER NOT NULL DEFAULT 1, state TEXT NOT NULL DEFAULT 'new', memo TEXT NOT NULL DEFAULT '', seen INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS alert_memo (n INTEGER PRIMARY KEY AUTOINCREMENT, alert INTEGER NOT NULL, t INTEGER NOT NULL, admin TEXT NOT NULL, state TEXT NOT NULL, memo TEXT NOT NULL DEFAULT ''); CREATE INDEX IF NOT EXISTS alert_memo_a ON alert_memo(alert);
@@ -56,7 +56,9 @@ class Control {
     A.route('POST', 'skills/reset', own, (a, b) => this.skc ? this.skc.reset(b.key, a.id) : { err: 'off' });
     // ---- what the owner sets himself (owner.js): the same few calls for every kind
     const O = f => (a, b, u) => { if (!this.own) return { err: 'off' }; b = b || {}; if (b.kind !== undefined && typeof b.kind !== 'string' || Array.isArray(b.kinds) && b.kinds.some(k => typeof k !== 'string')) return { err: 'bad_input', code: 400 }; const r = f(a, b, u); return r.err ? { err: r.err, code: r.err === 'stale' || r.err === 'warn' ? 409 : 400, more: { why: r.why, warn: r.warn, key: r.key } } : r; };
-    A.route('GET', 'own', 'viewer', O(() => this.own.list()));
+    A.route('GET', 'own', 'viewer', O(() => Object.assign(this.own.list(), { old: this.align ? this.align.head() : null })));
+    A.route('GET', 'own/old', 'viewer', O((a, b, u) => this.align ? this.align.rows(u.searchParams.get('kind')) : { err: 'off' }));   /* what was set before the values of the plan (align.js) */
+    A.route('POST', 'own/old', own, O((a, b) => this.align ? this.align.back(b, a.id) : { err: 'off' }));
     for (const k of ['drop', 'shop', 'item', 'iname', 'mob', 'mname', 'elem', 'regen', 'codex', 'craft', 'crit']) A.route('GET', 'own/' + k, 'viewer', O(() => this.own.K[k].view()));
     A.route('GET', 'own/pics', 'viewer', () => pics.view(this.cfg));
     A.route('POST', 'own/plan', own, O((a, b) => { const K = Object.prototype.hasOwnProperty.call(this.own.m, b.kind), p = K ? this.own.plan(b.kind, b.list) : { bad: 1 }; return p.bad ? { err: 'bad_input', key: p.key } : { n: p.ch.length, rows: p.ch.slice(0, 300).map(c => [c.key, c.was, c.v]), err_list: p.err.slice(0, 50), err_n: p.err.length, warn: p.warn.slice(0, 50), warn_n: p.warn.length, info: this.own.K[b.kind].info ? this.own.K[b.kind].info(p.ch) : undefined }; }));
