@@ -39,3 +39,15 @@ v=(c[...,:3]@W)*c[...,3]/255; f=bl(np.repeat(np.clip((v-70)/70,0,1)[...,None]*25
 rim=np.clip(np.roll(np.roll(m,4,0),3,1)-m,0,1)*.55; t=np.clip(m+rim,1e-3,1); dk=np.array([30,23,14]); lt=np.array([122,104,74]); q=(m[...,None]*dk+rim[...,None]*lt)/np.maximum(m+rim,1e-3)[...,None]
 N[80:304,560:784,:3]=q; N[80:304,560:784,3]=np.clip(m*.86+rim,0,1)*235
 save(N,'in/nature.webp'); V=Image.new('RGBA',(224,224),(72,84,40,255)); V.alpha_composite(Image.open('in/nature.webp').convert('RGBA').crop((560,80,784,304))); V.convert('RGB').resize((448,448),3).save('../sel/paw2.jpg',quality=90)
+# 덫: 흰 쇠를 흙 묻고 녹슨 어두운 쇠로
+R=np.asarray(Image.open('in/ranger.webp').convert('RGBA')).astype(np.float32).copy()
+for (y0,y1,x0,x1) in ((0,128,960,1728),(128,256,960,1344)):
+    c=R[y0:y1,x0:x1]; l=(c[...,:3]@W)/255; h,w=l.shape; ru=np.clip(nz(h,w,h//7,w//7)*1.2+.15,0,1)[...,None]; v=np.clip(l**1.35*.62+.03,0,.62)
+    c[...,:3]=255*(v[...,None]*((1-ru*.7)*np.array([.96,.97,1.0])+ru*.7*np.array([.92,.62,.42]))); R[y0:y1,x0:x1]=c
+save(R,'in/ranger.webp')
+# 기사: 안 쓰는 깃발, 투구, 날개 칸을 비우고, 깃발 자리에 그늘진 방패 둘(옆, 뒤)
+K=np.asarray(Image.open('in/knight.webp').convert('RGBA')).astype(np.float32).copy(); sh=Image.fromarray(K[0:416,0:288].round().astype('uint8')).resize((90,130),1)
+K[416:680]=0; K[0:384,288:672]=0; K[0:336,672:944]=0
+for n,(f,gx) in enumerate(((1,0),(.66,.35),(.40,.2))):
+    a=np.asarray(sh).astype(np.float32).copy(); a[...,:3]*=(f*(1-gx*np.linspace(0,1,90)))[None,:,None]; K[416:546,n*90:(n+1)*90]=a
+save(K,'in/knight.webp')
