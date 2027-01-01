@@ -26,6 +26,7 @@
 const { Bucket } = require('./ratelimit');
 const { Atone } = require('./atone');
 const E = require('./econ'), Master = require('./master'), { Ops } = require('./ops'), { Weekly } = require('./weekly'), { Where } = require('./where'), { Exchange } = require('./exchange'), { Guild } = require('./guild'), { Stall } = require('./stall'), { Trade } = require('./trade'), { CharDel } = require('./chardel');
+const { Legend } = require('./legend');
 const READ_OPS = new Set(['atlook', 'dxls', 'gls', 'gme', 'vdls', 'trls', 'trpost', 'trunpost', 'trask', 'tracc', 'trno', 'trset', 'trlock']);   // ops that change nothing in the save
 // the fields only the server may raise; sent back to the client after an op or a clamped save
 const GUARDED = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'kills', 'job', 'mor', 'tpm'];
@@ -62,6 +63,7 @@ class Api {
     if (live && live.tell && !this.ops.onParty) this.ops.onParty = (cid, o) => live.tell(cid, o);   // a party member's part of the spoils (null: only asks whether they are here)
     if (live) { live.gidOf = c => this.guild.gidOf(c); live.onFall = (srv, x, z, o) => this.ops.dropHere(srv, x, z, o); }   // player against player: one guild never fights itself; what a 카오틱 drops lies on the ground for anyone   // a boss's spoils on the ground, and their going, are shown to everyone near
     if (live && live.bossSt && !this.ops.bossStore) this.ops.bossStore = live.bossSt;   // boss kill times outlive a restart
+    this.ops.legend = this.legend = new Legend({ db, set: own && own.K.legend ? () => own.K.legend.v : null, zoneAt: live && live.terrain ? (x, z) => live.terrain.zoneAt(x, z) : null, say: live ? (srv, id) => live.around(srv, 0, 0, Infinity, { t: 'lg', id }) : null }).run();   /* 전설급: a line for everyone in the realm */
     this.opAcc = new Map(); this.dx = new Exchange(db); this.guild = new Guild(db, { online: cid => !!(this.live && this.live.posOf && this.live.posOf(cid)) }); this.stall = new Stall(db); this.trade = new Trade(db, { online: cid => !(this.live && this.live.posOf) || !!this.live.posOf(cid) }); this.svc = [this.dx, this.guild, this.stall, this.trade, new Atone({ live: this.live, cfg })];   /* the item market is closed: things trade at stalls and hand to hand */
     { const L = Druid2.run(db); if (L.chars || L.guilds || L.stalls) console.log(`[druid2] ${L.gear} two-handers became staffs, ${L.chars} characters, ${L.guilds} storehouses, ${L.stalls} stalls touched, ${L.refund} 루엔 returned; the save file as it was: ${L.copy || 'not copied'}`); }   /* before the clearing below, which throws out what the game no longer knows */
     { const L = require('./legacy').cleanup(db); if (L.chars || L.removed) console.log(`[legacy] cleared: ${L.removed} listings/stored, ${L.chars} characters touched, ${L.refund} 루엔 returned`); }
@@ -73,7 +75,7 @@ class Api {
       for (const m of [this.authIp, this.callAcc, this.opAcc]) for (const [k, b] of m) if (b.full && b.full(now)) m.delete(k); }, 10 * 60 * 1000);
     this.gcT.unref();
   }
-  close() { clearInterval(this.gcT); clearInterval(this.delT); this.weekly.flush(); }
+  close() { clearInterval(this.gcT); clearInterval(this.delT); this.weekly.flush(); this.legend.close(); }
 
   cors(req, res) {
     const o = req.headers.origin;
@@ -216,7 +218,7 @@ class Api {
       if (!this.bucket(this.opAcc, acc, 20, 120)) return this.send(res, 429, { err: 'slow_down' });
       const b = await bodyOf(), row = this.db.char(om[1]); if (!row || row.acc !== acc) return this.send(res, 404, { err: 'no_char' });
       if (row.del_at > 0) return this.send(res, 200, { err: 'del_wait' });   /* it waits to be deleted: nothing is hunted, bought or handed over with it */
-      const out = this.db.tx(() => {
+      this.legend.tell(0); const out = this.db.tx(() => {
         const a0 = this.db.account(acc), prev = JSON.parse(row.data); if (!E.holds(prev, b)) return null;
         const was = this.done.of(row.cid, b.rq || b.ask); if (was || b.ask) { if (!was) this.done.put(row.cid, b.ask, { err: 'net' }); return { r: was ? Object.assign({ again: 1 }, was) : { none: 1 }, d: Object.assign(prev, { gem: a0.cash }) }; }   /* asked before, its answer lost on the way: the same answer, and nothing is done again */
         this.pxPast(row.cid, prev);
@@ -229,7 +231,7 @@ class Api {
         if (on === 'kill' && r.r) this.guild.onKills(row.cid, (a.k || []).filter((k, i) => k && k.t && r.r.k[i] && !r.r.k[i].no && !r.r.k[i].ps).map(k => ctx.kT && ctx.kT.get(k) || k.t), this.ops.R);
         if (!r.err && !READ_OPS.has(on)) { d._sv.gs = (d._sv.gs || 0) + 1; if (cash !== a0.cash) this.db.setCash(acc, cash); if (meta.cdf) this.db.setMeta(acc, meta); d.gem = cash; }
         if (d.pixie && E.have(d, 'pixie1') < 1) delete d.pixie; this.db.saveChar(acc, row.cid, d); return { r, d, pots, al: ctx.al };
-      }); if (!out) return this.send(res, 409, { err: 'else' }); if (out.al !== undefined && this.live && this.live.alNow) this.live.alNow(row.cid, out.al);   /* the colour of the name, once it is saved */ if (b.rq && !out.r.again && !READ_OPS.has(b.op)) this.done.put(row.cid, b.rq, out.r); this.pxNow(row.cid, out.d, out.pots);
+      }); this.legend.tell(1); if (!out) return this.send(res, 409, { err: 'else' }); if (out.al !== undefined && this.live && this.live.alNow) this.live.alNow(row.cid, out.al);   /* the colour of the name, once it is saved */ if (b.rq && !out.r.again && !READ_OPS.has(b.op)) this.done.put(row.cid, b.rq, out.r); this.pxNow(row.cid, out.d, out.pots);
       return this.send(res, 200, Object.assign({}, out.r, { g: gpart(out.d) }));
     }
     return this.send(res, 404, { err: 'not_found' });

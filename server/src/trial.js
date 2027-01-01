@@ -73,6 +73,7 @@ class Trial {
   run(sql, ...p) { try { return Number(this.d.prepare(sql).run(...p).changes); } catch (e) { if (/no such table/.test(e.message)) return 0; throw e; } }
   rows(sql, ...p) { try { return this.d.prepare(sql).all(...p); } catch (e) { if (/no such table/.test(e.message)) return []; throw e; } }
   purge(before) { if (this.stats) this.stats.flush(); return this.db.tx(() => { let n = 0; for (const T of ['drops_log', 'boss_log', 'trades_log', 'alerts']) n += this.run(`DELETE FROM ${T} WHERE t < ?`, before);
+    this.run("UPDATE legend_log SET cid = '' WHERE t < ?", before);
     this.run('DELETE FROM alert_memo WHERE alert NOT IN (SELECT n FROM alerts)'); return n; }); }
 
   // ---- leaving: the account, its characters and whatever names them. Records of the game's economy stay as numbers, without who it was
@@ -83,7 +84,7 @@ class Trial {
     this.db.tx(() => {
       for (const c of L) { guildOut(this.db, c.cid);
         for (const T of ['gapp', 'stalls', 'char_pos', 'sessions']) this.run(`DELETE FROM ${T} WHERE cid = ?`, c.cid);
-        for (const T of ['drops_log', 'boss_log']) this.run(`UPDATE ${T} SET cid = '' WHERE cid = ?`, c.cid);
+        for (const T of ['drops_log', 'boss_log', 'legend_log']) this.run(`UPDATE ${T} SET cid = '' WHERE cid = ?`, c.cid);
         this.run("UPDATE trades_log SET a = '' WHERE a = ?", c.cid); this.run("UPDATE trades_log SET b = '' WHERE b = ?", c.cid);
         this.run('DELETE FROM alert_memo WHERE alert IN (SELECT n FROM alerts WHERE instr(target, ?) > 0)', c.cid); this.run('DELETE FROM alerts WHERE instr(target, ?) > 0', c.cid);
         for (const s of this.rows('SELECT cid, v FROM stalls WHERE srv = ? AND instr(v, ?) > 0', c.srv, c.nm)) { const v = JSON.parse(s.v); let did = 0; for (const h of v.h || []) for (const w of [' → ', ' ← ']) if (typeof h.t === 'string' && h.t.endsWith(w + c.nm)) { h.t = h.t.slice(0, -c.nm.length) + '모험가'; did = 1; } if (did) this.run('UPDATE stalls SET v = ? WHERE cid = ?', JSON.stringify(v), s.cid); } }
