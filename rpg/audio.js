@@ -379,6 +379,8 @@
       nz({ t, type: 'bandpass', q: 4, fp: P, g: [[0, 0], [0.2, 0.45], [d - 0.3, 0.4], [d, 0]], v: o.v, pan: o.pan, rev: 0.3, am: [6, 0.3] }); nz({ t, type: 'highpass', q: 0.8, fp: [[0, 3500], [d, 5500]], g: [[0, 0], [0.3, 0.12], [d, 0]], v: o.v, pan: o.pan, rev: 0.4 });
       nz({ t, type: 'lowpass', q: 0.6, fp: [[0, 260]], g: [[0, 0], [0.3, 0.3], [d, 0]], v: o.v, pan: o.pan }); for (let k = 0.1; k < d - 0.1; k += 0.4) air(o, t + k, 0.2, 1200, 4200, 1800, 0.25, 1.6, 0.15, [[0, -0.4], [0.2, 0.4]]); shards(o, t, Math.round(d * 10), d, 3000, 7500, 0.02, 0.6); },
     // 화염 폭풍 (launch): a larger fire throw
+    // a sheet of paper takes fire in the hand: one soft breath, then it curls and ticks away
+    paper(o) { const t = now(); nz({ t, type: 'bandpass', q: 0.8, ws: 2, fp: [[0, 420], [0.12, 1300], [1.1, 700]], g: [[0, 0], [0.1, 0.34], [0.35, 0.16], [1.15, 0]], v: o.v, pan: o.pan, rev: 0.12 }); grit(o, t + 0.08, 16, 1.0, 2200, 6800, 0.2); },
     firestorm(o) { FX.fireball(o); roar(o, now(), 0.6, 0.35, 500, 0.3); },
     // explosion (fire storm landing, mob fireballs; big = large): the blast, the fireball rolling and burning debris
     boom(o, big) { const t = now(), k = big ? 1 : 0.6; sub(o, t, 90, 28, big ? 0.7 : 0.4, 1.1 * k); nz({ t, type: 'lowpass', q: 0.8, ws: 3, fp: [[0, 3400], [big ? 0.8 : 0.45, 180]], g: [[0, 0], [0.003, 0.8 * k], [big ? 0.9 : 0.5, 0]], v: o.v, pan: o.pan, rev: 0.35 });

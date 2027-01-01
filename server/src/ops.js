@@ -175,7 +175,7 @@ class Ops {
     if (k && (!F || !MT[k])) return { err: 'bad_form' }; if (k && int(d.lv) < F[1]) return { err: 'low_level' }; d.mor = k; return { r: { mor: k } };
   }
   op_cbuy(d, a, ctx) {
-    const id = String(a.id), p = CSP[id]; if (!p) return { err: 'bad_item' }; const cb = d.cb || (d.cb = {}), wk = Math.floor((this.now() / E.DAY + 3) / 7);
+    const id = String(a.id), p = CSP[id]; if (!p || p.off) return { err: 'bad_item' }; const cb = d.cb || (d.cb = {}), wk = Math.floor((this.now() / E.DAY + 3) / 7);
     let left = 99; if (p.lim) left = Math.min(left, p.lim - int(cb[id])); if (p.wk) left = Math.min(left, p.wk - (d.cbw && d.cbw.w === wk ? int(d.cbw[id]) : 0));
     if (id === 'bag') left = Math.min(left, BAGX.length - int(d.bx)); if (id === 'fox' && E.have(d, 'pet_fox')) left = 0; left = Math.max(0, left);
     if (!left) return { err: 'limit' }; const q = Math.max(1, Math.min(int(a.q) || 1, p.q ? Math.min(10, left) : 1)), cost = p.pr * q; if (ctx.cash < cost) return { err: 'cash' };

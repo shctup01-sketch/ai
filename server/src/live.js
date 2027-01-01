@@ -124,7 +124,7 @@ class Live {
     this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.slots = []; this.nSl = 0; this.tk = 0;
     this.stats = { joins: 0, msgs: 0, chat: 0, out: 0 };
     this.max = cfg.MAX_PLAYERS | 0; this.cap = () => 0; this.isMaster = require('./master').isMaster; this.wentT = new Map();   /* cap: the operator's own limit (trial.js), 0 for none; wentT: account -> when it left */
-    this.pvp = PVP.settings(cfg); this.pur = new Map(); this.fights = new PVP.Fights(this.pvp.purple); this.R = Math.random; this.party = new Party(this); this.dev = new Devices(); this.sup = new Support(this); this.qf = new Quaff({ char: cid => { const r = this.db && this.db.char(cid); try { return r ? JSON.parse(r.data) : null; } catch (e) { return null; } } }); this.duel = new Duel(this); this.vt = new Vital(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
+    this.pvp = PVP.settings(cfg); this.pur = new Map(); this.war = new Map(); this.fights = new PVP.Fights(this.pvp.purple); this.R = Math.random; this.party = new Party(this); this.dev = new Devices(); this.sup = new Support(this); this.qf = new Quaff({ char: cid => { const r = this.db && this.db.char(cid); try { return r ? JSON.parse(r.data) : null; } catch (e) { return null; } } }); this.duel = new Duel(this); this.vt = new Vital(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
     this.pc = { ms: 0, max: 0, maxAll: 0, n: 0, total: 0, over: 0, at: 0 }; this.tickT = setInterval(() => this.beat(), 100); this.tickT.unref && this.tickT.unref();
     this.cntT = setInterval(() => this.counts(), 10000); this.cntT.unref && this.cntT.unref();
   }
@@ -413,10 +413,13 @@ class Live {
       if (!over) this.send(q, { t: 'ph', id: p.id, v }); this.send(p, Object.assign({ t: 'pa', id: q.id, v, h: Math.max(q.hold ? 1 : 0, Math.ceil(q.hpE)), m: Math.round(q.hm || 1) }, over ? { o: 1 } : null));   /* o: it landed, but a duel lets no more through just now: no number, and no miss either */
       if (kill && !q.hold) this.pvpKill(p, q, now, fair, D); } }
   // fighting a player: from here on for healT seconds the druid's heals are worth less on this one (told to its client, which counts its own heals; at 1 nothing is cut and nothing is sent)
-  pvMark(p, now) { const S = this.pvp; p.pvT = now + S.healT; if (S.heal >= 1 || now - (p.pvS || -1e9) < 1) return; p.pvS = now; this.send(p, { t: 'pv', k: S.heal, s: S.healT + 1 }); }
+  pvMark(p, now) { const S = this.pvp; p.pvT = now + S.healT; if (this.war.size > 4000) for (const [c, t] of this.war) if (now - t > 600) this.war.delete(c); this.war.set(p.cid, now); if (S.heal >= 1 || now - (p.pvS || -1e9) < 1) return; p.pvS = now; this.send(p, { t: 'pv', k: S.heal, s: S.healT + 1 }); }
+  // for the altar (atone.js): is the name purple, and how many seconds ago did this one last fight a person. A new line to the server changes neither
+  warOf(cid, now) { now = now || Date.now() / 1000; for (const p of this.all) if (p.id && p.cid === cid && (p.dead || p.down)) return { pu: 1, t: 0 }; return { pu: (this.pur && this.pur.get(cid) || 0) > now ? 1 : 0, t: now - (this.war.has(cid) ? this.war.get(cid) : -1e9) }; }
+  alNow(cid, al) { for (const p of this.all) if (p.id && p.cid === cid) this.alSet(p, al); }
   // a player fell to a player: the killer's 성향 drops unless the fallen was 카오틱, 보라, or had begun the fight between the two
   pvpKill(k, q, now, fair, D) { if (D) { this.around(k.realm.id, q.x / 100, q.z / 100, 45, { t: 'pk', k: k.nm, v: q.nm, f: 2 }); return this.down(q, now, D); } const S = this.pvp, al = PVP.afterKill(k.al || 0, fair ? 1 : 0, S);
-    if (al !== (k.al || 0)) { this.alSave(k, d => { d._sv.al = al; d._sv.pk = (d._sv.pk | 0) + 1; }); this.alSet(k, al, now); }
+    if (al < 0) this.alSave(k, d => { if (al !== (k.al || 0)) { d._sv.al = al; d._sv.pk = (d._sv.pk | 0) + 1; } d._sv.pkT = Date.now(); }); else if (al !== (k.al || 0)) this.alSave(k, d => { d._sv.al = al; d._sv.pk = (d._sv.pk | 0) + 1; d._sv.pkT = Date.now(); }); if (al !== (k.al || 0)) this.alSet(k, al, now);   /* pkT: when this one last felled a person */
     this.around(k.realm.id, q.x / 100, q.z / 100, 45, { t: 'pk', k: k.nm, v: q.nm, f: fair ? 1 : 0 }); this.fights.end(k.cid, q.cid); this.down(q, now, null); }
   // a fall, by anyone's hand or a monster's: one thing may drop where they fell (카오틱 always, full 라우풀 never: pvp.js), and part of the level's EXP is lost (more for a 카오틱). Once per fall
   fell(p, now) { if (!this.pvp.on || !p.realm || !p.realm.wild || (p.lvS || 1) < this.pvp.minLv || now - (p.fellT || -1e9) < 5) return; p.fellT = now;

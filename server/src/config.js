@@ -43,5 +43,6 @@ module.exports = {
   PVP_EXP_LOSS_CHAOS: num('PVP_EXP_LOSS_CHAOS', 0.1),   // ... by a 카오틱 (below zero)
   PVP_EXP_LOSS_FULL: num('PVP_EXP_LOSS_FULL', 0.15),    // ... at the very bottom (-32767)
   PVP_HUNT_GAIN: num('PVP_HUNT_GAIN', 1),       // 성향 gained per monster level killed
+  PVP_ATONE_WAIT: num('PVP_ATONE_WAIT', 600),   // seconds after felling a person before a 속죄의 두루마리 may be burnt (src/atone.js; the rest of its numbers: the control room)
   CASH_TEST: str('CASH_TEST', '0'),             // 0 (default): no free top-ups; 1: the cash shop hands out free test top-ups - only ever on a closed test server
 };
