@@ -22,7 +22,7 @@ class Owner {
     if (db && db.d) { const d = this.d = db.d; d.exec('CREATE TABLE IF NOT EXISTS owner_val (kind TEXT NOT NULL, key TEXT NOT NULL, val TEXT NOT NULL, def TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (kind, key))');
       const q = s => d.prepare(s); this.q = { all: q('SELECT * FROM owner_val WHERE kind = ?'), put: q('INSERT INTO owner_val (kind, key, val, def, by, at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (kind, key) DO UPDATE SET val = excluded.val, def = excluded.def, by = excluded.by, at = excluded.at'), del: q('DELETE FROM owner_val WHERE kind = ? AND key = ?') }; } }
   add(kind, K) { this.K[kind] = K; const m = this.m[kind] = new Map();
-    if (this.q) for (const r of this.q.all.all(kind)) { let v, d; try { v = JSON.parse(r.val); d = JSON.parse(r.def); } catch (e) { continue; } if (K.up) K.up(r.key, v, d); m.set(r.key, { v, def: d, by: r.by, at: r.at }); }
+    if (this.q) for (const r of this.q.all.all(kind)) { let v, d; try { v = JSON.parse(r.val); d = JSON.parse(r.def); } catch (e) { continue; } if (K.up) { const own = !same(v, d); K.up(r.key, v, d); if (own && same(K.norm(r.key, v, 1), d)) continue; }   /* what was changed is no more: nothing is left of it */ m.set(r.key, { v, def: d, by: r.by, at: r.at }); }
     if (K.parts) for (const [k, r] of [...m]) { const L = K.parts(k); if (!L) continue; const put = L.filter(x => !m.has(x)); m.delete(k); for (const x of put) m.set(x, r);
       if (this.q) this.tx(() => { for (const x of put) this.q.put.run(kind, x, JSON.stringify(r.v), JSON.stringify(r.def), r.by, r.at); this.q.del.run(kind, k); }); }
     K.own = this; K.apply(this.live(kind)); return this; }

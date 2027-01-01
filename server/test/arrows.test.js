@@ -70,7 +70,7 @@ test('제작: what may not be, and what is pointed at', () => {
 
 test('화살의 능력치: the owner sets what they add, for those who have some too', () => {
   const own = boot(), v = own.cur('item', 'arw_t'); assert.deepEqual(v, { lo: 1, hi: 5, aud: 0 }); own.set('item', [{ key: 'arw_t', v: { lo: 3, hi: 9, aud: 50 } }], 'o'); assert.deepEqual([IT.arw_t.ar, IT.arw_t.aud], [[3, 9], 50]); assert.ok(E.ITX.v.dmg > 0);
-  ev(`ownItems(${JSON.stringify(own.pub().item)})`); assert.deepEqual(JSON.parse(ev('JSON.stringify([IT.arw_t.ar, IT.arw_t.aud])')), [[3, 9], 50]); assert.ok(own.plan('item', [{ key: 'arw_t', v: { lo: 9, hi: 3, aud: 0 } }]).bad); assert.ok(own.plan('item', [{ key: 'arw_t', v: { lo: 1, hi: 5, aud: 0, crit: 5 } }]).bad);
+  ev(`ownItems(${JSON.stringify(own.pub().item)})`); assert.deepEqual(JSON.parse(ev('JSON.stringify([IT.arw_t.ar, IT.arw_t.aud])')), [[3, 9], 50]); assert.ok(own.plan('item', [{ key: 'arw_t', v: { lo: 9, hi: 3, aud: 0 } }]).bad); assert.ok(own.plan('item', [{ key: 'arw_t', v: { lo: 1, hi: 5, aud: 0, ev: 5 } }]).bad);
   own.resetAll(['item'], 'o'); ev('ownItems({})'); assert.deepEqual([IT.arw_t.ar, IT.arw_t.aud || 0, E.ITX.v], [[1, 5], 0, null]); assert.deepEqual(JSON.parse(ev('JSON.stringify(IT.arw_t.ar)')), [1, 5]);
   /* a sheaf is never bought back for as much as it costs */
   assert.match(own.plan('shop', [{ key: 'arw', v: { on: 1, pr: 20, sv: 1 } }]).err.join(), /100개를 되팔면/); assert.deepEqual(own.plan('shop', [{ key: 'arw', v: { on: 1, pr: 200, sv: 1 } }]).err, []); });
