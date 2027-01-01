@@ -30,14 +30,14 @@ Self-made (`tools/fx/frost.py`): a needle of ice, ice bursting up and breaking, 
 ## 프로스트 블레이드
 Drawn with the shared pictures (vortex, swirl, dust, smoke of `fx.webp`): the whirlwind it was before the blades of ice, which the owner preferred (2027-01-01). Keep it when other spells are redrawn.
 
-## 파이어스톰 (rpg/fx/storm.webp)
-Self-made (`tools/fx/storm.py`, numpy only): a whirlwind of fire standing up where the bolt lands, 1.2 s. The blow falls at once, as before; looks only. It keeps its old look until the file has arrived.
+## 파이어스톰
+Drawn with the fire of 플레임 필라 (`pillar.webp`): several columns turning round one middle, soot and embers, and a burnt patch left on the ground. The older sheet of its own (storm.webp) is gone.
 
 ## 마나 샤워 (rpg/fx/mana.webp)
 Self-made (`tools/fx/mana.py`, numpy only): a ray-marched cloud with mana glowing inside it, shining rain, splashes and threads winding up into the body. Other players' clouds are seen too now (fainter, twelve at most; not for the light tier). Looks only: 10 s, 6 % a second as before.
 
 ## 하늘의 심판 (rpg/fx/judge.webp)
-Self-made (`tools/fx/judge.py`, numpy only): the torn sky, the seal, the wake, the blow and the broken ground. The sword is the picture it had before. The torn sky now stands low enough to be seen on a phone. Looks only: the blow falls 0.9 s after the cast, as before.
+Self-made. The blade is our own model (`tools/fx/judge/render.js` → `tools/fx/judge/sword.webp`); the plates of ground driven up round it, the stone and the soil are rendered with Cycles from scanned CC0 tiles (`tools/fx/judge2.py`, Poly Haven); `tools/fx/judge_pack.py` makes the white-hot blade and its breaking and packs them. One target, one blow, 0.9 s after the cast as before; looks only.
 
 ## 아이스 프리즌 (rpg/fx/prison.webp)
 Self-made (`tools/fx/prison.py`): ice rendered with Cycles, rime and cold air by numpy. **Reach 3 m → 5 m** (PRR in index.html; the server lets one cast freeze up to 30 instead of 12). The prison of ice stands round anyone frozen, by 프로스트 트랩 and frost weapons too.
@@ -58,3 +58,8 @@ Self-made. Arrows, iron jaws, the frost trap, its crown of ice and feathers are 
 Self-made. Leaves, flowers, vines, roots and the sapling are modelled and rendered with Cycles (`tools/fx/nature.py`); the claws, the paw's print, the full moon and the roar are computed (`tools/fx/nature_pack.py`, which also packs the green wind of `grace_pack.py`). Used by all 13 druid skills: 네이처 힐, 리쥬브네이션, 바크 스킨, 야성의 축복, 생명의 숲, 포효 명령, 대지의 숨결, the two shapes and the four summons. Old drawings stand in until the file has loaded.
 
 The pictures of the four class files (knight, grace, ranger, nature) that belong to another class are released after 90 s without use (`shFree`), so a phone does not keep them after a battle.
+- The attacks (쏜 랜스, 루트 스파이크) are roots and soil rendered with Cycles from scanned CC0 bark and mud (`tools/fx/earth.py`, packed into `nature2.webp` by `tools/fx/earth_pack.py`).
+
+## 땅과 몸에 어울리게 다시 칠한 것 (425)
+The sheets used to be clean shapes on a dark, rough land. `tools/fx/worn/` paints them again, one script a sheet, from the sheets of version 424 (put them in a folder `orig/`, or as `in_<name>0.webp`, beside a folder `in/` for the results; each script says what it takes): ball2, bliz, circle and sign (ground signs become burnt or cracked ground), grace2, grade (ice, hole), hole2, knight2, leafhue, mana2, rough (shared shapes), soft2, worn (fire). Everything is our own drawing; nothing from outside effect packs.
+Rules for new spells: no even ring, no painted emblem, no neon. A mark on the ground is soot, frost, soil or cracks and lies under what stands there; light falls on the ground and fades unevenly; an effect ends as smoke, dust or embers, not by turning transparent.
