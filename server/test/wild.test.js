@@ -442,6 +442,9 @@ test('live: stun, slow and root only with an allowance - a cast skill that is le
   // a weapon with a 2% stun: 1 s at most, and no oftener than three times its chance
   p.clsS = 'knight'; p.skl = new Set(); p.ccS = []; p.prS = { c: 0.02, stun: 1, cost: 1 }; p.prB = null; let n = 0; now += 100;
   for (let i = 0; i < 1000; i++) { clr(m); hit(m, now + i * 0.5, 5, 0, 0); if (m.stun > 0) { assert.equal(m.stun, 1); n++; } } assert.ok(n >= 55 && n <= 62, String(n));
+  // the judgement written on a sword: half a second, on a boss too, and no oftener than three times its chance; no other spell on a sword stuns
+  p.prS = null; p.mgS = 'm_judge'; p.mgB = null; now += 1000; for (const boss of [0, 1]) { const T0 = m.T; m.T = Object.assign({}, T0, boss ? { boss: 1 } : {}); n = 0; for (let i = 0; i < 1000; i++) { clr(m); hit(m, now + i * 0.5, 5, 8, 6); assert.deepEqual([m.slow, m.root], [0, 0]); if (m.stun > 0) { assert.ok(m.stun <= 0.5); n++; } } assert.ok(n >= 590 && n <= 603, String(n)); m.T = T0; now += 1000; }
+  p.mgS = 'm_meteor'; p.mgB = 2; clr(m); hit(m, now, 5, 8, 6); assert.deepEqual([m.stun, m.slow, m.root], [0, 0, 0]); p.mgS = ''; clr(m); hit(m, now + 1, 5, 8, 6); assert.equal(m.stun, 0);
   // a pet's blow: only the bear's stun (1.5 s), only for a druid who learned it
   p.prS = null; p.pets = [{ pet: 1, i: 0, x: p.x, z: p.z, dead: false, def: {} }]; clr(m); hit(m, now + 900, 5, 8, 6, 0); assert.deepEqual([m.stun, m.slow, m.root], [0, 0, 0]);
   p.clsS = 'archer'; p.jobS = 'd'; p.skl = new Set(['n_bear']); hit(m, now + 901, 5, 8, 6, 0); assert.deepEqual([m.stun, m.slow, m.root], [1.5, 0, 0]);

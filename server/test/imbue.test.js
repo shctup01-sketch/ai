@@ -43,6 +43,15 @@ test('op imbue: the book is used up and the sword carries the spell; without a b
   } finally { T.stop(); }
 });
 
+test('the judgement on a sword: it falls on the one struck alone, as hard as a mage\'s, with less than half the shake, and while one is falling no second picture', () => {
+  const P = require('./page').page(); P.ev("window.__h = []; skHit = (m, r, o) => window.__h.push([m.id, r.v, o.sk, o.el, o.stun]); S.lv = 30; window.A = { id: 1, x: P.x + 1, z: P.z, hp: 1e5, max: 1e5, kind: 'wolf', type: 'w12', r: 0.4 }; window.B = Object.assign({}, A, { id: 2, x: P.x + 1.2 }); 0");
+  const run = () => P.ev("SKQ.splice(0).sort((a, b) => a.t - b.t).forEach(q => q.fn()); 0"), fxs = () => P.ev("fx.filter(o => o.t === 'judge').length"); P.ev("shake = 0; HIT.stop = 0; spellProc(A, 'm_judge')"); assert.equal(fxs(), 1); assert.equal(P.ev('JDT.im !== undefined'), true); P.ev("spellProc(A, 'm_judge')"); assert.equal(fxs(), 1, 'one picture'); run();
+  let h = JSON.parse(P.ev('JSON.stringify(window.__h.splice(0))')); assert.equal(h.length, 2, 'both count'); for (const [id, v, sk, el, st] of h) { assert.deepEqual([id, sk, el, st], [1, 'm_judge', 'air', 0.5]); assert.ok(v >= 6 + 10 + 15, String(v)); }
+  const sh = P.ev('shake'), hs = P.ev('HIT.stop'); assert.ok(sh > 0 && sh < 6 && hs < 0.055, sh + ' ' + hs); P.ev("fx.filter(o => o.t === 'judge').forEach(o => { o.age = 1; }); spellProc(A, 'm_judge')"); assert.equal(fxs(), 2, 'the first has struck: the next is drawn'); P.ev('A.dead = true'); run(); assert.equal(P.ev('window.__h.length'), 0, 'one who fell meanwhile is not struck');
+  P.ev("shake = 0; HIT.stop = 0; B.dead = false; fx.length = 0; judgeAt(B, 1)"); run(); assert.equal(P.ev('shake'), 12); assert.equal(P.ev('HIT.stop'), 0.11); assert.match(P.ev("enchHtml('seria')"), /하늘의 심판/);
+  assert.equal(E.IMB.length, 4); const L = Object.create(require('../src/live').Live.prototype), c = L.capOf({ ch: 'knight_m', lv: 30, data: JSON.stringify({ eq: { wpn: { id: 'sw_dk', en: 0, mg: 'm_judge' } } }) }); assert.equal(c.mg, 'm_judge'); assert.ok(c.cap > 6 * 10 + 10 + 15, 'the whole of it is taken');
+});
+
 test('a save cannot write a spell on a sword, change one, or lose one', async () => {
   const T = await boot(); try { const A = await T.hero('hero01', '용사'); A.set(d => { d.eq.wpn = SW(7); d.bag = [SW(7, 'm_chain'), SW(0)]; });
     let d = await A.get(); d.eq.wpn.mg = 'm_meteor'; d.bag[1].mg = 'm_pillar'; let r = await A.put(d); assert.ok(r.j.fix && r.j.g); assert.equal(marks(await A.get()), '- - m_chain');

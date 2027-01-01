@@ -2192,7 +2192,7 @@ function dbTick(dt) { const D = P.db; if (!D) return; if (P.dead) { P.db = null;
   if (D.poison > 0) { P.dbA = (P.dbA || 0) + dt; if (P.dbA >= 1) { P.dbA -= 1; const v = Math.min(P.dbv || 1, Math.ceil(P.hp) - 1); if (v > 0) { P.hp -= v; P.hurtT = 4; addNum(P, v, 'taken'); } } } else P.dbA = 0; }   /* 독으로는 죽지 않는다 (HP 1에서 멈춤) */
 function mobSpell(m) { mobDebuff(m); if (Math.random() > chance(0.9 + (m.lv - S.lv) * 0.02 - mrEv(ST.mr))) { addNum(P, 0, 'miss'); return; }
   const v = Math.round((dice(m.dmg[0], m.dmg[1]) + m.dmg[2]) * (m.dm || 1) * 0.75 * ELEM.cut((MT[m.type] || {}).elt, ST.ed)); hurtPlayer(Math.max(1, v), m); }
-const ENCH = { m_chain: 0.20, m_pillar: 0.20, m_meteor: 0.20 };   // 부여할 수 있는 마법 (날아가는 발사체 마법은 빼고): 발동 확률은 모두 20%
+const ENCH = { m_chain: 0.20, m_pillar: 0.20, m_meteor: 0.20, m_judge: 0.20 };   // 부여할 수 있는 마법 (날아가는 발사체 마법은 빼고): 발동 확률은 모두 20%
 const enchOk = it => it && it.k === 'wpn' && /^s[12]$/.test(it.wt) && (!it.cls || it.cls.indexOf('k') >= 0);   // 기사의 한손검·양손검
 const enchBk = id => { const m = /^bk_mage_(.+)$/.exec(id || ''); return m && ENCH[m[1]] ? m[1] : null; };
 /* the chance (%) of a critical blow: from the weapon's enchantment alone, step on step: +7 1, +8 2, +9 3, +10 5 and 2 more for each after it; a staff half of it. Nothing in the game tells it.
@@ -3964,11 +3964,15 @@ function meteorLand(x, z, g) { const R = Math.random, n = g ? 18 : 30; addFx({ t
   if (g && DEC.length > 12) return; for (const d of DEC) if (d.met && Math.hypot(d.x - x, d.z - z) < 3) d.life = Math.min(d.life, d.age + 0.6);   /* a second strike on the same spot digs it anew */
   DEC.push({ x, z, r: 6.8, age: 0, life: 10, hot: 4.5, rot: R() * 6, met: 1 }); addFx({ t: 'msmoke', x, z, g, life: 5.5, nos: 1 }); }
 function meteorAt(x, z) { metIm(); addFx({ t: 'meteor', x, z, life: MET_WAIT }); skAfter(MET_WAIT - MET_FALL, () => SND.play('meteorfall', x, z)); skAfter(MET_WAIT, () => { SND.play('meteorhit', x, z); addFx({ t: 'boom', x, z, life: 0.8, r: 5.5, big: 1, nos: 1 }); meteorLand(x, z); fireBurst(x, z, true); fireBurst(x, z, true, 1.6); shake = 9; HIT.stop = Math.max(HIT.stop, 0.1); for (const m of allAt(x, z, 8)) { const r = mRoll(4, 10, 4 + S.lv / 3, 'fire'); skHit(m, r, { magic: 1, el: 'fire', sk: 'm_meteor', big: 1 }); } }); }
+/* the blade of light upon one: out of a sword it shakes the view less than half as much (k), and while one is still falling another blow of it comes without a picture or a sound of its own */
+function judgeAt(T, k) { const tx = T.x, tz = T.z, more = k < 1 && fx.some(o => o.t === 'judge' && !o.g && o.age < JDG); if (!more) { SND.play('bless', T.x, T.z); addFx({ t: 'judge', x: T.x, z: T.z, m: T, life: 2.4, nos: 1 }); jdiIm(); skAfter(JDG - 0.3, () => SND.play('blink', T.x, T.z, true)); }
+  skAfter(JDG, () => { const x = T.dead ? tx : T.x, z = T.dead ? tz : T.z; if (!more) { SND.play('meteorhit', x, z); SND.play('chain', x, z); shake = Math.max(shake, 12 * k); HIT.stop = Math.max(HIT.stop, 0.11 * k); } if (!T.dead) { const r = mRoll(6, 10, 10 + S.lv / 2, 'air'); skHit(T, r, { magic: 1, el: 'air', sk: 'm_judge', big: 1, stun: 0.5, col: '#fff2b0' }); } }); }
 // the spell bursts out of the sword at the monster just struck (same damage rules as the mage's own cast, no mana)
 function spellProc(T, sid) { if (!T || T.dead) return;
   if (sid === 'm_chain') return chainBolt(T, 8);
   if (sid === 'm_pillar') { SND.play('pilcharge', T.x, T.z); SOBJ.push({ t: 'pillar', x: T.x, z: T.z, life: 3.45, age: 0, boom: 0.45, tk: 0 }); return; }
-  if (sid === 'm_meteor') meteorAt(T.x, T.z); }
+  if (sid === 'm_meteor') return meteorAt(T.x, T.z);
+  if (sid === 'm_judge') judgeAt(T, 0.4); }
 // the enchanting window: two slots (sword, spell book) and the button
 const ENC = { w: '', b: '' };
 const encW = () => [['eq', S.eq.wpn], ...S.bag.map((o, i) => ['b' + i, o])].filter(([, o]) => o && enchOk(IT[o.id]));
@@ -3981,7 +3985,7 @@ function enchHtml(kind) { const W = encW(), B = encB(); if (!W.some(a => a[0] ==
 <div class="encr">${slot(w, '검')}<i>+</i>${slot(b, '마법서')}<i>→</i><div class="encs res">${sid ? `<b>${SKI_ALL(sid).n}</b><span>공격 시 ${Math.round(ENCH[sid] * 100)}% 발동</span>` : '<span>결과</span>'}</div></div>
 ${w && w.mg ? `<p class="sm">지금 이 검: ${SKI_ALL(w.mg).n} (${Math.round(ENCH[w.mg] * 100)}%)</p>` : ''}<div class="row"><button class="btn pri${w && sid ? '' : ' off'}" data-a="encgo">마법 부여</button></div>
 <p class="sm"><b>검</b></p><div class="list">${W.length ? W.map(([k, o]) => `<div class="item${k === ENC.w ? ' sel' : ''}">${iIcon(o.id)}<div><b class="${lgN(o.id)}">${(o.en ? '+' + o.en + ' ' : '') + IT[o.id].n}${k === 'eq' ? ' (착용 중)' : ''}</b>${o.mg ? SKI_ALL(o.mg).n + ' 부여됨' : '부여된 마법 없음'}</div><button class="btn" data-a="encw_${k}">${k === ENC.w ? '올림' : '올리기'}</button></div>`).join('') : '<p class="sm">기사의 한손검이나 양손검이 없습니다.</p>'}</div>
-<p class="sm"><b>마법서</b></p><div class="list">${B.length ? B.map(([k, o]) => { const s = enchBk(o.id); return `<div class="item${k === ENC.b ? ' sel' : ''}">${iIcon(o.id)}<div><b>${IT[o.id].n}</b>공격 시 ${Math.round(ENCH[s] * 100)}% 발동 · 보유 ${o.n || 1}</div><button class="btn" data-a="encb_${k}">${k === ENC.b ? '올림' : '올리기'}</button></div>`; }).join('') : '<p class="sm">부여할 수 있는 마법서가 없습니다. (체인 라이트닝 · 플레임 필라 · 메테오)</p>'}</div>`;
+<p class="sm"><b>마법서</b></p><div class="list">${B.length ? B.map(([k, o]) => { const s = enchBk(o.id); return `<div class="item${k === ENC.b ? ' sel' : ''}">${iIcon(o.id)}<div><b>${IT[o.id].n}</b>공격 시 ${Math.round(ENCH[s] * 100)}% 발동 · 보유 ${o.n || 1}</div><button class="btn" data-a="encb_${k}">${k === ENC.b ? '올림' : '올리기'}</button></div>`; }).join('') : '<p class="sm">부여할 수 있는 마법서가 없습니다. (체인 라이트닝 · 플레임 필라 · 메테오 · 하늘의 심판)</p>'}</div>`;
   return h + `<button class="x" data-a="close" aria-label="닫기">✕</button>`; }
 function enchGo() { const w = encGet(ENC.w), b = encGet(ENC.b), sid = b && enchBk(b.id); if (!w || !sid || !enchOk(IT[w.id])) return;
   const done = () => { SND.ui('open'); addFx({ t: 'spark', x: P.x, z: P.z, h: 1.2, life: 0.5, big: 1, col: '#c8a8ff' });
@@ -4152,8 +4156,7 @@ function castSk0(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) re
       SOBJ.push({ t: 'pillar', x, z, life: 3.45, age: 0, boom: 0.45, tk: 0 }); return true; }   // 0.45 s charge + 3 s standing fire
     case 'm_prison': { pay(); swing('skill'); SND.play('prison', P.x, P.z); prisonFx(P.x, P.z); shake = 4; for (const m of allAt(P.x, P.z, PRR)) skHit(m, { v: 1 + Math.floor(S.lv / 4), crit: false }, { frz: 2.5, frzB: 1, magic: 1, elt: 'water', sk: 'm_prison', fx: false }); return true; }
     case 'm_shower': { pay(); swing('skill'); P.sb[id] = s.sb; addFx({ t: 'mshow', x: P.x, z: P.z, life: 0.9, nos: 1 }); SND.play('buf', P.x, P.z, 'focus'); SND.play('frostset', P.x, P.z); log('마나 샤워: 10초 동안 MP가 빠르게 찹니다.'); return true; }
-    case 'm_judge': { if (!needT(14)) return false; pay(); swing('skill'); const tx = T.x, tz = T.z; SND.play('cast', P.x, P.z, true); SND.play('bless', T.x, T.z); addFx({ t: 'judge', x: T.x, z: T.z, m: T, life: 2.4, nos: 1 }); jdiIm(); skAfter(JDG - 0.3, () => SND.play('blink', T.x, T.z, true));
-      skAfter(JDG, () => { const x = T.dead ? tx : T.x, z = T.dead ? tz : T.z; SND.play('meteorhit', x, z); SND.play('chain', x, z); shake = Math.max(shake, 12); HIT.stop = Math.max(HIT.stop, 0.11); if (!T.dead) { const r = mRoll(6, 10, 10 + S.lv / 2, 'air'); skHit(T, r, { magic: 1, el: 'air', sk: 'm_judge', big: 1, stun: 0.5, col: '#fff2b0' }); } }); return true; }
+    case 'm_judge': { if (!needT(14)) return false; pay(); swing('skill'); SND.play('cast', P.x, P.z, true); judgeAt(T, 1); return true; }
     case 'm_hole': { const ma = mouseAt(14); if (!T && !ma) T = P.target = aimMob(); const [dx, dz] = fwd(), ok = T && Math.hypot(T.x - P.x, T.z - P.z) < 14, x = ma ? ma[0] : ok ? T.x : P.x + dx * 7, z = ma ? ma[1] : ok ? T.z : P.z + dz * 7; P.dir = dirOf(x - P.x, z - P.z); pay(); swing('skill'); SND.play('cast', P.x, P.z, true); SND.play('stop', x, z);
       SOBJ.push({ t: 'hole', x, z, r: 20, life: 6, age: 0, snd: 0.4 }); shake = 3; log('블랙홀: 6초 동안 주변의 적을 끌어당깁니다.'); return true; }
     case 'm_blizzard': { if (idle(P.x, P.z, 18, 1)) return false; pay(); swing('skill'); SND.play('cast', P.x, P.z, true); SND.play('frostset', P.x, P.z); SND.play('wind', P.x, P.z, true); iceTex(); snowTex(); SOBJ.push({ t: 'bliz', x: P.x, z: P.z, r: 18, life: 4.6, age: 0, tick: 0.45, snd: 1.4 }); shake = 2; log('블리자드: 눈보라가 몰아칩니다.'); return true; }
@@ -6627,10 +6630,10 @@ const knS = (c, n, i, X, Y, h, al, gm, rot, sx, col) => shS(KNI, KNA, c, n, i, X
    Phones only fetch the judgement (24 MB unpacked) and unpack it at the cast */
 const FXA = { at: 0, on: [], b: new Map() };
 function fxAhead() { FXA.at = clock; if (clock < 4) return; FXA.on = FXA.on.filter(q => !q.T.ok && !FXA.b.has(q.u) && clock - q.t < 90); if (FXA.on.length > 1) return;
-  const kn = CID === 'knight', mg = CID === 'mage', dr = CID === 'archer' && S.job === 'd', ra = CID === 'archer' && !dr, n = (...k) => k.some(known);
+  const kn = CID === 'knight', mg = CID === 'mage', dr = CID === 'archer' && S.job === 'd', ra = CID === 'archer' && !dr, n = (...k) => k.some(known), sw = kn && eqOf('wpn') ? eqOf('wpn').mg : '';   /* sw: the spell written on the sword in hand */
   for (const [want, T, get, f] of [[kn, KNI, knIm, 'knight'], [kn && n('s2'), KCI, kciIm, 'kchain'], [ra, RGI, rgIm, 'ranger'], [dr, N2I, n2Im, 'nature2'], [dr, NTI, ntIm, 'nature'], [mg, FBI, fbIm, 'ball'],
-    [mg && n('m_frost', 'm_tornado', 'm_prison', 'm_blizzard') || ra && n('a_ice', 'a_frost'), FRB, frbIm, 'frost'], [mg && n('m_chain'), BLT, bltIm, 'bolt'], [mg && n('s3', 'm_mshield', 'm_blink', 'm_haste', 'm_stop'), GRI, grIm, 'grace'],
-    [mg && n('s2', 'm_pillar', 'm_meteor'), PILP, pilIm, 'pillar'], [mg && n('m_meteor'), METP, metIm, 'meteor'], [mg && n('m_blizzard'), BLZ, blzIm, 'bliz'], [mg && n('m_hole'), HOL, holIm, 'hole'], [mg && n('m_judge'), JDT, jdiIm, 'judge'],
+    [mg && n('m_frost', 'm_tornado', 'm_prison', 'm_blizzard') || ra && n('a_ice', 'a_frost'), FRB, frbIm, 'frost'], [mg && n('m_chain') || sw === 'm_chain', BLT, bltIm, 'bolt'], [mg && n('s3', 'm_mshield', 'm_blink', 'm_haste', 'm_stop'), GRI, grIm, 'grace'],
+    [mg && n('s2', 'm_pillar', 'm_meteor') || sw === 'm_pillar' || sw === 'm_meteor', PILP, pilIm, 'pillar'], [mg && n('m_meteor') || sw === 'm_meteor', METP, metIm, 'meteor'], [mg && n('m_blizzard'), BLZ, blzIm, 'bliz'], [mg && n('m_hole'), HOL, holIm, 'hole'], [mg && n('m_judge') || sw === 'm_judge', JDT, jdiIm, 'judge'],
     [mg && n('m_prison') || ra && n('a_ice', 'a_frost'), PRS, prsIm, 'prison'], [mg && n('m_shower'), MNA, mnaIm, 'mana'], [mg && n('m_gale', 'm_tempest') || dr && n('n_quake'), WND, wndIm, 'wind'], [dr && n('n_quake'), QUK, quIm, 'quake'], [1, STI, stIm, 'status']]) {
     const u = `fx/${f}.webp`; if (!want || T.im || FXA.b.has(u) || FXA.on.some(q => q.u === u)) continue;
     FXA.on.push({ u, T, t: clock }); if (T === JDT && !UI.pc) blobOf(u).then(b => FXA.b.set(u, b), () => {}); else get(); if (FXA.on.length > 1) return; } }

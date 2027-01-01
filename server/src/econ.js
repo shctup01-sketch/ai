@@ -54,7 +54,7 @@ function give(d, id, n, x) {
   for (let i = 0; i < n; i++) d.bag.push(Object.assign({ id, en: 0 }, x || {}));
 }
 // a knight's sword may carry one of the mage's spells (마법 부여, at the lord of the mage tower): b.mg, put there only by op imbue for a spell book. The same swords and spells as the client's enchOk and ENCH
-const IMB = ['m_chain', 'm_pillar', 'm_meteor'], imbOk = it => !!it && it.k === 'wpn' && /^s[12]$/.test(it.wt || '') && (!it.cls || it.cls.indexOf('k') >= 0);
+const IMB = ['m_chain', 'm_pillar', 'm_meteor', 'm_judge'], imbOk = it => !!it && it.k === 'wpn' && /^s[12]$/.test(it.wt || '') && (!it.cls || it.cls.indexOf('k') >= 0);
 const mgOf = b => b && imbOk(IT[b.id]) && IMB.includes(b.mg) ? b.mg : '';
 const bagN = d => 40 + 8 * Math.min(BAGX.length, int(d.bx));
 const bagUsed = d => (d.bag || []).length;

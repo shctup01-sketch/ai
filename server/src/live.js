@@ -71,6 +71,7 @@ const SKOF = { knight: new Set(), archer: new Set(), druid: new Set(), mage: new
 // what the 속성 방어 of the one struck leaves of a blow. id: the skill it was struck with, 'atk' without one; a sword may have a spell written on it (mg)
 const magicCut = (p, id, ed) => { const who = p.jobS === 'd' ? 'druid' : p.clsS, S = SKOF[who]; return typeof id === 'string' && (id === 'atk' ? who !== 'mage' && who !== 'druid' : S && S.has(id) || !!id && id === p.mgS) ? E.ELEM.cut(E.ELEM.spell(who, id), ed) : E.ELEM.low(ed); };
 const CCK = ['stun', 'slow', 'root'], PROC = { stun: v => ({ stun: v, cost: 1 }), slow: v => ({ slow: v, cost: 1 }), chain: v => ({ stun: 0.15, cost: 1 / Math.max(1, v) }) };   /* a weapon's own chance effect */
+const MGC = { m_judge: { stun: 0.5, cost: 1, c: 0.2 } };   /* and that of the spell written on a sword: as the mage's own (CCX), as often as it bursts (index.html ENCH) */
 const SKNET = (() => { const L = [], D = E.GD.SKD || {}; for (const c of Object.keys(D).sort()) for (const k of D[c]) if (!L.includes(k.id)) L.push(k.id); return L; })();
 // the summons walking with a druid, as the others see them: one letter and the stage of growth (0-2) for each. suOk: only of a druid, only the kinds learned, each once, as many as the level lets out
 const PSU = { n_wolf: 'w', n_eagle: 'e', n_bear: 'b', n_lion: 'l', n_wform: 'g', n_bform: 'm' };
@@ -289,6 +290,7 @@ class Live {
   cc(p, now, w, mob) { const out = { stun: 0, slow: 0, root: 0 }, L = p.ccS;
     if (L) for (let i = L.length - 1; i >= 0; i--) { const t = L[i]; if (now > t.until || t.n <= 0) { L.splice(i, 1); continue; } if (mob && (t.C.one ? t.mob != null && t.mob !== mob.id : Math.hypot(mob.x - t.x, mob.z - t.z) > 25 + mob.r)) continue; let u = 0; for (const k of CCK) if (w[k] && (t.C[k] || 0) > out[k] && !(t.C.nb && k === 'stun' && mob && (mob.T.boss || mob.T.dragon))) { out[k] = t.C[k]; u = 1; } if (u) { t.n--; if (mob && t.C.one) t.mob = mob.id; } }
     const pr = p.prS; if (pr) for (const k of CCK) if (w[k] && !out[k] && pr[k] && (p.prB || 0) >= pr.cost) { p.prB -= pr.cost; out[k] = pr[k]; }
+    const mc = MGC[p.mgS]; if (mc) for (const k of CCK) if (w[k] && mc[k] && !out[k] && (p.mgB || 0) >= mc.cost) { p.mgB -= mc.cost; out[k] = mc[k]; }
     return out; }
   ticket(p, id, now) { const t = p.tkS && p.tkS[id]; if (!t || now > t) return false; p.tkS[id] = 0; return true; }
   // a boss that cannot get at them takes no harm: they are told at the first such blow, with the HP it really has (h), and why (q: 1, without the words) once in five seconds;
@@ -313,7 +315,7 @@ class Live {
         if (Math.hypot(mob.x - px, mob.z - pz) <= CHAIN_R + mob.r + 1 && !p.safe && (!T || (T.clearLine(px, pz, mob.x, mob.z, 0.3) && !this.inTown(+h[7] / 100, +h[8] / 100)))) pull = [+h[7] / 100, +h[8] / 100]; }
       /* stun, slow, root: only what would lengthen the monster's own count is a request, and a request needs an allowance (a pet's blow: the bear's stun, with the skill learned) */
       let st = Math.min(5, +h[2] || 0), sl = Math.min(8, +h[3] || 0), ro = Math.min(6, +h[5] || 0); if (!(st > (mob.stun || 0) + 0.05)) st = 0; if (!(sl > (mob.slow || 0) + 0.05)) sl = 0; if (!(ro > (mob.root || 0) + 0.05)) ro = 0;
-      if (!pet && p.prS) p.prB = Math.min(2, (p.prB == null ? 1 : p.prB) + p.prS.c * 3);
+      if (!pet && p.prS) p.prB = Math.min(2, (p.prB == null ? 1 : p.prB) + p.prS.c * 3); if (!pet && MGC[p.mgS]) p.mgB = Math.min(2, (p.mgB == null ? 1 : p.mgB) + MGC[p.mgS].c * 3);
       if (st > 0 || sl > 0 || ro > 0) { if (pet) { st = p.jobS === 'd' && p.skl && p.skl.has('n_bear') ? Math.min(st, 1.5) : 0; sl = ro = 0; } else { const a = this.cc(p, now, { stun: st > 0, slow: sl > 0, root: ro > 0 }, mob); st = Math.min(st, a.stun); sl = Math.min(sl, a.slow); ro = Math.min(ro, a.root); } }
       const took = W.hurt(p, mob, v, st, sl, pet, ro, chill, pull, h[9] | 0, +h[10] || 0); if (ic >= 0) this.send(p, { t: 'ice', m: mob.id, ok: ic && !(mob.chill > 0) ? 2 : ic }); if (took === false) this.noBlow(p, mob, now, pet && W.canHit(mob, p)); else if (!pet && p.nbS && p.nbS.delete(mob.id)) this.send(p, { t: 'nb', id: mob.id, ok: 1 }); }
   }
