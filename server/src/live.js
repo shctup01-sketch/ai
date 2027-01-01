@@ -141,7 +141,7 @@ class Live {
   // the teleporter's trip to a hunting ground (op tpgo): where one lands there ("tp" of the zone in world.json), if the hero stands by a teleporter. null: no such ground, or nobody to take them
   fieldAt(cid, n) { const T = this.terrain, q = this.posOf(cid); if (!T || !q) return null; const z = T.world.zones.find(o => o.tp && o.n === n && !o.lk); if (!z) return null;
     for (const t of T.world.towns || []) for (const c of t.npcs || []) if (c[0] === 'teleporter' && Math.hypot(c[1] - q[0], c[2] - q[1]) <= 14) return z.tp; return null; }
-  realm(id) { let r = this.realms.get(id); if (!r) this.realms.set(id, r = new Realm(id, this.terrain && this.tickets ? new Wild(this.terrain, { ticket: (cid, k) => this.onKill(id, cid, k), side: cid => this.party.side(cid), town: (x, z) => this.inTown(x, z), ...(this.bossSt ? { salt: this.bossSt.salt(id), bossT: this.bossSt.all(id), openT: this.bossSt.opened(id), onBossDown: (type, t) => this.bossSt.set(id, type, t) } : {}), onBoss: (type, ev) => { if (this.rec) this.rec.boss(id, type, ev); } }) : null)); return r; }
+  realm(id) { let r = this.realms.get(id); if (!r) this.realms.set(id, r = new Realm(id, this.terrain && this.tickets ? new Wild(this.terrain, { ticket: (cid, k) => this.onKill(id, cid, k), side: cid => this.party.side(cid), clan: cid => this.gidOf ? this.gidOf(cid) : 0, onWon: (type, gid, t) => { if (this.onWon) this.onWon(id, type, gid, t); }, town: (x, z) => this.inTown(x, z), ...(this.bossSt ? { salt: this.bossSt.salt(id), bossT: this.bossSt.all(id), openT: this.bossSt.opened(id), onBossDown: (type, t) => this.bossSt.set(id, type, t) } : {}), onBoss: (type, ev) => { if (this.rec) this.rec.boss(id, type, ev); } }) : null)); return r; }
   // the top damage dealer of a monster that died gets a ticket for its kill op
   // in a party (not for a boss: there each one's own part counts) everyone near gets a ticket for their part of the EXP (sh); the one who earned it also rolls the spoils, for all of them (pt)
   onKill(srv, cid, k) { const S = k.rd ? null : this.party.split(srv, cid, k); if (!S) return this.killTo(srv, cid, k);
@@ -458,7 +458,7 @@ class Live {
     if (m.hv === 1) this.vt.begin(p);
     { p.morS = null; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); if (p.px) this.send(p, { t: 'px', on: 1, l: p.px.l }); }
     p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++; if (this.rec) this.rec.sessStart(p.cid, row.srv, p.ip);
-    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0, rq: 1 }); if (this.ownPub) this.send(p, Object.assign({ t: 'own' }, this.ownPub())); if (this.downAt) this.downSay(p); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
+    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0, rq: 1 }); if (this.ownPub) this.send(p, Object.assign({ t: 'own' }, this.ownPub())); if (this.flagsOf) for (const f of this.flagsOf(row.srv)) this.send(p, f); if (this.downAt) this.downSay(p); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
     this.party.back(p);
   }
 

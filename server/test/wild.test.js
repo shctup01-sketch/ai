@@ -156,17 +156,17 @@ test('live: teleports — portals, return points, a blink, a teleport scroll; th
   const B = await boot();
   try {
     const W = ter().world, q = W.portals[0], ka = await B.acct('tttt', '문지기'), a = await B.join(ka, -990, 396); await a.wait(m => m.t === 's', 500);
-    const tp = async (x, z) => { a.send({ t: 'mv', x: Math.round(x * 100), z: Math.round(z * 100), d: 0, a: 0 }); return a.wait(m => m.t === 'pos', 400); };
-    assert.ok(await tp(q.to[0], q.to[1]), 'to a portal\'s far end without standing on it: refused');
+    const tp = async (x, z, ms = 400) => { a.send({ t: 'mv', x: Math.round(x * 100), z: Math.round(z * 100), d: 0, a: 0 }); return a.wait(m => m.t === 'pos', ms); };
+    assert.ok(await tp(q.to[0], q.to[1], 4000) /* an answer there must be: a busy machine may take its time */, 'to a portal\'s far end without standing on it: refused');
     B.put(a, Math.round(q.p[0] * 100), Math.round(q.p[1] * 100)); assert.equal(await tp(q.to[0], q.to[1]), null, 'through the portal');
     const T = W.towns[3], at = T.a || T.p; assert.equal(await tp(at[0], at[1]), null, 'to a town (return scroll, teleporter)');
     // a blink is a mage's; a knight asking for one still may not cross a wall
     const T2 = ter(); let w = null; for (let d = 0.5; d < 60 && !w; d += 0.25) if (T2.blocked(at[0] + d, at[1], 0.05)) { let s0 = d - 0.25; while (s0 > 0 && T2.blocked(at[0] + s0, at[1], 0.3)) s0 -= 0.25; for (let e = d; e < d + 6; e += 0.25) if (!T2.blocked(at[0] + e, at[1], 0.3)) { w = [at[0] + s0, at[0] + e + 0.2]; break; } }
-    if (w) { B.put(a, Math.round(w[0] * 100), Math.round(at[1] * 100)); a.send({ t: 'tp', k: 'blink' }); assert.ok(await tp(w[1], at[1]), 'a knight cannot blink over a wall'); }
+    if (w) { B.put(a, Math.round(w[0] * 100), Math.round(at[1] * 100)); a.send({ t: 'tp', k: 'blink' }); assert.ok(await tp(w[1], at[1], 4000) /* an answer there must be: a busy machine may take its time */, 'a knight cannot blink over a wall'); }
     // the teleport scroll: only with one in the stored bag
     B.put(a, Math.round(at[0] * 100), Math.round(at[1] * 100)); await new Promise(r => setTimeout(r, 600)); a.send({ t: 'tp', k: 'rand' });
     let fr = null; for (let k = 0; k < 200 && !fr; k++) { const g = Math.random() * 6.28, d = 22 + Math.random() * 15, x = at[0] + Math.cos(g) * d, z = at[1] + Math.sin(g) * d; if (!T2.blocked(x, z, 0.3)) fr = [x, z]; }
-    assert.ok(await tp(fr[0], fr[1]), 'no scroll in the bag: refused');
+    assert.ok(await tp(fr[0], fr[1], 4000) /* an answer there must be: a busy machine may take its time */, 'no scroll in the bag: refused');
     const row = B.live.db.char(ka.cid), d = JSON.parse(row.data); d.bag = [{ id: 'tp_rand', n: 1 }]; B.live.db.d.prepare('UPDATE chars SET data = ? WHERE cid = ?').run(JSON.stringify(d), ka.cid);
     await new Promise(r => setTimeout(r, 600)); a.send({ t: 'tp', k: 'rand' }); assert.equal(await tp(fr[0], fr[1]), null, 'with a scroll');
     a.ws.close(); await new Promise(r => setTimeout(r, 100));

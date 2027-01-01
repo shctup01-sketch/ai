@@ -26,7 +26,7 @@ def load(p):
 
 def undo(R):
     """the region as its own build left it. Returns the pages this tool had made"""
-    was = {int(k) for k in R['ph'] if int(k) >= FIRST}; R['ph'] = {k: v for k, v in R['ph'].items() if int(k) < FIRST}
+    was = {int(k) for k in R['ph'] if FIRST <= int(k) <= LAST}; R['ph'] = {k: v for k, v in R['ph'].items() if int(k) not in was}
     R['names'] = [R['props'][n].get('v0', n) if n in R['props'] else n for n in R['names']]; R['props'] = {n: p for n, p in R['props'].items() if 'v0' not in p}
     for p in R['props'].values():
         for k in ('s', 'sh'):
@@ -151,7 +151,7 @@ def same(W, land, A, B, names):
 
 def run(W, key, say=print, dry=False, was=(), land=None):
     """W: the folder of the region's files, land: that of the world when it is another one. was: the pages this tool made for the build before, when the region's file has just been written anew"""
-    f = f'{W}/{key}.json'; R = load(f); was = undo(R) | {int(q) for q in was if int(q) >= FIRST}; J = load(f'{land or W}/props.json')['props']; P = {**J, **R['props']}; X = Plan(W, R, P, land); take = X.best(say); pages = X.lay(take)
+    f = f'{W}/{key}.json'; R = load(f); was = undo(R) | {int(q) for q in was if FIRST <= int(q) <= LAST}; J = load(f'{land or W}/props.json')['props']; P = {**J, **R['props']}; X = Plan(W, R, P, land); take = X.best(say); pages = X.lay(take)
     def told(now):
         old = X.weigh(set(), [])
         for g, *_, w, h, a in X.parts: s = slice(a, a + w * h); v, c = X.any[s], X.come[s]; say(f'{key} {min(g)}: 한 화면의 그림판 {old[s][v].mean():.2f} -> {now[s][v].mean():.2f} MB, 가장 무거운 곳 {old[s].max():.2f} -> {now[s].max():.2f}, 도착하는 곳 {old[s][c].mean():.2f} -> {now[s][c].mean():.2f}')

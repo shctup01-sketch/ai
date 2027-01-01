@@ -2,7 +2,7 @@
 // 속성: 물 > 불 > 땅 > 바람 > 물. Magic of the winning element +30 %, of the losing one -30 %, silver on what is weak to it +30 %; the two are added; the page and the server go by one table
 const test = require('node:test'), assert = require('node:assert'), { page } = require('./page');
 const E = require('../src/econ'), { Db } = require('../src/db'), { ownAll } = require('../src/ownall'), { OwnMob, OwnMobName, OwnElem, N0 } = require('../src/ownmob'), { OwnItem } = require('../src/ownitem'), { guard } = require('../src/vital'), { Wild } = require('../src/wild'), { ELEM, MT, IT, GD } = E;
-const Q = page(), { ev } = Q; ev(`Object.assign(MT, ${JSON.stringify(JSON.parse(Q.file('world/world.json')).mt)}); ELEM.lay(MT); blocked = () => false; 0`);   /* the creatures of the map too */
+const Q = page(), { ev } = Q; Q.land(); ev('blocked = () => false; 0');   /* the creatures of the map too */
 const NAMES = ['무', '불', '물', '바람', '땅'], near = (a, b, s) => assert.ok(Math.abs(a - b) < 1e-9, `${s || ''} ${a} is not ${b}`);
 const clear = () => { new OwnElem().apply(new Map()); }, boot = db => { const own = ownAll({ db: db || new Db(':memory:'), audit() { } }); return { own, set: (key, v) => own.set('elem', [{ key, v }], 'boss') }; };
 /* a blow on the page that never misses: a creature of element d (sil: weak to silver) is struck for 1000 by skHit, with silver in hand or not; gives [HP lost, the word that is shown] */

@@ -8,7 +8,7 @@ const own = db => { const o = { db: db || new Db(':memory:'), now: () => 1e12, a
 test('kept back: every dagger, no weapon a class of today uses, and the page and the server have one list and the same tables', () => {
   assert.deepEqual(get('[...HOLD]'), GD.HOLD); assert.deepEqual(Object.keys(IT).filter(i => IT[i].k === 'wpn' && IT[i].wt === 'dg').sort(), DG.slice().sort()); assert.deepEqual(H.filter(i => TOP.includes(i)), TOP);
   const can = i => [['knight'], ['archer'], ['archer', 'd'], ['mage']].some(([c, j]) => E.canWear(IT[i], c, j)); for (const i in IT) if (IT[i].k === 'wpn') assert.equal(can(i), !DG.includes(i), i);
-  for (const k of ['DROP', 'BOSSDROP', 'DPOOL', 'XDROP', 'RCP']) assert.deepEqual(get(k), GD[k], k); for (const i of H) assert.equal(get(`IT.${i}.pr || 0`), 0, i); });
+  P.land(); for (const k of ['DROP', 'BOSSDROP', 'DPOOL', 'XDROP', 'RCP']) assert.deepEqual(get(k), GD[k], k); for (const i of H) assert.equal(get(`IT.${i}.pr || 0`), 0, i); });
 test('kept back: in no table that gives a thing', () => {
   const seen = []; for (const k in GD) if (!['IT', 'GR', 'HOLD', 'RCP'].includes(k)) find(GD[k], k, seen); assert.deepEqual(seen, []); for (const r of GD.RCP) if (H.includes(r[2])) assert.equal(r[0], 'off');
   for (const i of H) assert.equal(IT[i].pr, 0); for (const w of ['KIT', 'KIT_NET', 'CSP', 'SHOP_USE']) assert.deepEqual(find(get(`typeof ${w} === 'undefined' ? 0 : ${w}`), w, []), [], w); });
