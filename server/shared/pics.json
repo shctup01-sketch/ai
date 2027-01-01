@@ -339,7 +339,7 @@
 "h_toad":["toadfolk"],
 "h_golem":["golem_moss"],
 "h_poacher":["poacher"],
-"h_bandit":["bandit_nomad"],
+"h_bandit":["bandit_road"],
 "boss":["dreadfang"],
 "pet":["fox_field",[["multiply","#ffc65a",0.6],["source-atop","#fff0b0",0.12]]],
 "draen":["draen"],

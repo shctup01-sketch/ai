@@ -21,6 +21,8 @@ test('the animals that live beside the grounds are never what a ground is hunted
   assert.deepEqual([MT.wpig.name, MT.wpig.ani, MT.wpig.gc, MT.wpig.gold], ['멧돼지', 1, 0, 0]); assert.deepEqual([MT.h_poacher.rng, MT.x_poacher.rng, MT.h_poacher.aggro], [1, 1, 0]); assert.deepEqual(MT.h_poacher.at, MT.x_poacher.at);
 });
 
+test('every monster on the map has its own voice, or borrows one by name', () => { const A = fs.readFileSync(path.join(RPG, 'audio.js'), 'utf8'), own = Object.fromEntries([...A.match(/MOVA = \{([^}]*)\}/)[1].matchAll(/(\w+): '(\w+)'/g)].map(m => [m[1], m[2]])), miss = [];
+  for (const k of placed(W)) { const T = of(k); if (MT[k] && MT[k].ani) continue; for (const f of ['k1', 'k2', 'k3', 'h1', 'h2', 'h3', 'd1', 'd2', 'a1', 'a2']) if (!fs.existsSync(path.join(RPG, 'snd/mob', own[T.spr] || T.spr, f + '.mp3'))) miss.push(T.name + ' ' + T.spr + ' ' + f); } assert.deepEqual(miss, []); });
 test('a tint or a size does not make it another monster; the same name in two places is one', () => {
   const T = { a: { name: 'A', spr: 's', dsc: 1 }, b: { name: 'B', spr: 's', dsc: 0.5, tint: [1] }, c: { name: 'A', spr: 's' }, d: { name: 'D', spr: 'd' } };
   assert.deepEqual(twice(['a', 'c', 'd'], k => T[k]), []); assert.equal(twice(['a', 'b'], k => T[k]).length, 1);
