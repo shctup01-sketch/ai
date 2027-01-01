@@ -28,11 +28,11 @@ test('potions: the 마나 물약 drops, is counted, spent and guarded like the o
 });
 test("mana: each class's own tick is 2 · 3 · 5 · 6, twice that under the 마나 물약; gear and the 지혜의 물약 are added as they are", () => {
   const s = fs.readFileSync(path.join(__dirname, '../../rpg/index.html'), 'utf8'), a = s.indexOf('const MPTICK = '), base = (CID, job, m) => Function('CID', 'S', s.slice(a, s.indexOf('\n', a)) + '; return mpBase();')(CID, { job, bf: { m } });
-test('mana: from level 30 the mage gets more each tick, up to 29 and for the other classes nothing changes', () => {
-  const s = fs.readFileSync(path.join(__dirname, '../../rpg/index.html'), 'utf8'), a = s.indexOf('const MPUP = '), up = (CID, lv) => Function('CID', 'S', s.slice(a, s.indexOf('\n', a)) + '; return mpUp();')(CID, { lv, bf: { m: 1 } });
-  for (let l = 1; l <= 29; l++) assert.equal(up('mage', l), 0); for (const c of ['knight', 'archer']) for (const l of [1, 30, 45, 70]) assert.equal(up(c, l), 0);
-  for (const [l, v] of [[30, 2], [31, 4], [40, 22], [45, 32], [50, 34], [55, 36], [60, 38], [65, 40], [70, 42], [90, 42]]) assert.equal(up('mage', l), v, 'level ' + l);
-  for (let l = 30; l <= 70; l++) assert.ok(up('mage', l) >= up('mage', l - 1));
+test('mana: the mage finds 8 a tick up to level 10, evenly more up to 10 at level 20, and never less at a higher level; from 32 as the levels give it; nothing for the other classes', () => {
+  const s = fs.readFileSync(path.join(__dirname, '../../rpg/index.html'), 'utf8'), line = q => { const i = s.indexOf(q); assert.ok(i > 0, q); return s.slice(i, s.indexOf('\n', i)); }, src = ['const MPTICK = ', 'const MGN0 = ', 'const mpLow = ', 'const MPUP = '].map(line).join('\n'), up = (CID, lv) => Function('CID', 'S', src + '; return mpUp();')(CID, { lv, bf: { m: 1 } }), all = lv => Math.round((5 + up('mage', lv)) * 100) / 100;
+  for (const [l, v] of [[1, 8], [10, 8], [11, 8.2], [15, 9], [19, 9.8], [20, 10], [21, 10], [29, 10], [30, 10], [31, 10], [32, 11], [33, 13]]) assert.equal(all(l), v, 'level ' + l); for (const c of ['knight', 'archer']) for (const l of [1, 30, 45, 70]) assert.equal(up(c, l), 0);
+  for (const [l, v] of [[32, 6], [40, 22], [45, 32], [50, 34], [55, 36], [60, 38], [65, 40], [70, 42], [90, 42]]) assert.equal(up('mage', l), v, 'level ' + l);
+  for (let l = 2; l <= 90; l++) assert.ok(up('mage', l) >= up('mage', l - 1));
 });
   for (const [cls, job, v] of [['knight', null, 2], ['archer', 'r', 3], ['mage', null, 5], ['archer', 'd', 6]]) { assert.equal(base(cls, job, 0), v); assert.equal(base(cls, job, 1), v * 2); }
   assert.ok(/let b = mpBase\(\) \+ mpUp\(\), e = ST\.mpr \|\| 0;/.test(s) && /m: \{ name: '마나 물약', dur: 300,/.test(s));
