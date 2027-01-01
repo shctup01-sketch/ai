@@ -43,11 +43,11 @@ def scorch(seed, n=128):
 def gust(seed, w=384, h=160):
     """a gust torn loose: no edge drawn round it. Ragged wisps, each on its own bent path, long and short, the foremost clearer, and the dust they tear along, in rags, thickest behind them. Grey: the game gives it the colour of the ground"""
     k = 2; W, H = w * k, h * k; y, x = np.mgrid[0:H, 0:W].astype(np.float32); R = W * .62; cx, cy = W / 2, 15 * k + R; an = np.arctan2(x - cx, cy - y); r = np.hypot(x - cx, y - cy); rs = np.random.RandomState(seed)
-    jag = gf(noise(H, W, 230, seed + 1, .5), 9) * 8 * k; d = R - r + jag; u = an / .86; s0 = np.zeros((H, W), np.float32)
-    for i in range(96):
-        t = rs.beta(1.0, 2.3); c = rs.normal(0, .30 + .12 * t); e = rs.uniform(.07, .40) * (1 - .25 * t); q = (an - c) / e; on = np.abs(q) < 1; path = 2 * k + t * 62 * k + rs.normal() * 2 * k + (an - c) * rs.normal(0, 13) * k + np.sin((an - c) * rs.uniform(4, 11) + rs.uniform(0, 6)) * rs.uniform(.4, 2.2) * k
-        wd = rs.uniform(.55, 1.5 + 3.4 * t) * k * (1 - .55 * np.abs(q)); v = rs.uniform(.22, 1) * (1 - t) ** .7; s0 = np.maximum(s0, on * v * np.clip(1 - q * q, 0, 1) ** 1.2 * np.exp(-((d - path) / np.maximum(wd, .3)) ** 2))
-    br = np.clip(.72 + .42 * noise(H, W, 46, seed + 2, .7), .12, 1.25); s0 = np.clip(gf(s0 * br, .8), 0, 1)
+    jag = gf(noise(H, W, 230, seed + 1, .5), 9) * 8 * k; d = R - r + jag + 2.6 * k * noise(H, W, 54, seed + 8, .7); u = an / .86; s0 = np.zeros((H, W), np.float32); s1 = s0.copy()
+    for i in range(84):
+        t = rs.beta(1.0, 2.3); c = rs.normal(0, .30 + .12 * t); e = rs.uniform(.04, .26) * (1 - .25 * t); q = (an - c) / e; on = np.abs(q) < 1; path = 2 * k + t * 62 * k + rs.normal() * 2 * k + (an - c) * rs.normal(0, 13) * k + np.sin((an - c) * rs.uniform(4, 11) + rs.uniform(0, 6)) * rs.uniform(.4, 2.2) * k
+        wd = rs.uniform(.55, 1.5 + 3.4 * t) * k * (1 - .55 * np.abs(q)); v = rs.uniform(.22, 1) * (1 - t) ** .7; o = s0 if i % 3 == 0 else s1; o[:] = np.maximum(o, on * v * np.clip(1 - q * q, 0, 1) ** 1.2 * np.exp(-((d - path) / np.maximum(wd, .3)) ** 2))
+    br = np.clip(.58 + .55 * noise(H, W, 40, seed + 2, .7), 0, 1.25); s0 = np.clip(np.maximum(gf(s0 * br, .8), 1.2 * gf(s1 * br, 1.9)), 0, 1)   # a few short clear strands, the most of it blurred and broken
     nx = np.clip((u * .5 + .5) * 1023, 0, 1023).astype(int); ny = np.clip(d / k * 2.6 + 60, 0, 383).astype(int); st = noise(384, 1024, 190, seed + 3, .66)[ny, nx]; cl = noise(H, W, 64, seed + 4, .68); q = d / k
     env = np.clip(1 - np.abs(u) ** 2.4, 0, 1) * np.clip((q + 3) / 12, 0, 1) * np.clip(1 - q / (84 + 20 * np.sin(u * 3 + seed)), 0, 1) ** .9; du = np.clip(.30 + .36 * st + .44 * cl, 0, 1) * env; du = np.clip(gf(du, 1.6), 0, 1) * .94
     lum = gf(du, 5) - np.roll(gf(du, 5), 8, 0); lit = np.clip(.70 + 1.3 * lum + .09 * cl, .34, 1); A = s0 * .90 + du * (1 - s0 * .90); L = (np.clip(.92 + .10 * st, .7, 1) * s0 * .90 + lit * du * (1 - s0 * .90)) / np.maximum(A, 1e-3)
@@ -64,19 +64,20 @@ def rough(H, W, seed): return np.random.RandomState(seed + 77).normal(size=(H, W
 def pressed(seed, w=288, h=128):
     """grass laid flat by the wind, blade by blade, all leaning one way and fanning out a little; the undersides paler, its shadow between"""
     k = 4; W, H = w * k, h * k; rs = np.random.RandomState(seed); im = Image.new('RGBA', (W, H), (34, 36, 22, 0)); d = ImageDraw.Draw(im); B = []
-    while len(B) < 520:
-        u, v = .04 + .86 * rs.beta(1.5, 1.5), rs.normal(0, .30)
-        if abs(v) < .16 + .9 * u and rs.uniform() < np.clip(1.25 - u, .15, 1) * np.clip(1.15 - abs(v) * 1.4, .1, 1): B.append((u, v))
-    for u, v in sorted(B, key=lambda q: q[1]):
-        L = rs.uniform(13, 30) * k; an = v * .55 + rs.normal(0, .14); b = rs.normal(0, .22); px, py = u * W, H / 2 + v * H * .62; P = [(px + L * t * math.cos(an + b * t), py + L * t * math.sin(an + b * t)) for t in np.linspace(0, 1, 9)]; c0 = [(86, 88, 48), (70, 76, 40), (104, 100, 60), (122, 114, 74), (58, 62, 34)][rs.choice(5, p=[.28, .28, .2, .1, .14])]; q = rs.uniform(.64, 1.0); wd = rs.uniform(1.3, 2.5) * k
+    K = [(rs.uniform(.06, .86), rs.normal(0, .26), rs.normal(0, .30), rs.uniform(.03, .075)) for _ in range(19)]   # tufts, each bent its own way, with bare soil between
+    while len(B) < 430:
+        u, v, t, w1 = K[rs.randint(len(K))]; u += rs.normal(0, w1); v += rs.normal(0, w1 * 1.5)
+        if .02 < u < .92 and abs(v) < .2 + .5 * u: B.append((u, v, t))
+    for u, v, t0 in sorted(B, key=lambda q: q[1]):
+        L = rs.uniform(8, 30) * k; an = t0 + rs.normal(0, .17); b = rs.normal(0, .22); px, py = u * W, H / 2 + v * H * .62; P = [(px + L * t * math.cos(an + b * t), py + L * t * math.sin(an + b * t)) for t in np.linspace(0, 1, 9)]; c0 = [(86, 88, 48), (70, 76, 40), (104, 100, 60), (122, 114, 74), (58, 62, 34)][rs.choice(5, p=[.28, .28, .2, .1, .14])]; q = rs.uniform(.64, 1.0); wd = rs.uniform(1.3, 2.5) * k
         for o, c, al in ((1.1 * k, (22, 24, 14), 150), (0, tuple(int(z * q) for z in c0), 235)):
             for j in range(8): d.line([(P[j][0], P[j][1] + o), (P[j + 1][0], P[j + 1][1] + o)], fill=c + (al,), width=max(1, int(wd * (1 - .8 * j / 8))))
     a = np.asarray(im, np.float32) / 255; z = a.copy(); z[..., :3] *= z[..., 3:]; z = np.dstack([np.asarray(Image.fromarray(z[..., j], 'F').resize((w, h), Image.BOX)) for j in range(4)]); z[..., :3] /= np.maximum(z[..., 3:], 1e-3); y, x = np.mgrid[0:h, 0:w]; e = np.clip(np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)) / 9, 0, 1); z[..., 3] *= np.clip(.78 + .22 * noise(h, w, 50, seed + 1), .3, 1) * e; return z.astype(np.float32)
 def stalks(n=6, c=40):
     o = np.zeros((c, c * n, 4), np.float32)
     for i in range(n):
-        rs = np.random.RandomState(70 + i); k = 6; im = Image.new('RGBA', (c * k, c * k)); d = ImageDraw.Draw(im); L = rs.uniform(.55, .85) * c * k; b = rs.uniform(-.25, .25); P = [((c * k - L) / 2 + L * t, c * k / 2 + b * L * math.sin(t * math.pi) + rs.normal() * 1.5) for t in np.linspace(0, 1, 14)]; col = [(158, 138, 92), (122, 108, 70), (140, 128, 98), (104, 92, 62)][i % 4]
-        for j in range(13): f = 1 - .45 * j / 13; q = rs.uniform(.80, 1.12); d.line([P[j], P[j + 1]], fill=tuple(int(v * q) for v in col) + (255,), width=int(15 * f) + 3)
+        rs = np.random.RandomState(70 + i); k = 6; im = Image.new('RGBA', (c * k, c * k)); d = ImageDraw.Draw(im); L = rs.uniform(.30, .92) * c * k; b = rs.uniform(-.06, .06); kn = rs.uniform(.35, .8); kb = rs.choice([0, 0, -1, 1]) * rs.uniform(.25, .7); P = [((c * k - L) / 2 + L * t, c * k / 2 + b * L * math.sin(t * math.pi) + max(0, t - kn) * kb * L + rs.normal() * 1.2) for t in np.linspace(0, 1, 14)]; col = [(116, 110, 78), (90, 88, 58), (104, 100, 74), (78, 76, 50)][i % 4]
+        for j in range(13): f = 1 - .45 * j / 13; q = rs.uniform(.80, 1.12); d.line([P[j], P[j + 1]], fill=tuple(int(v * q) for v in col) + (255,), width=int(10 * f) + 3)
         o[:, i * c:(i + 1) * c] = np.asarray(im.resize((c, c), Image.LANCZOS)) / 255
     return o
 def bil(a, y, x):
