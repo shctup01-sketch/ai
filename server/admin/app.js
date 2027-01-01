@@ -271,13 +271,17 @@ $('invlist').addEventListener('click', e => { if (invPress(e)) return; const k =
 
 /* the test run: dates, ages, head counts, how long records stay; and erasing one account */
 Object.assign(ERR, { bad_dates: '끝나는 날이 시작일보다 빨라요.', bad_input: '넣은 값을 다시 확인해 주세요.', master: '이 계정은 지울 수 없어요. 지우면 다시 만들 수 없는 아이디예요.' });
-const TF = ['on', 'start', 'end', 'grade', 'under14', 'max', 'cap', 'keep', 'shop', 'free', 'tpf', 'tpl']; let TC = null;
-const TN = { on: '시험용 표시', start: '시작일', end: '끝나는 날', grade: '신청 등급', under14: '14세 미만 가입', max: '전체 참여 인원 상한', cap: '동시 접속 상한', keep: '기록 보관 기간(일)', shop: '캐시 상점', free: '시험 기간 캐시 무료', tpf: '사냥터 순간이동 값(루엔)', tpl: '순간이동이 무료인 레벨' };
-const TV = (k, v) => v === '' ? '정하지 않음' : k === 'on' ? (+v ? '시험 중' : '끔 (정식 오픈)') : k === 'shop' ? (+v ? '열기' : '닫기') : k === 'free' ? (+v ? '무료로 열기' : '끔') : k === 'tpf' ? (+v ? num(v) + ' 루엔' : '무료')  : k === 'tpl' ? (+v ? num(v) + '레벨까지' : '없음') : k === 'under14' ? (+v ? '허용' : '받지 않음') : k === 'grade' ? (v === '19' ? '청소년이용불가' : v + '세이용가') : String(v);
+const TF = ['on', 'start', 'end', 'grade', 'under14', 'max', 'cap', 'keep', 'shop', 'free', 'tpk']; let TC = null;
+const TN = { on: '시험용 표시', start: '시작일', end: '끝나는 날', grade: '신청 등급', under14: '14세 미만 가입', max: '전체 참여 인원 상한', cap: '동시 접속 상한', keep: '기록 보관 기간(일)', shop: '캐시 상점', free: '시험 기간 캐시 무료', tpk: '사냥터 순간이동 값(100m마다 루엔)' };
+const TV = (k, v) => v === '' ? '정하지 않음' : k === 'on' ? (+v ? '시험 중' : '끔 (정식 오픈)') : k === 'shop' ? (+v ? '열기' : '닫기') : k === 'free' ? (+v ? '무료로 열기' : '끔') : k === 'tpk' ? (+v ? num(v) + ' 루엔' : '모두 무료') : k === 'under14' ? (+v ? '허용' : '받지 않음') : k === 'grade' ? (v === '19' ? '청소년이용불가' : v + '세이용가') : String(v);
 function trialShow(T) { TC = T.cfg; for (const k of TF) $('t_' + k).value = String(T.cfg[k]); const own = me.role === 'owner'; for (const k of TF) $('t_' + k).disabled = !own;
   $('tstate').innerHTML = (T.over ? '<div class="alert r"><h3>시험 기간이 끝났어요</h3><p>지금은 아무도 가입하거나 접속할 수 없어요. 다시 열려면 끝나는 날을 바꾸거나 비워 주세요.</p></div>' : '')
     + (T.todo.length ? `<div class="alert y"><h3>아직 정하지 않은 값이 ${T.todo.length}개 있어요</h3><p>${T.todo.map(esc).join(' · ')}</p></div>` : '') + (T.long ? `<div class="alert y"><h3>시험 기간이 ${T.long}일을 넘어요</h3><p>자료에는 ${T.long}일 이내로 적혀 있어요. 신청 조건을 확인해 주세요.</p></div>` : '');
+  TG = T.far || []; fares();
   $('tnow').innerHTML = `<tr><td>지금까지 참여</td><td><b>${num(T.taken)}명</b> / ${num(T.cfg.max)}명</td><td>탈퇴한 ${num(T.left)}명도 세요.</td></tr><tr><td>지금 접속</td><td><b>${num(T.online)}명</b>${T.lim ? ' / ' + num(T.lim) + '명' : ''}</td><td>${T.lim ? (T.cfg.cap && +T.cfg.cap === T.lim ? '여기서 정한 상한이에요.' : `서버 한도(${num(T.srv)}명)예요.` + (T.cfg.cap ? ' 여기서 정한 상한보다 작아서 이 수를 따라요.' : '')) : '상한이 없어서 막지 않아요.'}</td></tr>`; stack(); }
+/* what each ground costs by the number in the box, before it is saved (the same sum as region.js fare) */
+let TG = []; function fares() { const k = +$('t_tpk').value || 0; $('tfare').textContent = TG.length ? '이 값이면: ' + TG.map(g => `${g[0]} ${g[1] && k > 0 ? num(Math.max(10, Math.round(g[1] * k / 1000) * 10)) : '무료'}`).join(' · ') : ''; }
+$('t_tpk').addEventListener('input', fares);
 async function trial() { trialShow(await api('GET', 'trial')); }
 $('tf').addEventListener('submit', e => { e.preventDefault(); $('terr').textContent = ''; const b = {}, L = []; for (const k of TF) { const v = $('t_' + k).value.trim(); if (v !== String(TC[k])) { b[k] = v === '' || /^(start|end|grade|under14)$/.test(k) ? v : +v; L.push(`${TN[k]}: ${TV(k, TC[k])} → ${TV(k, v)}`); } }
   if (!L.length) { $('terr').textContent = '바꾼 값이 없어요.'; return; }

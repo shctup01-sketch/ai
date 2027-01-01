@@ -135,7 +135,7 @@ test('hunting mends 성향', () => {
 function chain(W, p, q, now) { p.tkS = { s2: now + 4 }; W.live.pvpHit(p, { L: [[q.id, 30, 'atk', 1]] }, now); return last(q, 'bd'); }
 test('the chain drags a person to just before the knight and binds them three seconds; those who stand by are told', () => {
   const W = world(), a = W.add('가', 30), b = W.add('나', 30), c = W.add('다', 30); W.live.R = () => 0.99; a.x = FIELD[0]; a.z = b.z = FIELD[1]; b.x = a.x + 800; const x0 = b.x, d = () => Math.hypot(a.x - b.x, a.z - b.z) / 100;
-  const o = chain(W, a, b, 100); assert.ok(o, 'dragged'); assert.deepEqual([o.k, o.q, o.x0, o.x, o.z], [a.id, b.id, x0, b.x, b.z]); assert.ok(Math.abs(d() - 1.75) < 0.21, String(d())); assert.equal(o.r, 3000); assert.ok(last(a, 'bd') && last(c, 'bd'));
+  const o = chain(W, a, b, 100); assert.ok(o, 'dragged'); assert.deepEqual([o.k, o.q, o.x0, o.x, o.z], [a.id, b.id, x0, b.x, b.z]); assert.ok(Math.abs(d() - 1.75) < 0.21, String(d())); assert.equal(o.r, 3000); assert.ok(last(a, 'bd') && last(c, 'bd')); assert.ok(b.got.findIndex(m => m.t === 'bd') < b.got.findIndex(m => m.t === 'ph'), 'he hears of the chain before he hears of the blow: else a hunter reads his scroll and is pulled back out of the town');
   b.bucket = new Bucket(99, 99, 0); const real = Date.now, mv = (t, x) => { Date.now = () => t * 1000; try { W.live.onMsg(b, JSON.stringify({ t: 'mv', x, z: b.z, d: 0, a: 1, f: 0, h: 470, hm: 500 }), false); } finally { Date.now = real; } }, at = b.x;
   mv(100 + o.f / 1000 + 2.9, at + 100); assert.equal(b.x, at, 'bound'); mv(100 + o.f / 1000 + 3.1, at + 100); assert.equal(b.x, at + 100, 'and loose again');
 });

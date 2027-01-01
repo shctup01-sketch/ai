@@ -1,8 +1,8 @@
 'use strict';
 // The teleporter's trips to the hunting grounds: where one lands, who may go, what it costs; and the free cash of the test run.
 const test = require('node:test'), assert = require('node:assert');
-const { Terrain } = require('../src/terrain'), { Live } = require('../src/live'), { Db } = require('../src/db'), { Ops } = require('../src/ops');
-const T = new Terrain(undefined, 0), W = T.world, F = W.zones.filter(z => z.tp);
+const { Terrain } = require('../src/terrain'), { Live } = require('../src/live'), { Db } = require('../src/db'), { Ops } = require('../src/ops'), { REGION } = require('../src/region');
+const T = new Terrain(undefined, 0), W = T.world, F = W.zones.filter(z => z.tp).sort((a, b) => a.lv - b.lv);
 
 test('every hunting ground on the surface has one landing place: inside it, open all round, and to be walked to from the village', () => {
   const names = [...new Set(W.zones.filter(z => z.k === 0 && z.n && z.lv > 0 && !z.hide).map(z => z.n))]; assert.ok(F.length >= 7); assert.equal(new Set(F.map(z => z.n)).size, F.length, 'no ground twice'); for (const z of F) assert.ok(names.includes(z.n));
@@ -11,8 +11,9 @@ test('every hunting ground on the surface has one landing place: inside it, open
 
 test('only beside a teleporter, only to a ground that is there, for the price that is set', () => {
   const db = new Db(':memory:'), live = new Live({ cfg: {}, db }); live.terrain = T; const O = new Ops({}), tp = W.towns[0].npcs.find(n => n[0] === 'teleporter'), p = { id: 1, cid: 'c1', x: (tp[1] + 2) * 100, z: tp[2] * 100 }; live.all.add(p); try {
-    const at = (tpf, J = []) => ({ pos: live.posOf('c1'), field: n => live.fieldAt('c1', n), jump: (x, z) => { J.push([x, z]); return live.jumpTo('c1', x, z); }, tpf, J }); let d = { gold: 500, bag: [] }, c = at(0), r = O.run('tpgo', d, { n: F[0].n }, c); assert.deepEqual([r.r.x, r.r.z], F[0].tp); assert.equal(d.gold, 500, 'free'); assert.deepEqual([p.go.x, p.go.z], F[0].tp);
-    r = O.run('tpgo', d, { n: F[1].n }, at(300)); assert.equal(d.gold, 200); assert.equal(O.run('tpgo', d, { n: F[1].n }, at(300)).err, 'gold'); assert.equal(d.gold, 200);
-    const lo = lv => { const q = { lv, gold: 500, bag: [] }; assert.ok(!O.run('tpgo', q, { n: F[0].n }, Object.assign(at(300), { tpl: 15 })).err); return q.gold; }; assert.deepEqual([1, 15, 16, 40].map(lo), [500, 500, 200, 200], 'nobody pays up to the level that is set');
-    for (const n of ['없는 곳', '', undefined, W.towns[0].n]) assert.equal(O.run('tpgo', d, { n }, at(0)).err, 'tp_far'); p.x += 5000; assert.equal(O.run('tpgo', d, { n: F[0].n }, at(0)).err, 'tp_far', 'too far from the teleporter'); assert.equal(live.jumpOk(0, 0, F[0].tp[0], F[0].tp[1]), false, 'the place itself is no free way in');
+    const at = (tpk, J = []) => ({ pos: live.posOf('c1'), field: n => live.fieldAt('c1', n), jump: (x, z) => { J.push([x, z]); return live.jumpTo('c1', x, z); }, tpk, J }), fee = (z, k) => REGION.fare(z, tp[1], tp[2], k); let d = { gold: 500, bag: [] }, c = at(0), r = O.run('tpgo', d, { n: F[0].n, c: 0 }, c); assert.deepEqual([r.r.x, r.r.z], F[0].tp); assert.equal(d.gold, 500, 'free'); assert.deepEqual([p.go.x, p.go.z], F[0].tp);
+    assert.equal(F[0].n, '하르벤 앞들'); assert.ok(!O.run('tpgo', d, { n: F[0].n, c: 0 }, at(60)).err); assert.equal(d.gold, 500, 'the first ground is free for everybody'); const c1 = fee(F[1], 60); assert.ok(c1 > 0); r = O.run('tpgo', d, { n: F[1].n, c: c1 }, at(60)); assert.equal(d.gold, 500 - c1); d.gold = c1 - 1; assert.equal(O.run('tpgo', d, { n: F[1].n, c: c1 }, at(60)).err, 'gold'); assert.equal(d.gold, c1 - 1);
+    d.gold = 5000; for (const c of [0, undefined, c1 - 10]) assert.equal(O.run('tpgo', d, { n: F[1].n, c }, at(60)).err, 'price', 'nobody pays another price than the one shown'); assert.equal(d.gold, 5000);
+    const L = F.map(z => [Math.hypot(z.tp[0] - tp[1], z.tp[1] - tp[2]), fee(z, 60)]).slice(1).sort((a, b) => a[0] - b[0]); for (let i = 1; i < L.length; i++) assert.ok(L[i][1] > L[i - 1][1], 'the farther the dearer'); console.log('  ' + F.map(z => z.n + ' ' + fee(z, 60)).join(' · '));
+    for (const n of ['없는 곳', '', undefined, W.towns[0].n]) assert.equal(O.run('tpgo', d, { n, c: 0 }, at(0)).err, 'tp_far'); p.x += 5000; assert.equal(O.run('tpgo', d, { n: F[0].n, c: 0 }, at(0)).err, 'tp_far', 'too far from the teleporter'); assert.equal(live.jumpOk(0, 0, F[0].tp[0], F[0].tp[1]), false, 'the place itself is no free way in');
   } finally { live.all.delete(p); live.close(); db.close(); } });

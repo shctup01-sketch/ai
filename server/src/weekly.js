@@ -5,8 +5,8 @@
 //   Z, D : 몬스터마다 표에 적힌 확률이 그대로 나온다. 지난주 처치 수로 셈한 장수(처치 수 × 적힌 확률의 합)가 한 주 몫을 넘으면 모두 같은 비율로 줄고, 적힌 확률보다 올라가지는 않는다.
 //          캐릭터보다 레벨이 10 이상 낮은 몬스터를 잡은 것은 세지 않는다 (그런 처치는 주문서도 주지 않는다). 운영실에서 직접 정한 줄은 셈에 들지 않는다
 //   K : 들에서 구하는 스킬북(index.html BKFLD). 적힌 확률 그대로 나오되, 책마다 한 주 몫이 있다: 지난 7일에 한 시간 넘게 사냥한 사람 열 명에 한 권(일반 · 고급), 스무 명에 한 권(희귀부터), 아무리 적어도 한 권.
-//       그 종의 지난주 처치 수로 셈한 권수가 몫을 넘으면 그만큼 줄고, 적힌 확률보다 올라가지는 않는다
-// 한 주는 월요일 00:00(Asia/Seoul)에 바뀐다. 이번 주에 이미 목표만큼 나온 물건은 남은 기간 확률이 절반.
+//       그 종의 지난주 처치 수로 셈한 권수가 몫을 넘으면 그만큼 줄고, 적힌 확률보다 올라가지는 않는다. 이번 주에 몫만큼 나오면 다음 주까지 더 나오지 않는다 (몫이 1.5권이면 둘째 권은 절반의 확률)
+// 한 주는 월요일 00:00(Asia/Seoul)에 바뀐다. 이번 주에 이미 목표만큼 나온 물건은 남은 기간 확률이 절반 (K는 0).
 const { MT, GD, OWN } = require('./econ'), DROP = GD.DROP;
 const WEEK = 7 * 86400e3, KST = 9 * 3600e3, MON = 4 * 86400e3;   // 1970-01-05 was a Monday
 const Q = { L: 1, B: 2 };
@@ -61,7 +61,7 @@ class Weekly {
     if (SCR[kind]) { const all = this.due(srv, kind, w); p = r[1] * mul * (all > goal ? goal / all : 1); }
     else if (kind === 'K') { const all = this.get(w - 1, srv, 'k:' + T.gid) * r[1]; p = r[1] * mul * (all > goal ? goal / all : 1); }
     else { const n = this.get(w - 1, srv, 'k:' + T.gid); p = Math.min(n > 0 ? q / n : r[1] * mul, r[1] * CAP); }
-    if (this.get(w, srv, this.gk(r, T)) >= q) p /= 2;
+    const got = this.get(w, srv, this.gk(r, T)); if (kind === 'K') p *= Math.max(0, Math.min(1, q - got)); else if (got >= q) p /= 2;
     return p; }
   // how many scrolls of a kind the kills of last week come to, by the chances as they are written
   due(srv, kind, w) { let n = 0; for (const [k, c] of SCR[kind]) { const O = OWN.get(k); if (!(O && O.M.has(SID[kind]))) n += this.get(w - 1, srv, 'z:' + k) * c; } return n; }

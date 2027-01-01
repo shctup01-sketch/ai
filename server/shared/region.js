@@ -34,5 +34,7 @@
   // T: so long it comes up and nobody can strike it nor does it strike, W: so long after that it goes at nobody. zone.rest: how many times as long a place of that floor rests. All seconds
   const RISE = { T: 0.8, W: 0.4, FAR: 3, R: 8, GAP: 1.5 };
   const noMark = (W, x, z) => (W.nomark || []).some(r => x >= r[0] && z >= r[1] && x < r[2] && z < r[3]);
-  return { open, lay, rules, zones, file, props, places, far, noMark, live, RISE };
+  // what a teleporter at (x, z) asks for the trip to a hunting ground: k ruen for every 100 m as the crow flies, in tens. The first ground (level 1) is free for everybody
+  const fare = (g, x, z, k) => !g.tp || g.lv <= 1 || !(k > 0) ? 0 : Math.max(10, Math.round(Math.hypot(g.tp[0] - x, g.tp[1] - z) * k / 1000) * 10);
+  return { open, lay, rules, zones, file, props, places, far, noMark, live, RISE, fare };
 });
