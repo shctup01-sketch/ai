@@ -9,7 +9,7 @@ T = dict(water=(('0a1c30', '2b6095', '80b2d8', 'e8f4fb'), .20), wind=(('16211e',
          steel=(('12151a', '5f6873', 'a9b3bd', 'eef2f4'), .12), brass=(('1e1804', '7d6620', 'd9b954', 'fff1bc'), .10), blood=(('1c0407', '80181d', 'cb4f47', 'ffd8c8'), .10),
          bone=(('1d1912', '7d725c', 'd3c7a8', 'fffbea'), .15), hide=(('17120e', '65554a', 'b39f8d', 'f1e7da'), .12), arcane=(('17102a', '5f4d80', 'a593c6', 'ece4f6'), .22), leaf=(('121a0d', '50663d', '9cb080', 'e9f0d8'), .20), light=(('2a2418', '9a8c6c', 'e2d8bc', 'fffdf2'), .40))
 # 마법은 속성의 색. 속성이 없는 기술은 쓰임의 색: 때리기 쇠빛과 상아, 지키기와 겨누기 놋쇠, 피와 분노 검붉음, 바람을 타는 몸놀림 청록, 치유 풀빛, 부르는 짐승 털빛, 비전 보라
-G = {'fire': 'fireball firestorm m_pillar m_meteor', 'water': 'm_frost m_tornado m_blizzard m_prison m_shower a_ice a_frost', 'wind': 'm_chain m_judge a_guide a_wind a_roll', 'earth': 'n_thorn n_root',
+G = {'fire': 'fireball firestorm m_pillar m_meteor', 'water': 'm_frost m_tornado m_blizzard m_prison m_shower a_ice a_frost', 'wind': 'm_gale m_tempest m_chain m_judge a_guide a_wind a_roll', 'earth': 'n_thorn n_root',
      'arcane': 'm_blink m_haste m_hole m_mshield m_stop focus a_steal', 'light': 'm_gheal m_heal m_mheal', 'steel': 'bash k_shove k_chain k_charge whirl a_trap', 'brass': 'k_def k_wall k_guard k_will hawkeye a_sharp n_bark n_ward',
      'blood': 'k_berserk k_thirst k_cleave a_mark a_reaper n_wild n_roar', 'bone': 'warcry k_taunt aim volley a_rain a_pierce', 'leaf': 'n_heal n_regen n_grove n_storm n_breath', 'hide': 'n_wolf n_wform n_bform n_eagle n_bear n_lion'}
 K = {n: g for g, s in G.items() for n in s.split()}

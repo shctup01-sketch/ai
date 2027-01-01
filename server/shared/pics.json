@@ -295,9 +295,11 @@
 "bk_mage_s2":["bk_mage_s2"],
 "bk_mage_m_pillar":["bk_mage_m_pillar"],
 "bk_mage_s3":["bk_mage_s3"],
+"bk_mage_m_gale":["bk_mage_m_gale"],
 "bk_mage_m_judge":["bk_mage_m_judge"],
 "bk_mage_m_prison":["bk_mage_m_prison"],
 "bk_mage_m_hole":["bk_mage_m_hole"],
+"bk_mage_m_tempest":["bk_mage_m_tempest"],
 "bk_mage_m_meteor":["bk_mage_m_meteor"],
 "bk_mage_m_blizzard":["bk_mage_m_blizzard"],
 "bk_mage_m_stop":["bk_mage_m_stop"]
