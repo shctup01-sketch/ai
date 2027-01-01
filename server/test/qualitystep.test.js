@@ -1,0 +1,12 @@
+// What is painted anew when the picture quality changes must not all fall into one frame: the small map and the lights of the houses keep what they had until it is their turn
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), H = fs.readFileSync(path.join(__dirname, '../../rpg/index.html'), 'utf8');
+const fn = n => { const a = H.indexOf('function ' + n + '('); assert.ok(a > 0, n); let i = H.indexOf('{', H.indexOf(')', a)), d = 0; for (let j = i; ; j++) { if (H[j] === '{') d++; else if (H[j] === '}' && !--d) return H.slice(a, j + 1); } };
+test('the lights of the houses: one is cut a frame, from pages unpacked beside the game, and the old one stays till then', () => {
+  const run = new Function(`let clock = 1, K = 1, ARR = 0, BMWAIT = 0, GWT = -1, cut = [], ready = 1; const gwCut = o => { cut.push([clock, o.n0, BMWAIT]); if (!ready) return false; o.im = {}; o.k = K; o.n = ARR; return true; };
+    const nightK = () => 1, tod = () => 0, lowFx = () => true, shut = () => {}, cam = { x: 0, y: 0 }, VW = 9, VH = 9, L0 = [1, 2, 3].map(n0 => ({ n0, x0: 0, x1: 5, y0: 0, y1: 5, d: 1, nt: 1, z: 0, st: [[0, 1, 0]], im: null, k: 0, n: -1, w: 0, c: 0 })), WBLK = new Map([[0, { st: 1, gws: L0 }]]);
+    ${fn('gwNew')} ${fn('gwList')} return { step(v = {}) { clock += 0.02; if ('K' in v) K = v.K; if ('ARR' in v) ARR = v.ARR; if ('ready' in v) ready = v.ready; cut = []; const L = []; gwList(L); return [L.length, cut, BMWAIT]; } };`)();
+  assert.deepEqual([1, 2, 3].map(() => run.step()[0]), [1, 2, 3]); assert.deepEqual(run.step()[1], []);
+  let n = 0; for (let i = 0; i < 6; i++) { const [shown, cut, w] = run.step({ K: 0.8 }); assert.equal(shown, 3, 'none goes out'); assert.ok(cut.length <= 1); for (const c of cut) assert.equal(c[2], 1); assert.equal(w, 0); n += cut.length; } assert.equal(n, 3);
+  n = 0; for (let i = 0; i < 20; i++) { const [shown, cut] = run.step({ K: 0.6, ready: 0 }); assert.equal(shown, 3); n += cut.length; } assert.ok(n <= 12, 'not tried over and over while a page is unpacked: ' + n); });
+test('the small map: with another quality the old picture stays while the new one is painted a few ms a frame; out of its land it is painted at once', () => { const s = fn('drawMini');
+  const out = /const out = ([^;]+);/.exec(s)[1]; assert.ok(!/MM\.k !== k/.test(out)); assert.ok(/re && !MM\.ok/.test(out)); assert.equal((s.match(/mmRun\(Infinity\)/g) || []).length, 1); assert.ok(/if \(out\) \{[^}]*\{[^}]*\} mmRun\(Infinity\); \}/.test(s)); });
