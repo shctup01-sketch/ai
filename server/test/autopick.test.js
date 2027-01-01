@@ -1,0 +1,21 @@
+'use strict';
+// What auto battle and the golden fox take up, by what is chosen, by weight and by room in the bag; and what happens when the load bars fighting
+const test = require('node:test'), assert = require('node:assert'), { page } = require('./page');
+/* a character whose load is r of what it can carry */
+const at = (r, more) => { const { ev } = page({ search: '?play=knight_m' }); ev(`window.__L = []; log = t => __L.push(t); toast = () => {}; PET = null; S.au = {}; P.dead = false; ZN = { n: 'b' }; drops.length = 0; wUpd = () => {}; window.__u = []; useItem = id => __u.push(id); S.cash = 0; give('tp_home', 1); WT.cap = 1000; WT.w = ${r * 1000}; WT.r = ${r}; WT.lv = ${r >= 1 ? 3 : r >= 0.82 ? 2 : r >= 0.5 ? 1 : 0}; ${more || ''}`); return ev; };
+const k = (ev, id, n) => ev(`ldOf({ id: '${id}', n: ${n || 1} })`), want = (ev, id, n) => ev(`auWant({ id: '${id}', n: ${n || 1} })`);
+test('whoever chose nothing takes everything; what was chosen stays', () => { const ev = at(0.3); for (const id of ['gold', 'hp1', 'scrW', 'm_ash', 'sw_wind', 'bk_knight_s2', 'hm_seal']) if (id === 'gold' || ev(`!!IT['${id}']`)) assert.equal(want(ev, id), true, id);
+  assert.equal(ev(`au('full')`), 'home'); ev(`S.au = { pe: 0 }`); assert.equal(want(ev, 'sw_wind'), false); assert.equal(want(ev, 'm_ash'), true); });
+test('under three quarters all is taken, above it the heavy and cheap stays', () => { const ev0 = at(0.3); for (const id of ['sd_big', 'ar_plate0', 'ar_steel']) assert.equal(k(ev0, id), 0, id); assert.equal(k(at(0.34), 'ar_steel'), 0, '81%'); assert.equal(k(at(0.36), 'ar_steel'), 1, '83%');
+  const ev = at(0.72); for (const id of ['sd_big', 'ar_tough', 'sw_wind', 'bt_leather']) assert.equal(k(ev, id), 0.72 + ev(`IT.${id}.w`) / 1000 < 0.75 ? 0 : 2, id); });
+test('light things, books and Ruen always come along, and so do the two that are named', () => { const ev = at(0.76); for (const id of ['gold', 'scrW', 'scrA', 'hp1', 'm_ash', 'gl_mr', 'bl_troll']) assert.equal(k(ev, id), 0, id); assert.equal(k(ev, 'bt_mr'), 0); assert.equal(k(ev, 'sd_mr'), 1);
+  const bk = ev(`Object.keys(IT).find(i => IT[i].use === 'learn')`); assert.equal(k(at(0.9), bk), 0); });
+test('each of the twelve worth the trip is taken whatever it weighs', () => { const ev = at(0.74); for (const id of ['sw_oath', 'bw_silver', 'st_silver', 'ar_steel', 'hm_steel', 'gl_steel', 'bt_steel', 'sd_steel', 'ar_ranger', 'ck_ranger', 'ar_shroud', 'hm_seal']) { assert.ok(ev(`sellP(IT.${id})`) >= 2000, id); assert.notEqual(k(ev, id), 2, id); assert.equal(want(ev, id), true, id); } });
+test('one who hunts on leaves what would bar fighting; the fox too while its master fights by hand', () => { const ev = at(0.74, `S.au = { full: 'go' }; P.auto = true;`); assert.equal(want(ev, 'ar_steel'), false); assert.equal(want(ev, 'sw_oath'), true);
+  ev(`S.au = {}`); assert.equal(ev(`ldLeave({ id: 'ar_steel', n: 1 }, 1)`), false); ev(`P.auto = false`); assert.equal(ev(`ldLeave({ id: 'ar_steel', n: 1 }, 1)`), true); assert.equal(ev(`ldLeave({ id: 'sw_oath', n: 1 }, 1)`), false); });
+test('with the fox out the hunter bends for nothing', () => { const ev = at(0.3); ev(`PET = { x: 0, z: 0 }`); for (const id of ['gold', 'scrW', 'sw_wind']) assert.equal(want(ev, id), false); });
+test('the load bars fighting: home, or only a stop, by the setting; a start is refused', () => {
+  for (const [full, scroll, safe, home] of [['home', 1, 0, 1], ['home', 0, 0, 0], ['home', 1, 1, 0], ['stop', 1, 0, 0], ['go', 1, 0, 0]]) { const ev = at(0.9); ev(`S.au = { full: '${full}' }; P.auto = true; S.bag = S.bag.filter(b => b.id !== 'tp_home').concat(${scroll} ? [{ id: 'tp_home', n: 1 }] : []); ZN = { n: 'b', safe: ${safe} }; auLeave('짐이 무거워')`);
+    assert.equal(ev('P.auto'), false); assert.deepEqual([...ev('__u')], home ? ['tp_home'] : [], full + scroll + safe); assert.match(ev('__L[0]'), home ? /^짐이 무거워 마을로 귀환합니다\.$/ : /^짐이 무거워 자동 사냥을 멈춥니다\.$/); }
+  const ev = at(0.9); ev('P.auto = false; autoBtn()'); assert.equal(ev('P.auto'), false); assert.match(ev('__L[0]'), /시작할 수 없습니다/); });
+test('a full bag still takes what piles up on what is there', () => { const ev = at(0.3); ev(`S.bag = [{ id: 'm_ash', n: 3 }]; S.scrW = 2; S.scrA = 0`); assert.deepEqual(['m_ash', 'm_iron', 'scrW', 'scrA', 'sw_wind', 'gold'].map(i => ev(`piles('${i}')`)), [true, false, true, false, false, false]); });

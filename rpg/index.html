@@ -2318,17 +2318,17 @@ function takeDrops() { let got = 0; const one = P.pd && drops.indexOf(P.pd) >= 0
     else if (give(d.id, d.n, d.e)) { drops.splice(i, 1); got++; log(`[획득] ${dropName(d)}을(를) 얻었습니다.`); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); }
     else { d.no = 1; log(`${IT[d.id].n}을(를) 줍지 못했습니다. ${WT.lv >= 3 ? '짐이 가득 찼습니다.' : '가방이 가득 찼습니다.'}`); } }
   if (got) { SND.play('pickup', P.x, P.z, got === 2 ? 'gold' : 'item'); save(); } }
-// ---- 루팅 펫(캐시): S.pet이 켜져 있으면 곁을 따라다니다 주인 근처(9m)에 떨어진 것을 달려가 대신 줍는다
+// ---- 루팅 펫(캐시): S.pet이 켜져 있으면 곁을 따라다니다 주인 근처(30m)에 떨어진 것을 달려가 대신 줍는다
 let PET = null; const PET_R = 30;   // 황금 여우 습득 거리(m): 플레이어 기준
 function petGrab(d) { const i = drops.indexOf(d); if (i < 0) return; if (ONL) { svPick(d, 1); return; }
   if (d.id === 'gold') { S.gold += d.n; log(`[획득] 황금 여우가 루엔 ${d.n.toLocaleString()}을(를) 물어 왔습니다.`); }
   else if (give(d.id, d.n, d.e)) log(`[획득] 황금 여우가 ${dropName(d)}을(를) 물어 왔습니다.`);
-  else { d.no = 1; return; }
+  else { d.no = 1; if (P.auto) auFull(d); return; }
   drops.splice(i, 1); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); SND.play('pickup', d.tx, d.tz, d.id === 'gold' ? 'gold' : 'item'); save(); }
 function updatePet(dt) { if (NET || !S.pet || !have('pet_fox')) { PET = null; return; }
   let p = PET; if (!p || Math.hypot(p.x - P.x, p.z - P.z) > 44) p = PET = { type: 'pet', x: P.x - 0.7, z: P.z + 0.5, dir: 4, anim: 'idle', f: 0, t: 0, r: 0.2, tg: null, wait: 0 };
   if (p.tg && (drops.indexOf(p.tg) < 0 || p.tg.no)) p.tg = null;
-  if (!p.tg && !P.dead) { let bd = PET_R; for (const d of drops) { if (d.t < DPOP || d.no) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < bd) { bd = k; p.tg = d; } } }
+  if (!p.tg && !P.dead) { let bd = PET_R; for (const d of drops) { if (d.t < DPOP || d.no) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < bd) { if (ldLeave(d, 1)) { if (!d.hv) { d.hv = 1; log(`짐이 무거워 황금 여우가 ${dropName(d)}을(를) 두고 옵니다.`); } continue; } bd = k; p.tg = d; } } }
   const tg = p.tg, dx = (tg ? tg.tx : P.x) - p.x, dz = (tg ? tg.tz : P.z) - p.z, dd = Math.hypot(dx, dz), far = tg ? 0.2 : p.anim === 'walk' ? 1.1 : 1.7;
   let v = 0; if (dd > far) { v = tg ? Math.min(11, Math.max(5.2, dd * 0.9)) : Math.min(7, Math.max(2.4, (dd - 0.9) * 2.2)); const st = Math.min(dd - (tg ? 0.1 : 1), v * dt); face8(p, dx, dz); p.x += DSX[p.dir] * st; p.z += DSZ[p.dir] * st; }
   else if (tg) { p.wait += dt; if (p.wait > 0.12) { p.wait = 0; petGrab(tg); p.tg = null; } }
@@ -2421,7 +2421,7 @@ const CBL = { xp: 20, gd: 20 }, CBLW = 300, DAY = 864e5, CBUFF_ON = false;
 if (!CBUFF_ON) for (const id of ['c_exp', 'c_luck', 'c_gold']) if (IT[id]) IT[id].d += ' · 지금은 효과가 꺼져 있습니다';   /* 가방과 백과사전의 설명에도 보이게 */
 const CSP = {
   newbie: { tab: 'rec', n: '신규 모험가 꾸러미', ic: 'c_newbie', pr: 3000, lim: 1, bd: '1회 한정', hot: 1, s: '여우 펫 · 가방 +8칸', d: '떨어진 물건을 대신 주워 오는 황금 여우와 가방 확장 한 번이 들어 있습니다. 황금 여우가 이미 있으면 대신 캐시 1,500을 돌려드립니다.', got: [['pet_fox', 1], ['@bag', 1]] },
-  fox: { tab: 'conv', n: '황금 여우 (루팅 펫)', ic: 'c_fox', pr: 4000, lim: 1, s: '떨어진 루엔과 아이템을 대신 주움', d: '곁을 따라다니며 주인 근처 9m 안에 떨어진 루엔과 아이템을 달려가 주워 옵니다. 기간 제한은 없습니다.', got: [['pet_fox', 1]] },
+  fox: { tab: 'conv', n: '황금 여우 (루팅 펫)', ic: 'c_fox', pr: 4000, lim: 1, s: '떨어진 루엔과 아이템을 대신 주움', d: '곁을 따라다니며 주인 근처 30m 안에 떨어진 루엔과 아이템을 달려가 주워 옵니다. 기간 제한은 없습니다.', got: [['pet_fox', 1]] },
   bag: { tab: 'conv', n: '가방 확장권', ic: 'c_bag', pr: 1500, s: '가방 +8칸 (최대 80칸)', d: '가방을 8칸 넓힙니다. 루엔 확장과 합쳐 최대 5번(80칸)까지 늘릴 수 있습니다.', got: [['@bag', 1]], max: () => BAGX.length - (S.bx || 0) },
   vend_s: { tab: 'conv', n: '소형 좌판 설치권 (30일)', ic: 'c_vend_s', pr: 5900, q: 1, bd: 'NEW', s: '나무 좌판 · 판매 6칸 · 매입 2칸', d: '드라엔 시장의 빈자리에 나무 좌판을 세웁니다. 팔 물건 6칸, 살 물건 2칸. 30일 동안 장사하고, 사냥 중이거나 접속하지 않아도 거래는 계속됩니다. 판매 수수료는 없습니다. 이미 좌판이 있으면 기간이 30일 늘고 좌판이 소형으로 바뀝니다.', got: [['c_vend_s', 1]] },
   vend_m: { tab: 'conv', n: '중형 좌판 설치권 (30일)', ic: 'c_vend', pr: 9900, q: 1, bd: 'NEW', s: '천막 좌판 · 판매 10칸 · 매입 4칸', d: '보라색 천막을 친 좌판을 세웁니다. 팔 물건 10칸, 살 물건 4칸. 30일 동안 장사하고, 사냥 중이거나 접속하지 않아도 거래는 계속됩니다. 판매 수수료는 없습니다. 이미 좌판이 있으면 기간이 30일 늘고 좌판이 중형으로 바뀝니다.', got: [['c_vend_m', 1]] },
@@ -3748,7 +3748,7 @@ let PKB = null; function svPick(d, pet) { if (d.busy || !d.sd) return; d.busy = 
   const b = { L: [[d, pet]], toJSON() { if (PKB === b) PKB = null; return { d: b.L.map(e => e[0].sd) }; } }; PKB = d.g ? null : b;   /* written out when its turn comes: from then on it is closed */
   svOp('pick', b).then(r => { if (PKB === b) PKB = null; for (const e of b.L) e[0].busy = 0; const G = r.r && r.r.got; if (!G) { if (r.err) svErr(r); return; } b.L.forEach((e, i) => { if (G[i]) svGot(e[0], e[1], G[i]); }); }); }
 function svGot(d, pet, x) { const i = drops.indexOf(d);
-    if (x.no === 'full') { d.no = 1; log(`${IT[d.id] ? IT[d.id].n : '물건'}을(를) 줍지 못했습니다. 가방이 가득 찼습니다.`); return; }
+    if (x.no === 'full') { d.no = 1; log(`${IT[d.id] ? IT[d.id].n : '물건'}을(를) 줍지 못했습니다. 가방이 가득 찼습니다.`); if (P.auto && pet) auFull(d); return; }
     if (x.no === 'prio') { gdWait(d, x.w || 5); if (clock - (svPick.pT || -9) > 4) { svPick.pT = clock; toast(`다른 모험가가 먼저 주울 수 있습니다 (${x.w | 0}초)`); } return; }
     if (x.no === 'far') return; if (i >= 0) drops.splice(i, 1); if (x.no) return;
     log(d.id === 'gold' ? pet ? `[획득] 황금 여우가 루엔 ${d.n.toLocaleString()}을(를) 물어 왔습니다.` : `[획득] 루엔 +${d.n.toLocaleString()}` : `[획득] ${pet ? '황금 여우가 ' : ''}${dropName(d)}을(를) ${pet ? '물어 왔습니다' : '얻었습니다'}.`);
@@ -4447,7 +4447,8 @@ function updatePlayer(dt) {
   if (S.vd && !NET && (MKT.tk = (MKT.tk || 0) - dt) <= 0) { MKT.tk = 5; vdTick(); }
   if (MKT.ents.length && inMkt()) { mktShoppers(dt); if (Math.floor(Date.now() / VDPER) !== MKT.built) mktBuild(); }
   for (const id in S.bss) if ((S.bss[id] -= dt) <= 0) { log(`${IT[id] ? IT[id].n : '주문서'}의 효과가 사라졌습니다.`); delete S.bss[id]; ST = stats(); }
-  if ((P.engage && P.target || P.wantSkill) && WT.lv >= 2 && heavy()) { P.engage = false; P.wantSkill = null; P.auto = false; syncAuto(); }
+  if (WT.lv >= 2 && P.auto && !P.dead) { P.engage = false; P.wantSkill = null; auLeave('짐이 무거워'); }
+  if ((P.engage && P.target || P.wantSkill) && WT.lv >= 2 && heavy()) { P.engage = false; P.wantSkill = null; }
   if (NET) { if (!P.dead && WT.lv < 1) { P.mp = Math.min(ST.maxMp, P.mp + dt * (5 + ST.mpr / 10)); if (P.hurtT <= 0) P.hp = Math.min(ST.maxHp, P.hp + dt * (5 + ST.hpr / 10)); } } else rgTick(dt);   // 자연 회복: 리니지식 피틱·엠틱 (rgTick)
   if (!P.dead && P.sb && P.sb.m_shower > 0) P.mp = Math.min(ST.maxMp, P.mp + dt * ST.maxMp * 0.06);   // 마나 샤워: 매초 최대 MP의 6%, 무게와 상관없이
   // (위 줄) 무게 50% 초과: HP 자연 회복 정지 (MP는 82% 이상)
@@ -4468,8 +4469,8 @@ function updatePlayer(dt) {
   if (P.auto && P.target && P.target.kind === 'pc' && (DU.in || !pvFoe(P.target))) { P.target = null; P.engage = false; P.wantSkill = null; }   /* auto battle never strikes a person in a duel, nor waits on one who may not be fought */
   if (P.auto && !P.dead && (!P.goal || P.roam) && !P.pick && P.anim !== 'pick') {
     if (P.target && !P.target.dead && !P.engage && !P.dash) P.engage = true;   // a move, a dash (blink, roll) or a hand-picked target dropped the engagement: auto battle takes the target up again instead of standing still
-    /* between fights auto battle bends for Ruen lying within 9 m (items stay a hand job: the Z button / clicking them). The golden fox, when out, fetches it instead */
-    if (!P.pick && (!P.target || P.target.dead)) { let g = null, gd = 9; for (const d of drops) { if (d.t < DPOP || d.no || d.wt > clock || !auWant(d)) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < gd) { gd = k; g = d; } } if (g && g.id !== 'gold' && bagUsed() >= bagN() && !cGet(g.id)) g = auFull(g); if (g) { P.target = null; startPick(g, 0); } }
+    /* between fights auto battle bends for what lies within 9 m: Ruen and the kinds chosen, less what is too heavy (auWant). The golden fox, when out, fetches it instead */
+    if (!P.pick && (!P.target || P.target.dead)) { let g = null, gd = 9; for (const d of drops) { if (d.t < DPOP || d.no || d.wt > clock || !auWant(d)) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < gd) { gd = k; g = d; } } if (g && g.id !== 'gold' && bagUsed() >= bagN() && !piles(g.id)) g = auFull(g); if (g) { P.target = null; startPick(g, 0); } }
     if (!P.pick && (!P.target || P.target.dead)) { if (!P.ahome && !(ZN && ZN.safe)) P.ahome = P.ahl = [P.x, P.z]; if (P.ahome && (!WORLD || inOld(P.x, P.z, 0) || wZone(P.x, P.z) === wZone(P.ahome[0], P.ahome[1]))) { P.ahl = [P.x, P.z]; P.ahN = 0; }   /* the last place it stood at on the hunt's own ground */ P.target = (au('tg') === 'aggro' && auAggro()) || nearestMob(1e9, true, true); /* TEMP (auto-hunt still under consideration): any monster on screen, was nearestMob(16, true) */ if (P.target) { P.engage = true; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } else roamStep(dt); }
     /* auto battle itself only strikes plain blows. Every spell, in auto battle and out of it alike, goes by the reuse mark on its slot (the loop above) */
   }
@@ -8549,7 +8550,7 @@ function qPage(d) { if (Q2()) S.qc = (S.qc + d + 2) % 2; else S.qp = (S.qp + d +
 btn('qUp', () => qPage(-1)); btn('qDn', () => qPage(1));
 btn('bPg', () => { const a = document.querySelector('.act'), on = a.classList.toggle('pg2'); $('bPg').querySelector('b').textContent = on ? 2 : 1; });
 /* ---- auto battle settings (S.au, kept with the character; AU0 holds what auto battle does when nothing was chosen). The window: auHtml, opened from the settings window or by a right click / long press on the auto battle button */
-const AU0 = { hp: 40, bp: 1, out: 'home', flee: 0, mp: 0, tg: 'near', boss: 0, rng: 0, pg: 1, pp: 0, pm: 0, pe: 0, pb: 0, full: 'stop', pvp: 'home' };
+const AU0 = { hp: 40, bp: 1, out: 'home', flee: 0, mp: 0, tg: 'near', boss: 0, rng: 0, pg: 1, pp: 1, pm: 1, pe: 1, pb: 1, full: 'home', pvp: 'home' };
 const au = k => { const v = S.au && S.au[k] != null ? S.au[k] : AU0[k]; return k === 'rng' && v === 20 ? 30 : v; };   /* 20 m (up to version 391) lies all within one screen, where nothing is born again: it is 30 m now */
 function auStop(msg) { if (!P.auto) return; if (msg) { log(msg); toast(msg.replace(/\.$/, '')); } autoBtn(); P.target = null; P.goal = null; P.path = null; }
 function auHome(msg) { if (pulled()) return; auStop(msg); useItem('tp_home'); }
@@ -8559,9 +8560,18 @@ const LOWG = 5, lowFor = (m, x, z) => { const T = MT[m.type]; if (!T || T.boss |
 /* auto battle goes by the ground the hunt began on: a step over the border after a monster changes nothing, and what stands on another ground is left there */
 function auSkip(m) { const h = P.ahome && P.ahl && Math.hypot(P.x - P.ahl[0], P.z - P.ahl[1]) < ROAM_LEASH + 20 ? P.ahl : [P.x, P.z]; if (m !== P.target && !atMe(m) && (lowFor(m, h[0], h[1]) || WORLD && !inOld(h[0], h[1], 0) && !inOld(m.x, m.z, 0) && wZone(m.x, m.z) !== wZone(h[0], h[1]))) return true; if (!au('boss') && isBoss(m) && m !== P.target && m.state !== 'chase') return true; const r = au('rng'); return !!(r && P.ahome && Math.hypot(m.x - P.ahome[0], m.z - P.ahome[1]) > r); }
 function auAggro() { let b = null, bd = 30; for (const m of mobs) { if (m.dead || m.ani || m.kind !== 'wolf' || m.state !== 'chase' || m.noT > clock || auSkip(m)) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd) { bd = d; b = m; } } return b; }
-/* what auto battle bends for: Ruen (the golden fox fetches it when out), and the kinds of things chosen */
-function auWant(d) { if (d.id === 'gold') return !!au('pg') && !PET; const it = IT[d.id]; if (!it) return false; return !!au(it.heal || it.mana || it.bp || (it.st && it.use && it.use !== 'learn') ? 'pp' : it.use === 'learn' ? 'pb' : it.st ? 'pm' : 'pe'); }
-function auFull(g) { const f = au('full'); if (f === 'go') { g.no = 1; return null; } if (f === 'home' && !ZN.safe && have('tp_home') > 0) auHome('가방이 가득 차 마을로 귀환합니다.'); else auStop('가방이 가득 차 자동 사냥을 멈춥니다.'); return null; }
+/* by its weight a thing is taken (0), taken though the load then bars fighting, which ends the hunt (1), or left lying (2). Ruen, books and whatever is light are always taken, anything is while the load stays under three quarters. Above that only what the merchant gives well for, and the two named */
+const LDMAX = 0.75, LDLOW = 10, LDSV = 2000, LDKEEP = new Set(['bt_mr', 'sd_mr']);
+function ldOf(d) { const it = IT[d.id]; if (!it || d.id === 'gold' || it.use === 'learn') return 0; const w = (it.w || 0) * (d.n || 1), r = (WT.w + w) / WT.cap, far = r >= 0.82; if (r < LDMAX) return 0; if (w <= LDLOW) return far ? 1 : 0; return LDKEEP.has(d.id) || sellP(it) >= LDSV ? far ? 1 : 0 : 2; }
+/* left lying: too heavy for what it is; or it would bar fighting, for one who chose to hunt on, and for the fox while its master fights by hand */
+const ldLeave = (d, fox) => { const k = ldOf(d); return k === 2 || k === 1 && (P.auto ? au('full') === 'go' : !!fox); };
+/* what auto battle bends for: Ruen and the kinds of things chosen (the golden fox fetches them when out) */
+function auWant(d) { if (PET) return false; if (d.id === 'gold') return !!au('pg'); const it = IT[d.id]; if (!it || ldLeave(d)) return false; return !!au(it.heal || it.mana || it.bp || (it.st && it.use && it.use !== 'learn') ? 'pp' : it.use === 'learn' ? 'pb' : it.st ? 'pm' : 'pe'); }
+function auFull(g) { if (au('full') === 'go') { g.no = 1; return null; } auLeave('가방이 가득 차'); return null; }
+/* the bag is full or the load bars fighting: by the setting home (a return scroll, when one is held), or it only stops */
+function auLeave(why) { if (au('full') === 'home' && !ZN.safe && have('tp_home') > 0) auHome(why + ' 마을로 귀환합니다.'); else auStop(why + ' 자동 사냥을 멈춥니다.'); }
+/* one more of it goes on a pile already in the bag */
+const piles = id => !!(CNT[id] || IT[id] && IT[id].st) && have(id) > 0;
 /* the reuse mark on a companion's spell calls it when it is not there (used while it is out, the spell would send it home) */
 const sumGone = id => { const k = Object.keys(PETD).find(q => PETD[q].sk === id); return !!k && !SUM.some(q => q.sum === k) && sumN() < petCap(S.lv); };
 /* a mage and a druid have no plain blow: with no mark on any spell that strikes (or calls a companion) and no companion out, auto battle would only stand there and be struck, so it does not run and says why */
@@ -8581,10 +8591,10 @@ function auHtml() { const seg = (k, L) => `<div class="detl">${L.map(([v, t]) =>
   <h5 class="auh">위험할 때</h5>${row('HP가 이만큼 아래면 귀환', 'flee', pc([0, 10, 20, 30]), jo(`${IT.tp_home.n}을(를) 읽고 자동 사냥을 멈춥니다.`))}${row('다른 모험가에게 공격받으면', 'pvp', [['home', '귀환'], ['stop', '정지'], ['go', '계속 사냥']], '자동 사냥은 다른 모험가를 공격 대상으로 잡지 않습니다.')}
   <h5 class="auh">스킬 · 물약 재사용</h5><div class="toggle det"><span>재사용 (알아서 다시 쓰기)</span><div class="detl">${sk.length ? sk.map(e => `<button class="detc${S.ar[e] ? ' on' : ''}" data-a="auar_${e}"><i></i>${esc(qName(e))}</button>`).join('') : '<small>단축 칸에 스킬이나 물약을 올리면 여기서 고를 수 있습니다.</small>'}</div><small>단축 칸 모서리의 재사용 표시와 같습니다. 켠 것만 알아서 다시 쓰고, 자동 사냥 중이든 아니든 같습니다. 공격 스킬은 마을 밖에서만 쓰고, 소환수는 곁에 없을 때만 부릅니다.</small></div>${row('MP가 이만큼 남았을 때만 스킬 사용', 'mp', [[0, '항상'], [20, '20% 이상'], [40, '40% 이상'], [60, '60% 이상']])}
   <h5 class="auh">사냥 대상</h5>${row('먼저 노릴 몬스터', 'tg', [['near', '가까운 몬스터'], ['aggro', '나를 쫓는 몬스터']])}${row('우두머리 공격', 'boss', [[0, '안 함'], [1, '함']], '「안 함」이어도 나를 쫓아오는 우두머리에게는 맞서 싸웁니다.')}${row('사냥 범위 (시작한 자리에서)', 'rng', [[0, '제한 없음'], [30, '30m'], [40, '40m']])}
-  <h5 class="auh">줍기</h5><div class="toggle det"><span>자동으로 주울 것</span><div class="detl">${[['pg', '루엔'], ['pp', '물약 · 주문서'], ['pm', '재료'], ['pe', '장비'], ['pb', '스킬북']].map(([k, t]) => `<button class="detc${au(k) ? ' on' : ''}" data-a="au_${k}_${au(k) ? 0 : 1}"><i></i>${t}</button>`).join('')}</div><small>싸움이 끝난 뒤 9m 안에 떨어진 것을 줍습니다.</small></div>${row('가방이 가득 차면', 'full', [['stop', '정지'], ['home', '귀환'], ['go', '줍지 않고 계속']])}
+  <h5 class="auh">줍기</h5><div class="toggle det"><span>자동으로 주울 것</span><div class="detl">${[['pg', '루엔'], ['pp', '물약 · 주문서'], ['pm', '재료'], ['pe', '장비'], ['pb', '스킬북']].map(([k, t]) => `<button class="detc${au(k) ? ' on' : ''}" data-a="au_${k}_${au(k) ? 0 : 1}"><i></i>${t}</button>`).join('')}</div><small>싸움이 끝난 뒤 9m 안에 떨어진 것을 줍습니다. 담아서 짐이 75%를 넘게 되는 무겁고 값싼 장비는 두고 갑니다.</small></div>${row('가방이 가득 차거나 짐이 무거우면', 'full', [['stop', '정지'], ['home', '귀환'], ['go', '줍지 않고 계속']])}
   <div class="row" style="margin-top:10px"><button class="btn" data-a="au_reset">처음 값으로</button><button class="btn" data-a="close">닫기</button></div>`; }
 function auAct(k) { S.au = S.au && typeof S.au === 'object' ? S.au : {}; if (k === 'au_reset') S.au = {}; else if (k.startsWith('auar_')) { const e = k.slice(5); if (arOk(e)) { if (S.ar[e]) delete S.ar[e]; else S.ar[e] = 1; qPaint(); } } else { const m = /^au_([a-z]+)_(.+)$/.exec(k); if (!m || !(m[1] in AU0)) return; const v = /^\d+$/.test(m[2]) ? +m[2] : m[2]; if (typeof v !== typeof AU0[m[1]]) return; S.au[m[1]] = v; } SND.ui('click'); save(); openDlg('auto'); }
-function autoBtn() { if (!P.auto && !P.dead && arNone()) { const t = arNone(); log(t + '. 자동 사냥을 시작할 수 없습니다.'); toast(t); return; } if (!P.auto && !P.dead && arIdle()) { const t = ARNO + ' 자동 사냥을 시작할 수 없습니다. 단축 칸 모서리의 재사용 표시를 켜 주세요.'; log(t); toast(t, 4500); return; } P.auto = !P.auto; syncAuto(); P.ahome = P.auto && au('rng') ? [P.x, P.z] : null; if (!P.auto) { P.engage = false; P.wantSkill = null; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } log(P.auto ? '자동 사냥을 시작합니다.' : '자동 사냥을 멈춥니다.'); if (P.auto && ZN && ZN.safe) { log('안전한 곳에는 몬스터가 없습니다. 밖으로 걸어 나가거나 순간이동사에게 사냥터로 보내 달라고 하면 사냥을 시작합니다.'); toast('마을 밖으로 나가면 사냥을 시작합니다', 3500); } }
+function autoBtn() { if (!P.auto && !P.dead && WT.lv >= 2) { const t = '짐이 무거워 자동 사냥을 시작할 수 없습니다.'; log(t + ' 짐을 줄이거나 벨트를 차세요.'); toast(t); return; } if (!P.auto && !P.dead && arNone()) { const t = arNone(); log(t + '. 자동 사냥을 시작할 수 없습니다.'); toast(t); return; } if (!P.auto && !P.dead && arIdle()) { const t = ARNO + ' 자동 사냥을 시작할 수 없습니다. 단축 칸 모서리의 재사용 표시를 켜 주세요.'; log(t); toast(t, 4500); return; } P.auto = !P.auto; syncAuto(); P.ahome = P.auto && au('rng') ? [P.x, P.z] : null; if (!P.auto) { P.engage = false; P.wantSkill = null; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } log(P.auto ? '자동 사냥을 시작합니다.' : '자동 사냥을 멈춥니다.'); if (P.auto && ZN && ZN.safe) { log('안전한 곳에는 몬스터가 없습니다. 밖으로 걸어 나가거나 순간이동사에게 사냥터로 보내 달라고 하면 사냥을 시작합니다.'); toast('마을 밖으로 나가면 사냥을 시작합니다', 3500); } }
 btn('bAuto', autoBtn); $('bAuto').addEventListener('contextmenu', e => { e.preventDefault(); if (!P.dead) openDlg('auto'); }); btn('bLoot', lootBtn);
 
 // ================= button art (painted once into the round buttons) =================
