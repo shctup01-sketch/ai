@@ -22,18 +22,26 @@ test('who gets the EXP is as it was, and healing counts for that alone', () => {
 });
 
 test('the spoils: for 30 seconds the winning guild alone, also for a member who never struck; whoever joins another guild afterwards changes nothing', () => {
-  let now = 1e12; const TK = new Tickets(() => now), O = new Ops({ where: null, tickets: TK, R: () => 0.001, now: () => now }), won = []; O.onWon = (...a) => won.push(a); const K = fall({ a: 500, b: 300, c: 300 }, { a: 1, b: 2, c: 2 }), G = { a: 1, b: 2, c: 2, d: 2 };
+  let now = 1e12; const TK = new Tickets(() => now), O = new Ops({ where: null, tickets: TK, R: () => 0.001, now: () => now }); const K = fall({ a: 500, b: 300, c: 300 }, { a: 1, b: 2, c: 2 }), G = { a: 1, b: 2, c: 2, d: 2 };
   const d = () => ({ ch: 'knight_m', lv: 30, exp: 0, gold: 0, bag: [], _sv: {} }), ctx = c => ({ cid: c, gid: G[c] || 0, srv: 's', pos: [1, 2], gidOf: () => 1 /* who is in what guild by now is not asked */ });
   const L = O.run('kill', d(), { k: [{ tk: TK.add('a', K.get('a')) }] }, ctx('a')).r.k[0].drops; assert.ok(L.length > 0); assert.ok(L.every(o => o.w === 30), 'the one who struck most alone waits');
-  assert.ok(O.run('kill', d(), { k: [{ tk: TK.add('b', K.get('b')) }] }, ctx('b')).r.k[0].drops.every(o => o.w === 0)); assert.deepEqual(won, [[ 's', TY, 2, now ]], 'told once');
+  assert.ok(O.run('kill', d(), { k: [{ tk: TK.add('b', K.get('b')) }] }, ctx('b')).r.k[0].drops.every(o => o.w === 0));
   const pick = c => O.run('pick', d(), { d: [L[0].d] }, ctx(c)).r.got[0]; assert.ok(pick('a').no); assert.ok(pick('e').no); now += 29000; assert.ok(pick('a').no); assert.ok(!pick('d').no, 'a member who did not strike');
   now += 1500; assert.ok(!O.run('pick', d(), { d: [L[1].d] }, ctx('e')).r.got[0].no, 'then anyone');
 });
 
 test('the realm is told the guild by its name, it is kept until the boss next falls, and nobody is named when no guild won', () => {
   const db = new Db(':memory:'), live = new Live({ cfg: {}, db, tickets: new Tickets(), terrain: ground() }); live.bossSt = live.bossSt || new BossState(db); const api = new Api({ cfg: {}, db, ipOf: () => '1.2.3.4', live }), told = []; live.around = (srv, x, z, r, o) => told.push([srv, r, o]);
-  const gid = Number(api.guild.q.add.run('s', '검은늑대', '검은늑대', 0, '', 'b', 1).lastInsertRowid); api.ops.onWon('s', TY, gid, 5); assert.deepEqual(told, [['s', Infinity, { t: 'bw', ty: TY, g: '검은늑대' }]]); assert.deepEqual(live.bossSt.won('s', TY), { gid, t: 5 }); assert.deepEqual(new BossState(db).won('s', TY), { gid, t: 5 }); assert.equal(live.bossSt.won('x', TY), null);
-  api.ops.onWon('s', TY, 0, 9); assert.equal(told.length, 1); assert.deepEqual(live.bossSt.won('s', TY), { gid: 0, t: 9 }); assert.equal(live.realm('s').W ? typeof live.realm('s').W.clan : 'function', 'function'); live.close(); api.close(); db.close();
+  const gid = Number(api.guild.q.add.run('s', '검은늑대', '검은늑대', 0, '', 'b', 1).lastInsertRowid); live.onWon('s', TY, gid, 5); assert.deepEqual(told, [['s', Infinity, { t: 'bw', ty: TY, g: '검은늑대' }]]); assert.deepEqual(live.bossSt.won('s', TY), { gid, t: 5 }); assert.deepEqual(new BossState(db).won('s', TY), { gid, t: 5 }); assert.equal(live.bossSt.won('x', TY), null);
+  live.onWon('s', TY, 0, 9); assert.equal(told.length, 1); assert.deepEqual(live.bossSt.won('s', TY), { gid: 0, t: 9 }); live.close(); api.close(); db.close();
+});
+
+test('the living world: it is told as the boss falls, before anybody has asked for the spoils, and it knows by itself who is in which guild', () => {
+  const db = new Db(':memory:'), live = new Live({ cfg: {}, db, tickets: new Tickets(), terrain: ground() }); live.bossSt = live.bossSt || new BossState(db); const api = new Api({ cfg: {}, db, ipOf: () => '1.2.3.4', live }), told = []; live.around = (srv, x, z, r, o) => { if (o.t === 'bw') told.push([srv, o.g]); };
+  const gid = Number(api.guild.q.add.run('s', '검은늑대', '검은늑대', 0, '', 'b', 1).lastInsertRowid); live.gidOf = c => c === 'b' || c === 'c' ? gid : 0; const K = new Map(); live.onKill = (srv, cid, k) => { K.set(cid, k); return 't'; };
+  const W = live.realm('s').wild, hit = by => W.kill({ id: 7, type: TY, T: E.MT[TY], raid: E.GD.RAID[TY], x: 1, z: 2, mv: 0, by: new Map(Object.entries(by)), hl: null }); hit({ a: 500, b: 300, c: 300 });
+  assert.equal(K.get('a').g, gid); assert.deepEqual(told, [['s', '검은늑대']], 'once, however many struck'); assert.equal(live.bossSt.won('s', TY).gid, gid); hit({ a: 900, b: 300, c: 300 }); assert.equal(told.length, 1); assert.equal(live.bossSt.won('s', TY).gid, 0);
+  live.bossSt.win = () => { throw new Error('full'); }; const e0 = console.error; console.error = () => { }; try { hit({ b: 1, c: 1 }); } finally { console.error = e0; } assert.equal(told.length, 2, 'the world goes on'); live.close(); api.close(); db.close();
 });
 
 test('on the screen: one line with both names, and nothing for a monster the page does not know', () => {

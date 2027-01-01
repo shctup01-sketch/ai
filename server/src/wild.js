@@ -46,7 +46,7 @@ const RING = { D: 7, W: 0.42, K: 1.25, EV: 0.25, LEN: 7, FIT: [1, 0.75, 0.55], M
 class Wild {
   // T: Terrain · opts: { R (random), now (ms clock), ticket(cid, kill) }
   constructor(T, o = {}) { RG.name(T.world && T.world.zones);
-    this.T = T; this.R = o.R || Math.random; this.now = o.now || Date.now; this.salt = o.salt === undefined ? String(Math.random()) : o.salt; this.bossT = o.bossT || null; this.openT = o.openT || 0;   /* bossT: Map type -> when it was last killed (ms), from before a restart */ this.onBossDown = o.onBossDown || null;   /* 출몰 분을 화면 쪽 계산으로 미리 알 수 없게 */ this.ticket = o.ticket || (() => null); this.onBoss = o.onBoss || null; this.town = o.town || (() => false); this.side = o.side || null; this.clan = o.clan || null;   /* side(cid): whose damage counts together (a party); clan(cid): the guild (0: none), for a boss */
+    this.T = T; this.R = o.R || Math.random; this.now = o.now || Date.now; this.salt = o.salt === undefined ? String(Math.random()) : o.salt; this.bossT = o.bossT || null; this.openT = o.openT || 0;   /* bossT: Map type -> when it was last killed (ms), from before a restart */ this.onBossDown = o.onBossDown || null; this.onWon = o.onWon || null;   /* 출몰 분을 화면 쪽 계산으로 미리 알 수 없게 */ this.ticket = o.ticket || (() => null); this.onBoss = o.onBoss || null; this.town = o.town || (() => false); this.side = o.side || null; this.clan = o.clan || null;   /* side(cid): whose damage counts together (a party); clan(cid): the guild (0: none), for a boss */
     this.cells = new Map(); this.rest = new Map(); this.fixed = []; this.mobs = new Map(); this.nid = 1; this.fsl = []; this.nsl = 0; this.scanT = 0; this.sn = 0; this.hn = new Map(); this.ho = new Map(); this.rgN = 0; this.ev = [];   /* ev: [monster, message]: what a boss is about to do, for those who see it (tech.js) */
     const S2 = T.world.spawn || T.town.spawn || {};   /* world.spawn: the places of the monsters round a town that is gone */
     for (const k of Object.keys(MIX)) (S2[k] || []).forEach((h, i) => { const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4;
@@ -243,6 +243,7 @@ class Wild {
         let w = of.get(best) ? 0 : bv; for (const [g, v] of C) if (v > w) { w = v; gid = g; } if (gid) { bv = -1; for (const [cid, v] of m.by) if (v > bv && of.get(cid) === gid) { bv = v; best = cid; } } }
       let tot = 0; for (const v of m.by.values()) tot += v; const need = tot / (m.raid.n * 4), kid = m.id + ':' + Math.round(this.now());
       const part = new Map(m.by); if (m.hl) for (const [cid, h] of m.hl) part.set(cid, (part.get(cid) || 0) + h.v);   /* a healer's share: what they healed beside what they struck */
+      if (this.clan && this.onWon) this.onWon(m.type, gid, this.now());
       for (const [cid, v] of part) if (v >= need && v > 0) this.ticket(cid, { t: m.type, e: 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id, rd: 1, kid, top: best, ...(this.clan ? { g: gid } : {}), T: m.T }); return; }
     if (best) this.ticket(best, { t: m.type, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id, T: m.T });
   }

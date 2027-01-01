@@ -77,7 +77,7 @@ class Ops {
       if (gold + jg > 0) put('gold', gold + jg, 0, jg ? (jack >= 20 ? 2 : 1) : 0); for (const [id, n, e] of LT) put(id, n, e, 0);
       { const lg = this.legend && this.legend.boss(ctx.srv, m.type, now); if (lg) { put(lg.id, 1, { en: 0 }, 0); this.ground.get(this.did).lg = lg.n; } const lb = this.lbook && this.lbook.boss(ctx.srv, m.type, now); if (lb) { put(lb.id, 1, null, 0); const o = this.ground.get(this.did); o.lg = lb.n; o.lb = 1; } }
       if (ctx.st) { ctx.st.kill(ctx.srv, m.type, now); ctx.st.boss(ctx.srv, m.type, 'kill', tk.top, gid, LT.map(v => [v[0], v[1]]), now); }
-      if (this.onGround) this.onGround(ctx.srv, x, z, { t: 'gd', x, z, ty: m.type, w: PRIO / 1000, L: G.L }); if (this.onWon) this.onWon(ctx.srv, m.type, gid, now); }
+      if (this.onGround) this.onGround(ctx.srv, x, z, { t: 'gd', x, z, ty: m.type, w: PRIO / 1000, L: G.L }); }
     return G.L.filter(o => this.ground.has(o.d)).map(o => Object.assign({ w: this.first(this.ground.get(o.d), ctx, now) }, o)); }
   // a thing a fallen 카오틱 dropped (pvp.js): on the ground at once for anyone standing by it, like a boss's spoils after their first 30 s
   dropHere(srv, x, z, o) { const now = this.now(), di = ++this.did; this.ground.set(di, { id: o.id, n: o.n, e: o.e || null, x, z, t: now - PRIO, t0: now, srv, top: null, gid: 0, ty: 'pk' }); if (this.onGround) this.onGround(srv, x, z, { t: 'gd', x, z, ty: 'pk', w: 0, L: [{ d: di, id: o.id, n: o.n, e: o.e || null, j: 0, g: 1 }] }); return di; }
