@@ -52,7 +52,7 @@ test('how often: one over what is still expected of that monster, never easier t
   const g = game(), p = t => g.L.p('draen', 'w23', t); assert.equal(p(T0), 1 / 40000); past(g, W0 - 1, 'w23', 200000); past(g, W0 - 1, 'w30', 20); assert.ok(Math.abs(p(T0) - 1 / 200000) < 1e-12); assert.ok(Math.abs(p(T0 + WEEK / 2) - 1 / 100000) < 1e-12); assert.equal(p(T0 + WEEK - 1), 1 / 10000); assert.equal(g.L.p('draen', 'w30', T0), 1 / 10000, 'few kills do not make it common');
   g.S.v = Object.assign({}, N0, { t: 100000 }); assert.equal(p(T0 + WEEK / 2), 1 / 100000); assert.equal(g.L.p('draen', 'w30', T0), 1 / 100000);
   /* a week counted in part */
-  const up = s => g.db.d.prepare('INSERT OR REPLACE INTO legend_week (wk, srv, n) VALUES (?, ?, ?)').run(W0 - 1, '', s); up(WEEK / 2000); assert.ok(Math.abs(p(T0) - 1 / 400000) < 1e-12); up(3600); assert.equal(p(T0), 1 / 100000);
+  const up = s => g.db.d.prepare("INSERT OR REPLACE INTO lbook_kill (wk, srv, mob, n) VALUES (?, '', '', ?)").run(W0 - 1, s); up(WEEK / 2000); assert.ok(Math.abs(p(T0) - 1 / 400000) < 1e-12); up(3600); assert.equal(p(T0), 1 / 100000);
   const src = Lbook.prototype.p.toString() + Lbook.prototype.field.toString() + Lbook.prototype.boss.toString(); assert.ok(!/cbm|mulFor|evFor|weekly/.test(src), 'no boost, event or rate');
 });
 
@@ -110,4 +110,19 @@ test('the page: which monster gives it is named without a number; its name has t
   assert.match(P.ev("SHOP.tab = 'bk'; shopHtml()"), /스킬북|기술서/); assert.ok(!/스틸 애로우/.test(P.ev("S.ch = 'archer_m'; S.job = 'r'; SHOP.tab = 'bk'; shopHtml()")), 'not on the shelf');
   assert.equal(P.ev("auWant({ id: 'bk_mage_m_haste', tx: P.x, tz: P.z })"), true); P.ev("window.__l = []; log = t => window.__l.push(t); livMsg({ t: 'lg', id: 'bk_mage_m_haste' }); 0"); const l = JSON.parse(P.ev('JSON.stringify(window.__l)')); assert.equal(l.length, 1); assert.match(l[0], /^누군가 .*헤이스트.* 얻었습니다\.$/);
   P.ev("S.bag = [{ id: 'bk_mage_m_haste', n: 1, u: 1 }]; window.__s = []; svOp = (k, a) => { window.__s.push(a); return new Promise(() => 0); }; SHOP.tab = 'sell'; shopHtml()"); const a = 'ss_b0_1'; assert.ok(P.ev('shopHtml()').includes(a)); P.ev(`svShop('${a}')`); assert.equal(P.ev('window.__s.length'), 0); assert.match(P.ev('shopHtml()'), /정말 판매/); P.ev(`svShop('${a}')`); assert.equal(P.ev('window.__s.length'), 1);
+});
+
+test('the one who found it is told by name, and only about the book', async () => {
+  const P = require('./page').page(); P.ev("window.__l = []; window.__p = []; log = t => window.__l.push(t); lgPlate = id => window.__p.push(id); svOp = async () => ({ r: { k: [{ exp: 5, drops: [], lb: 'bk_knight_s2' }, { exp: 5, drops: [] }] } }); 0");
+  await P.ev("SV.kq.length = 0; for (const i of [0, 1]) SV.kq.push({ m: { type: 'w23', x: P.x, z: P.z }, k: {} }); svKillGo()"); assert.deepEqual(JSON.parse(P.ev('JSON.stringify(window.__p)')), ['bk_knight_s2']); assert.equal(JSON.parse(P.ev('JSON.stringify(window.__l)')).filter(t => t.startsWith('[획득]') && t.includes(IT.bk_knight_s2.n)).length, 1);
+});
+
+test('the page follows the list the owner set: a book put on it has no place of its own, one taken off it is had as before, and turned off none of them falls', () => {
+  const P = require('./page').page(), db = new Db(':memory:'), skc = new SkillCfg({ db, audit() {} }), own = ownAll({ db, skc, audit() {} }), tell = () => P.ev('ownSet(' + JSON.stringify(own.pub()) + ')'), auto = () => JSON.parse(P.ev("JSON.stringify(['knight:k_taunt', 'mage:m_haste', 'knight:s2'].map(k => { const [c, i] = k.split(':'); return SKD[c].find(s => s.id === i).auto ? 1 : 0; }))"));
+  tell(); assert.deepEqual(auto(), [0, 0, 0]); const v = Object.assign({}, N0, { L: [['bk_knight_s2', 'w23'], ['bk_knight_k_taunt', 'w20']] }); assert.equal(own.set('lbook', [{ key: '#', v }], 'o', own.rev, 1).ok, 1); tell(); assert.deepEqual(auto(), [0, 1, 0]);
+  assert.equal(own.set('lbook', [{ key: '#', v: Object.assign({}, v, { on: 0 }) }], 'o', own.rev, 1).ok, 1); tell(); assert.deepEqual(auto(), [0, 1, 0]); assert.equal(P.ev('LBF.L.length'), 0); own.resetAll(['lbook'], 'o'); tell(); assert.deepEqual(auto(), [0, 0, 0]);
+});
+
+test('how long the kills were counted is kept with them, minute by minute and over a restart', () => {
+  const g = game(), run = L => { L.at = g.now(); }, n = L => L.q.n.get(W0, '', ''); run(g.L); let t = g.now(); for (let i = 0; i < 60; i++) { t += 5000; g.go(t); g.L.tick(); } g.L.close(); assert.equal(n(g.L).n, 300); const L2 = new Lbook({ db: g.db, legend: g.G, now: g.now, set: () => N0 }); run(L2); g.go(t + 3600e3 * 5); L2.tick(); assert.equal(n(L2).n, 390, 'a long stop is not counted'); assert.deepEqual(L2.week(() => '').weeks, [], 'no server of that name'); assert.ok(Math.abs(L2.part(W0) - 390 / 604800) < 1e-9);
 });

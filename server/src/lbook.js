@@ -30,31 +30,34 @@ class OwnLbook {
   first(k) { return this.val(k, N0); }
   /* the books of the list leave the shops and the drops by grade: the prices of the books the owner set go on top again */
   apply(map) { this.v = map.get(RULE) || this.def(); if (this.skc && this.skc.setApart(this.v.L) && this.own && this.own.K.shop) this.own.K.shop.apply(this.own.live('shop')); }
-  /* to the game: which monster gives which book, and these bosses */
-  pub() { const v = this.v; return { L: v.on && v.hi > 0 ? v.L.map(r => r.slice()) : [], b: v.on && v.b > 0 ? BOSSES.filter(k => this.stands(k)) : [] }; }
+  /* to the game: which monster gives which book, and these bosses (a: every book of the list, also while nothing comes) */
+  pub() { const v = this.v; return { a: v.L.map(r => r[0]), L: v.on && v.hi > 0 ? v.L.map(r => r.slice()) : [], b: v.on && v.b > 0 ? BOSSES.filter(k => this.stands(k)) : [] }; }
   view() { const D = this.own && this.own.K.drop, P = D && D.places ? D.places() : null, lvOf = k => MT[k].lv, seen = P && P.known ? Object.keys(MT).filter(k => isMob(k) && (P.Z[k] || []).some(n => land({ n }))) : Object.keys(MT).filter(isMob), v = this.own.cur('lbook', RULE), M = [...new Set(seen.concat(v.L.map(r => r[1]), N0.L.map(r => r[1])))];
     return { rev: this.own.rev, key: RULE, v, v0: this.def(), most: MOST, boss: BOSSES.filter(k => this.stands(k)).map(k => MT[k].name), books: Object.keys(SK).filter(isBook).map(id => [id, IT[id].n, SK[id].job || SK[id].cls]).sort((a, b) => a[1].localeCompare(b[1], 'ko')), mobs: M.map(k => [k, MT[k].name, lvOf(k), P && P.known ? [...new Set((P.Z[k] || []).filter(n => land({ n })))] : []]).sort((a, b) => a[2] - b[2] || a[1].localeCompare(b[1], 'ko')) }; }
 }
 
 class Lbook {
   // set: () => what is set now; zoneAt(x, z): the ground of a spot; legend: the one that keeps the record of what came and tells everyone (legend.js)
-  constructor({ db, now, R, set, zoneAt, legend } = {}) { this.now = now || Date.now; this.R = R || Math.random; this.set = set || (() => N0); this.zoneAt = zoneAt || (() => null); this.legend = legend; this.n = new Map(); this.timer = null; const d = this.d = db.d;
+  constructor({ db, now, R, set, zoneAt, legend } = {}) { this.now = now || Date.now; this.R = R || Math.random; this.set = set || (() => N0); this.zoneAt = zoneAt || (() => null); this.legend = legend; this.n = new Map(); this.timer = null; this.at = 0; this.up = 0; const d = this.d = db.d;
     d.exec(`CREATE TABLE IF NOT EXISTS lbook_week (wk INTEGER NOT NULL, srv TEXT NOT NULL, bk TEXT NOT NULL, q INTEGER NOT NULL DEFAULT 1, out INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (wk, srv, bk));
       CREATE TABLE IF NOT EXISTS lbook_kill (wk INTEGER NOT NULL, srv TEXT NOT NULL, mob TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (wk, srv, mob));`);
     const q = s => d.prepare(s); this.q = { rows: q('SELECT bk, q, out FROM lbook_week WHERE wk = ? AND srv = ? ORDER BY bk'), put: q('INSERT OR IGNORE INTO lbook_week (wk, srv, bk, q) VALUES (?, ?, ?, ?)'), take: q('UPDATE lbook_week SET out = 1 WHERE wk = ? AND srv = ? AND bk = ? AND out = 0'),
-      kill: q('INSERT INTO lbook_kill (wk, srv, mob, n) VALUES (?, ?, ?, ?) ON CONFLICT (wk, srv, mob) DO UPDATE SET n = n + excluded.n'), n: q('SELECT n FROM lbook_kill WHERE wk = ? AND srv = ? AND mob = ?'), gc: q('DELETE FROM lbook_kill WHERE wk < ?'), srvs: q('SELECT DISTINCT srv FROM lbook_kill WHERE wk >= ?'),
+      kill: q('INSERT INTO lbook_kill (wk, srv, mob, n) VALUES (?, ?, ?, ?) ON CONFLICT (wk, srv, mob) DO UPDATE SET n = n + excluded.n'), n: q('SELECT n FROM lbook_kill WHERE wk = ? AND srv = ? AND mob = ?'), gc: q('DELETE FROM lbook_kill WHERE wk < ?'), srvs: q('SELECT DISTINCT srv FROM lbook_kill WHERE wk >= ? AND srv <> \'\''),
       weeks: q('SELECT wk, srv, bk, q, out FROM lbook_week WHERE wk > ? ORDER BY wk DESC, srv, bk'), logs: q("SELECT t, srv, src, mob, item, cid, got FROM legend_log WHERE substr(item, 1, 3) = 'bk_' ORDER BY n DESC LIMIT 200") }; }
-  run(every) { this.timer = setInterval(() => { try { this.tick(); } catch (e) { console.error('[lbook]', e.message); } }, every || 5000); this.timer.unref(); return this; }
-  close() { if (this.timer) clearInterval(this.timer); this.timer = null; this.flush(); }
+  run(every) { this.at = this.now(); this.timer = setInterval(() => { try { this.tick(); } catch (e) { console.error('[lbook]', e.message); } }, every || 5000); this.timer.unref(); return this; }
+  close() { if (this.timer) clearInterval(this.timer); this.timer = null; if (this.at) this.hour(this.now()); this.flush(); }
+  /* how long of the week the kills have been counted (the row without a server and a monster, in seconds) */
+  hour(t) { this.up += Math.max(0, Math.min(t - this.at, 90e3)); this.at = t; const s = Math.floor(this.up / 1000); if (s > 0) this.q.kill.run(week(t), '', '', s); this.up -= s * 1000; }
+  part(w) { const u = this.q.n.get(w, '', ''); return u ? Math.min(1, u.n * 1000 / WEEK) : 1; }
   // the kills are kept in memory and written now and then (never inside a request); the books of a week are settled as it begins
-  tick() { this.flush(); const w = week(this.now()); if (this.gcW !== w) { this.gcW = w; this.q.gc.run(w - 8); } if (!this.set().on) return; for (const r of this.q.srvs.all(w - 1)) this.row(w, r.srv); }
+  tick() { const t = this.now(); if (this.at && t - this.at >= 60e3) this.hour(t); this.flush(); const w = week(this.now()); if (this.gcW !== w) { this.gcW = w; this.q.gc.run(w - 8); } if (!this.set().on) return; for (const r of this.q.srvs.all(w - 1)) this.row(w, r.srv); }
   flush() { for (const [k, n] of this.n) { const [w, srv, mob] = k.split('|'); this.q.kill.run(+w, srv, mob, n); } this.n.clear(); }
   // the week: how many books (q of the line without a name), and which (a line for each)
-  row(w, srv) { let L = this.q.rows.all(w, srv); if (L.length) return L; const S = this.set(), pool = S.L.map(r => r[0]), q = Math.min(pool.length, S.lo + Math.floor(this.R() * (S.hi - S.lo + 1))); this.q.put.run(w, srv, '', q);
-    for (let i = 0; i < q; i++) this.q.put.run(w, srv, pool.splice(Math.floor(this.R() * pool.length), 1)[0], 1); return this.q.rows.all(w, srv); }
+  row(w, srv) { let L = this.q.rows.all(w, srv); if (L.length) return L; const S = this.set(), pool = S.L.map(r => r[0]), q = Math.min(pool.length, S.lo + Math.floor(this.R() * (S.hi - S.lo + 1))); this.d.exec('SAVEPOINT lbook');
+    try { this.q.put.run(w, srv, '', q); for (let i = 0; i < q; i++) this.q.put.run(w, srv, pool.splice(Math.floor(this.R() * pool.length), 1)[0], 1); this.d.exec('RELEASE lbook'); } catch (e) { this.d.exec('ROLLBACK TO lbook; RELEASE lbook'); throw e; } return this.q.rows.all(w, srv); }
   kills(w, srv, mob) { const r = this.q.n.get(w, srv, mob); return (r ? r.n : 0) + (this.n.get(w + '|' + srv + '|' + mob) || 0); }
-  /* a week counted only in part stands for a whole one; less than a day of it says nothing (legend.js) */
-  last(w, srv, mob) { const part = this.legend.part(w); return part < 1 / 7 ? 0 : this.kills(w, srv, mob) / part; }
+  /* a week counted only in part stands for a whole one; less than a day of it says nothing */
+  last(w, srv, mob) { const part = this.part(w); return part < 1 / 7 ? 0 : this.kills(w, srv, mob) / part; }
   p(srv, mob, t) { const S = this.set(), w = week(t), n = this.last(w - 1, srv, mob); return Math.min(1 / S.t, n > 0 ? 1 / Math.max(1, n * (start(w + 1) - t) / WEEK) : 1 / NEW); }
 
   // a monster killed by the one whose save d is: the book goes into the bag at once, a full one too, whatever it weighs. → { id } or null. lv: the level the hunter had before this kill
