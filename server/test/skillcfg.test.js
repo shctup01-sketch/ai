@@ -89,6 +89,7 @@ test('the user\'s table is the first value: grades, shop prices, and every drop 
     'mage:m_tornado': [null, 'shop', 1000000], 'mage:m_pillar': ['영웅', 'drop'], 'mage:m_judge': ['전설', 'drop'], 'archer:n_storm': ['전설', 'drop'], 'archer:n_ward': ['전설', 'drop'], 'mage:m_meteor': ['전설', 'drop'] };
   for (const k in want) { const s = by(k), w = want[k]; assert.ok(s, k); if (w[0]) assert.strictEqual(s.grade, G(w[0]), k + ' grade'); assert.strictEqual(s.base ? 'base' : s.shop ? 'shop' : 'drop', w[1], k + ' source'); if (w[2]) assert.strictEqual(s.price, w[2], k + ' price'); }
   const perBoss = {}; for (const s of V.skills) { if (s.base || s.shop || s.lock) { assert.strictEqual(s.places.length, 0, s.key + ' is in no drop table'); continue; }
+    if (s.key === 'archer:n_quake') { assert.deepStrictEqual(s.places, [], 'it waits for a place'); continue; }
     const lvOf = n => Math.min(...Object.values(E.MT).filter(T => T.name === n).map(T => T.lv)), b = s.places.filter(p => p.boss), m = s.places.filter(p => !p.boss);
     assert.ok(m.length >= 1, s.key + ' at a monster'); assert.strictEqual(b.length, 1, s.key + ' at one boss'); const bl = lvOf(b[0].n), ml = Math.max(...m.map(p => lvOf(p.n)));
     if (s.grade >= 4) { assert.ok(bl >= 63, s.key + ': a legend book at a high boss'); assert.ok(ml >= 62, s.key + ': a legend book at monsters of Lv62 and above'); } else if (s.grade === 3) assert.ok(bl >= 35, s.key + ': a hero book at 만티푸스 or above'); else assert.ok(bl <= 23, s.key + ': a lower book at a lower boss');

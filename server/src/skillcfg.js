@@ -20,7 +20,7 @@ const gradeOf = lv => lv <= 20 ? 0 : lv <= 35 ? 1 : lv <= 45 ? 2 : lv <= 60 ? 3 
 const BK = GD.BK || { BKBUY: { 15: 100000, 20: 150000, 25: 250000, 30: 400000, 35: 600000, 50: 1200000 }, BKSV: { 5: 100, 10: 300, 15: 800, 20: 3000, 25: 6000 } };
 /* a drop-only book with no place of its own in the tables drops by its grade: the higher the grade, the harder the ground (monster levels) and the boss */
 const GBAND = [[11, 24], [21, 34], [31, 42], [51, 61], [62, 70]], GBOSS = [[1, 10], [11, 20], [21, 30], [31, 65], [66, 70]];
-const WEEK0 = 2, PMAX = 100000000, CLSN = { knight: '기사', archer: '레인저 · 드루이드', mage: '마법사' }, JOBN = { r: '레인저', d: '드루이드' };
+const WAIT = new Set(['archer:n_quake']);   /* a book that stands in no table and gets no automatic place either: it drops only where the owner puts it by hand */ const WEEK0 = 2, PMAX = 100000000, CLSN = { knight: '기사', archer: '레인저 · 드루이드', mage: '마법사' }, JOBN = { r: '레인저', d: '드루이드' };
 const svOf = (src, lv, pr) => src === 'drop' ? SVMAX : src === 'shop' ? Math.min(SVMAX, Math.floor(pr * 0.2)) : lv < 30 ? BK.BKSV[lv] || 1000 : SVMAX;
 
 // every skill, with what the game shipped with (the first values)
@@ -57,7 +57,7 @@ class SkillCfg {
   // the automatic places, by the monsters' levels as they are now
   autos() { this.auto = Object.create(null); for (const t in MT) { const L = this.autoOf(t, MT[t].lv); if (L.length) this.auto[t] = L; } }
   autoOf(t, lv) { return this.autoAt(t, lv).map(o => [o.bk, GRADES[this.v[o.key].grade][MT[t].boss ? 'boss' : 'mob']]); }
-  autoAt(t, lv) { const T = MT[t]; return !(T.boss ? BOSSDROP[t] || DROP[t] : DROP[t] || DROP[T.drop]) ? [] : ALL.filter(o => { if (!o.bk || PLACE[o.bk]) return false; const v = this.v[o.key], b = (T.boss ? GBOSS : GBAND)[v.grade]; return this.srcOf(v) === 'drop' && lv >= b[0] && lv <= b[1]; }); }
+  autoAt(t, lv) { const T = MT[t]; return !(T.boss ? BOSSDROP[t] || DROP[t] : DROP[t] || DROP[T.drop]) ? [] : ALL.filter(o => { if (!o.bk || PLACE[o.bk] || WAIT.has(o.key)) return false; const v = this.v[o.key], b = (T.boss ? GBOSS : GBAND)[v.grade]; return this.srcOf(v) === 'drop' && lv >= b[0] && lv <= b[1]; }); }
   booksAt(t, lv) { return this.autoAt(t, lv).map(o => o.n); }
   // ---- used by the drop rolls
   // the chance of a book line of a drop table (0: this book does not drop any more)

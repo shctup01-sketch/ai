@@ -16,8 +16,8 @@
   const cut = (el, w) => { el = no(el); return el && w ? 1 - Math.min(TOP, Math.max(0, w[el] || 0)) * N.def / 100 : 1; };
   const low = w => Math.min(1, ...[1, 2, 3, 4].map(e => cut(e, w)));   /* the least of the four */
   const set = v => { for (const k in N0) N[k] = v && typeof v[k] === 'number' ? v[k] : N0[k]; };
-  /* the skills that are magic, by their number: every spell of the mage (his staff's own blow, s1, is 불), the druid's two, and those written on a sword */
-  const SPELL = { mage: { s1: 1, s2: 1, m_pillar: 1, m_meteor: 1, m_frost: 2, m_tornado: 2, m_blizzard: 2, m_prison: 2, m_chain: 3, m_judge: 3, m_gale: 3, m_tempest: 3 }, druid: { n_thorn: 4, n_root: 4 }, sword: { m_pillar: 1, m_meteor: 1, m_chain: 3 } };
+  /* the skills that are magic, by their number: every spell of the mage (his staff's own blow, s1, is 불), the druid's three, and those written on a sword */
+  const SPELL = { mage: { s1: 1, s2: 1, m_pillar: 1, m_meteor: 1, m_frost: 2, m_tornado: 2, m_blizzard: 2, m_prison: 2, m_chain: 3, m_judge: 3, m_gale: 3, m_tempest: 3 }, druid: { n_thorn: 4, n_root: 4, n_quake: 4 }, sword: { m_pillar: 1, m_meteor: 1, m_chain: 3 } };
   const spell = (who, id) => { const S = SPELL[who] || SPELL.sword; return Object.prototype.hasOwnProperty.call(S, id) ? S[id] : who === 'mage' ? 1 : 0; };
   /* a weapon of these is of silver, unless the owner says otherwise */
   const MAT = ['은', '서리은', '오리하르콘'], silver = mat => MAT.includes(mat) ? 1 : 0;

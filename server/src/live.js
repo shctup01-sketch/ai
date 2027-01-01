@@ -50,7 +50,7 @@ const CHAIN_R = 10, SKX = (() => { const D = E.GD.SKD || {}, f = (c, id, cd, mp)
 const CCX = (() => { const D = E.GD.SKD || {}, o = {}, f = (c, id, C) => { const k = (D[c] || []).find(q => q.id === id); if (k) o[c + ':' + id] = Object.assign({ cd: k.cd || 0, mp: k.mp || 0, job: k.job || null }, C); };
   f('knight', 'k_shove', { stun: 1.5, n: 2, w: 3 }); f('knight', 'k_charge', { stun: 5, n: 10, w: 4 }); f('knight', 's2', { root: 4, stun: 0.1, n: 3, w: 6, one: 1 });
   f('archer', 'a_trap', { root: 3, n: 1, w: 63, one: 1 }); f('archer', 'a_frost', { stun: 2.5, slow: 4, n: 12, w: 23 });
-  f('archer', 'n_root', { root: 2, n: 2, w: 4, one: 1 });
+  f('archer', 'n_root', { root: 2, n: 2, w: 4, one: 1 }); f('archer', 'n_quake', { slow: 1, stun: 1, n: 120, w: 6, nb: 1 });   /* nb: no stun on a boss */
   f('mage', 'm_frost', { slow: 3, n: 2, w: 4 }); f('mage', 'm_prison', { stun: 2.5, n: 30, w: 4 }); f('mage', 'm_judge', { stun: 0.5, n: 8, w: 4 }); f('mage', 'm_chain', { stun: 0.15, n: 8, w: 3 });
   f('mage', 'm_tornado', { slow: 0.6, n: 80, w: 5 }); f('mage', 'm_hole', { slow: 0.25, n: 400, w: 9 }); f('mage', 'm_blizzard', { slow: 1, n: 200, w: 7 }); return o; })();
 // the knight's taunt: the server turns the monsters itself at the cast, within r metres (half a metre more for what moved on the way) for s seconds, as the skill's text says. A blow of no damage takes no monster over
@@ -287,7 +287,7 @@ class Live {
   // draws on loses a use - or else the weapon's own chance effect, no oftener than three times its chance. Anything else: nothing.
   // An allowance holds for its own target only: a one-target skill for the first monster it touches, the others for monsters within 25 m of where the skill was cast.
   cc(p, now, w, mob) { const out = { stun: 0, slow: 0, root: 0 }, L = p.ccS;
-    if (L) for (let i = L.length - 1; i >= 0; i--) { const t = L[i]; if (now > t.until || t.n <= 0) { L.splice(i, 1); continue; } if (mob && (t.C.one ? t.mob != null && t.mob !== mob.id : Math.hypot(mob.x - t.x, mob.z - t.z) > 25 + mob.r)) continue; let u = 0; for (const k of CCK) if (w[k] && (t.C[k] || 0) > out[k]) { out[k] = t.C[k]; u = 1; } if (u) { t.n--; if (mob && t.C.one) t.mob = mob.id; } }
+    if (L) for (let i = L.length - 1; i >= 0; i--) { const t = L[i]; if (now > t.until || t.n <= 0) { L.splice(i, 1); continue; } if (mob && (t.C.one ? t.mob != null && t.mob !== mob.id : Math.hypot(mob.x - t.x, mob.z - t.z) > 25 + mob.r)) continue; let u = 0; for (const k of CCK) if (w[k] && (t.C[k] || 0) > out[k] && !(t.C.nb && k === 'stun' && mob && (mob.T.boss || mob.T.dragon))) { out[k] = t.C[k]; u = 1; } if (u) { t.n--; if (mob && t.C.one) t.mob = mob.id; } }
     const pr = p.prS; if (pr) for (const k of CCK) if (w[k] && !out[k] && pr[k] && (p.prB || 0) >= pr.cost) { p.prB -= pr.cost; out[k] = pr[k]; }
     return out; }
   ticket(p, id, now) { const t = p.tkS && p.tkS[id]; if (!t || now > t) return false; p.tkS[id] = 0; return true; }
