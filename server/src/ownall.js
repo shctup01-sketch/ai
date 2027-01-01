@@ -1,6 +1,6 @@
 'use strict';
 // every kind of thing the owner sets himself, put together (owner.js: how they are kept)
-const { Owner } = require('./owner'), { OwnDrop } = require('./owndrop'), { OwnShop } = require('./ownshop'), { OwnItem } = require('./ownitem'), { OwnName } = require('./ownname'), { OwnMob, OwnMobName, OwnElem } = require('./ownmob'), { OwnRegen } = require('./ownregen'), { OwnCodex } = require('./owncodex'), { OwnCraft } = require('./owncraft'), { OwnCrit } = require('./owncrit'), { OwnLegend } = require('./legend'), { OwnLbook } = require('./lbook'), { OwnAton } = require('./atone'), { OwnWeek } = require('./ownweek');
+const { Owner } = require('./owner'), { OwnDrop } = require('./owndrop'), { OwnShop } = require('./ownshop'), { OwnItem } = require('./ownitem'), { OwnName } = require('./ownname'), { OwnMob, OwnMobName, OwnElem } = require('./ownmob'), { OwnRegen } = require('./ownregen'), { OwnCodex } = require('./owncodex'), { OwnCraft } = require('./owncraft'), { OwnCrit } = require('./owncrit'), { OwnMage } = require('./ownmage'), { OwnLegend } = require('./legend'), { OwnLbook } = require('./lbook'), { OwnAton } = require('./atone'), { OwnWeek } = require('./ownweek');
 function ownAll({ db, now, audit, tune, skc, stats, live, weekly } = {}) {
   const own = new Owner({ db, now, audit });
   const world = () => live && live.terrain ? live.terrain.world : null;
@@ -16,6 +16,7 @@ function ownAll({ db, now, audit, tune, skc, stats, live, weekly } = {}) {
   own.add('regen', new OwnRegen({ tune, weekly, skc, now, world }));
   own.add('codex', new OwnCodex());
   own.add('crit', new OwnCrit());
+  own.add('mage', new OwnMage());
   own.add('legend', new OwnLegend({ world }));
   own.add('aton', new OwnAton());
   own.add('week', new OwnWeek({ weekly, now }));

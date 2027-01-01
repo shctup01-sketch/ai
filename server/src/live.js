@@ -52,7 +52,7 @@ const CCX = (() => { const D = E.GD.SKD || {}, o = {}, f = (c, id, C) => { const
   f('archer', 'a_trap', { root: 3, n: 1, w: 63, one: 1 }); f('archer', 'a_frost', { stun: 2.5, slow: 4, n: 12, w: 23 });
   f('archer', 'n_root', { root: 2, n: 2, w: 4, one: 1 }); f('archer', 'n_quake', { slow: 1, stun: 1, n: 120, w: 6, nb: 1 });   /* nb: no stun on a boss */
   f('mage', 'm_frost', { slow: 3, n: 2, w: 4 }); f('mage', 'm_prison', { stun: 2.5, n: 30, w: 4 }); f('mage', 'm_judge', { stun: 0.5, n: 8, w: 4 }); f('mage', 'm_chain', { stun: 0.15, n: 8, w: 3 });
-  f('mage', 'm_tornado', { slow: 0.6, n: 80, w: 5 }); f('mage', 'm_hole', { slow: 0.25, n: 400, w: 9 }); f('mage', 'm_blizzard', { slow: 1, n: 200, w: 7 }); return o; })();
+  f('mage', 'm_tornado', { slow: 0.6, n: 80, w: 5 }); f('mage', 'm_hole', { slow: 0.25, n: 400, w: 9 }); f('mage', 'm_blizzard', { slow: 1, n: 200, w: 7 }); { const k = (D.mage || []).find(q => q.id === 'm_frost'), C = o['mage:m_frost']; if (C) Object.defineProperty(C, 'mp', { get: () => k.mp || 0 }); } return o; })();   /* the bolt's MP can be set in the control room (ownmage.js) */
 // the knight's taunt: the server turns the monsters itself at the cast, within r metres (half a metre more for what moved on the way) for s seconds, as the skill's text says. A blow of no damage takes no monster over
 const TNT = (() => { const k = ((E.GD.SKD || {}).knight || []).find(q => q.id === 'k_taunt'); return k ? { 'knight:k_taunt': { cd: k.cd || 8, mp: k.mp || 1, job: k.job || null, r: 6.5, s: 6 } } : {}; })();
 const DBT = 11;                  // s, the longest a monster's debuff holds a player (the curse: 10), and a moment for the way

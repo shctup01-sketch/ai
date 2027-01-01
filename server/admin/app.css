@@ -148,3 +148,4 @@ label.card.check{align-items:center;margin-bottom:8px}#dlglist{max-height:50vh;o
 @media(min-width:1000px){.cxw{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}#cxp{position:sticky;top:104px}#cxp .otg{max-height:max(260px,calc(100vh - 590px))}}
 #okl .cxr{padding:6px 0}#okl .cxr input{width:5em}#okl .cxr input:disabled{opacity:1}#okl .oct small,#okc+.ofl small{font-weight:400}#okl .obig button{margin-top:6px}#okl .cxr .pill{font-size:12px;padding:1px 8px;margin-left:4px}
 @media(max-width:480px){.cxr{gap:4px 6px}.cxr input{width:2.7em;padding:6px 2px}.cxb{gap:3px}.cxb button{min-width:38px;padding:4px 5px}.cxn b{font-size:14px}}
+#omgn { align-items: end; }
