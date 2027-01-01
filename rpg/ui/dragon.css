@@ -26,7 +26,7 @@ html.dg .bufs i, html.dg .bufs i.bi { width: 28px; height: 28px; line-height: 28
 html.dg .bufs i:not(.bi) { background-color: var(--c); }
 html.dg .bufs i.bi .ico { border-radius: 2px; } html.dg .bufs i.bi.sk { background-image: url(dragon/sloton.webp?v=430); box-shadow: none; }
 html.dg .bufs i.bi.db { box-shadow: 0 0 0 1px #000, 0 0 0 2px #d8281a, 0 0 7px #c8322a; } html.dg .bufs i.bi.px { box-shadow: 0 0 0 1px rgba(143,240,210,.7); } html.dg .bufs i.bi.px.low { box-shadow: 0 0 0 1px #ff5a3c; }
-html.dg .bufs b, html.dg .bufs i.bi b { right: 0; bottom: -5px; left: 0; padding: 0; background: none; text-align: center; font: 700 9.5px/11px "Noto Sans KR", sans-serif; color: var(--txt); text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px 2px #000, 0 0 4px #000; }
+html.dg .bufs b, html.dg .bufs i.bi b { right: -6px; bottom: -5px; left: -6px; padding: 0; white-space: nowrap; background: none; text-align: center; font: 700 9.5px/11px "Noto Sans KR", sans-serif; color: var(--txt); text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px 2px #000, 0 0 4px #000; }
 html.dg .pf b { color: var(--txt); } html.dg .pf i u { background: linear-gradient(#ff8a4a, #c8280e 45%, #5e0b04); } html.dg .pf i.m u { background: linear-gradient(#8fa4ff, #3b46b8); } html.dg .pf i.x u { background: #c98a55; }
 html.dg .pf { background: linear-gradient(90deg, rgba(10,7,6,.78), rgba(10,7,6,.3)); border: 0; border-radius: 0; box-shadow: 0 0 0 1px rgba(91,44,24,.8); } html.dg .pf.on { box-shadow: 0 0 0 1px var(--acc), 0 0 6px rgba(255,122,54,.6); }
 
