@@ -20,7 +20,7 @@ async function boot(o = {}) {
 
 test('nothing decided: old accounts come and go as before, new ones give a year of birth and tick the box', async () => {
   const X = await boot({ before: db => db.register('old01', 'abc123') }); try {
-    const P = (await X.call('GET', '/api/trial')).j; assert.deepEqual([P.on, P.end, P.over, P.full, P.min, P.shop, P.free, P.tpf, P.busy], [1, '', 0, 0, 14, 1, 1, 0, 0]);
+    const P = (await X.call('GET', '/api/trial')).j; assert.deepEqual([P.on, P.end, P.over, P.full, P.min, P.shop, P.free, P.tpf, P.tpl, P.busy], [1, '', 0, 0, 14, 1, 1, 300, 15, 0]);
     X.tick(900 * DAY); const l = await X.call('POST', '/api/login', { id: 'old01', pw: 'abc123' }); assert.equal(l.s, 200); assert.equal((await X.call('GET', '/api/me', null, X.bear(l.j.tok))).s, 200); X.tick(-900 * DAY);
     for (const [b, e] of [[{ by: undefined }, 'birth_need'], [{ by: 1800 }, 'birth_need'], [{ by: '아' }, 'birth_need'], [{ by: 2027 }, 'birth_need'], [{ ok: 0 }, 'agree_need'], [{ by: 2013 }, 'too_young']]) assert.equal((await X.reg('new01', b)).j.err, e, JSON.stringify(b));
     assert.equal(X.db.counts().accounts, 1); assert.equal((await X.reg('new01', { by: '2012' })).s, 200); assert.equal(X.db.account('new01').meta.by, 2012);
