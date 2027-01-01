@@ -415,7 +415,7 @@ def bring(PR, t, tag):                          # the props dungeon.py made in a
 
 def read_bundle(cfg, C2):                       # what is below, kept from one building to the next (--cache <folder>) as long as the bundles, what is asked of them and the tool that reads them are the same
     if not arg('--cache'): return read_bundle_(cfg, C2)
-    h = hashlib.sha1(json.dumps([cfg, C2], ensure_ascii=False, sort_keys=True).encode()); h.update(open(os.path.join(HERE, '..', 'dungeon.py'), 'rb').read()); h.update(open(__file__, 'rb').read().split(b'def read_bundle_(')[1].split(b'\ndef ')[0])
+    h = hashlib.sha1(json.dumps([cfg, C2], ensure_ascii=False, sort_keys=True).encode()); h.update(open(os.path.join(HERE, '..', 'dungeon.py'), 'rb').read()); h.update(open(__file__, 'rb').read().split(b'\ndef read_bundle_(')[1].split(b'\ndef ')[0])
     for n in [cfg['묶음'], *([cfg['바닥만']] if cfg.get('바닥만') else []), *cfg.get('얹는 묶음', [])]:
         for d, ds, fs in os.walk(os.path.join(arg('--bundles', ''), n)):
             ds.sort()
@@ -436,8 +436,12 @@ def read_bundle_(cfg, C2):                      # tools/world/dungeon.py reads a
         if off: sys.exit(f"{cfg['바닥만']}: 바닥 말고도 다른 칸 {off}")
         shutil.copytree(src, os.path.join(t, 'src')); src = shutil.copytree(new, os.path.join(t, 'src'), dirs_exist_ok=True)
     for i, n in enumerate(cfg.get('얹는 묶음', [])):       # things handed over apart, that are taken off again some day ('막음 자료.json'): pieces, what they shut, and a shade that goes into the ground
-        new = os.path.join(arg('--bundles', ''), n); E = load(os.path.join(new, '막음 자료.json')); i or src == os.path.join(t, 'src') or shutil.copytree(src, os.path.join(t, 'src')); src = os.path.join(t, 'src'); shutil.copytree(os.path.join(new, '조각'), os.path.join(src, '조각'), dirs_exist_ok=True); own = os.path.join(src, '던전 자료.json'); a = load(own)
-        a['조각'] += E['조각']; a['그림 없이 막는 자리'] += E['그림 없이 막는 자리']; e = E['바닥 그늘']; G = Image.open(os.path.join(new, e['그림'])).convert('RGBA'); X, Y = e['왼쪽 위(점)']; w, h = G.size
+        new = os.path.join(arg('--bundles', ''), n); E = load(os.path.join(new, '막음 자료.json')) if os.path.exists(os.path.join(new, '막음 자료.json')) else {'조각': load(os.path.join(new, '더할 조각.json'))}; i or src == os.path.join(t, 'src') or shutil.copytree(src, os.path.join(t, 'src')); src = os.path.join(t, 'src'); shutil.copytree(os.path.join(new, '조각'), os.path.join(src, '조각'), dirs_exist_ok=True); own = os.path.join(src, '던전 자료.json'); a = load(own)
+        a['조각'] += E['조각']; a['그림 없이 막는 자리'] += E.get('그림 없이 막는 자리', []); e = E.get('바닥 그늘')
+        if not e:                           # pieces alone ('더할 조각.json')
+            with open(own, 'w', encoding='utf8') as q: json.dump(a, q, ensure_ascii=False)
+            continue
+        G = Image.open(os.path.join(new, e['그림'])).convert('RGBA'); X, Y = e['왼쪽 위(점)']; w, h = G.size
         for q in a['바닥']:
             (x, y), (w1, h1) = q['왼쪽 위(점)'], q['크기']
             if x < X + w and x + w1 > X and y < Y + h and y + h1 > Y: g = os.path.join(src, q['그림']); im = Image.open(g).convert('RGBA'); al = im.getchannel('A'); im.paste(G, (X - x, Y - y), G); im.putalpha(al); im.save(g, 'WEBP', lossless=True, exact=True)
