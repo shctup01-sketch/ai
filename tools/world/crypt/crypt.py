@@ -416,7 +416,7 @@ def bring(PR, t, tag):                          # the props dungeon.py made in a
 def read_bundle(cfg, C2):                       # what is below, kept from one building to the next (--cache <folder>) as long as the bundles, what is asked of them and the tool that reads them are the same
     if not arg('--cache'): return read_bundle_(cfg, C2)
     h = hashlib.sha1(json.dumps([cfg, C2], ensure_ascii=False, sort_keys=True).encode()); h.update(open(os.path.join(HERE, '..', 'dungeon.py'), 'rb').read()); h.update(open(__file__, 'rb').read().split(b'\ndef read_bundle_(')[1].split(b'\ndef ')[0])
-    for n in [cfg['묶음'], *([cfg['바닥만']] if cfg.get('바닥만') else []), *cfg.get('얹는 묶음', [])]:
+    for n in [cfg['묶음'], *([cfg['바닥만']] if cfg.get('바닥만') else []), *cfg.get('바꾼 그림', []), *cfg.get('얹는 묶음', [])]:
         for d, ds, fs in os.walk(os.path.join(arg('--bundles', ''), n)):
             ds.sort()
             for f in sorted(fs): q = os.stat(os.path.join(d, f)); h.update(f'{n}/{f} {q.st_size} {int(q.st_mtime)}'.encode())
@@ -435,6 +435,12 @@ def read_bundle_(cfg, C2):                      # tools/world/dungeon.py reads a
         new = os.path.join(arg('--bundles', ''), cfg['바닥만']); a, b = load(os.path.join(src, '던전 자료.json')), load(os.path.join(new, '던전 자료.json')); off = [k for k in {*a, *b} - {'바닥', '젖은 자리의 비친 빛(더하기)'} if a.get(k) != b.get(k)]
         if off: sys.exit(f"{cfg['바닥만']}: 바닥 말고도 다른 칸 {off}")
         shutil.copytree(src, os.path.join(t, 'src')); src = shutil.copytree(new, os.path.join(t, 'src'), dirs_exist_ok=True)
+    for n in cfg.get('바꾼 그림', []):          # pictures handed over again, of the ground and of things: in the place of those of the same name. Only that: the name has to be there, and the size the same
+        new = os.path.join(arg('--bundles', ''), n); src == os.path.join(t, 'src') or shutil.copytree(src, os.path.join(t, 'src')); src = os.path.join(t, 'src'); got = [os.path.join(d, g) for d in ('바닥', '조각') if os.path.isdir(os.path.join(new, d)) for g in sorted(os.listdir(os.path.join(new, d)))]
+        bad = [g for g in got if not os.path.exists(os.path.join(src, g)) or Image.open(os.path.join(src, g)).size != Image.open(os.path.join(new, g)).size]
+        if bad or not got: sys.exit(f'{n}: 이름이 없거나 크기가 다른 그림 {len(bad)}/{len(got)} {bad[:5]}')
+        for g in got: shutil.copyfile(os.path.join(new, g), os.path.join(src, g))
+        print('바꾼 그림', n, len(got), flush=True)
     for i, n in enumerate(cfg.get('얹는 묶음', [])):       # things handed over apart, that are taken off again some day ('막음 자료.json'): pieces, what they shut, and a shade that goes into the ground
         new = os.path.join(arg('--bundles', ''), n); E = load(os.path.join(new, '막음 자료.json')) if os.path.exists(os.path.join(new, '막음 자료.json')) else {'조각': load(os.path.join(new, '더할 조각.json'))}; i or src == os.path.join(t, 'src') or shutil.copytree(src, os.path.join(t, 'src')); src = os.path.join(t, 'src'); shutil.copytree(os.path.join(new, '조각'), os.path.join(src, '조각'), dirs_exist_ok=True); own = os.path.join(src, '던전 자료.json'); a = load(own)
         a['조각'] += E['조각']; a['그림 없이 막는 자리'] += E.get('그림 없이 막는 자리', []); e = E.get('바닥 그늘')
