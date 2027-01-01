@@ -28,7 +28,7 @@ test('as shipped: off, one or two a week, one in seven, the four pieces, and eac
   assert.deepEqual(N0, { on: 0, lo: 1, hi: 2, b: 7, ids: ['sw_seria', 'bw_orc', 'st_spirit', 'ar_oath'] }); const K = new OwnLegend(); assert.deepEqual(K.norm('#', N0), N0);
   /* turning it on says which of them can be bought or made as well; turning it off says nothing */
   { const w = K.check(null, [{ v: ON }]).warn; for (const id of IDS) assert.equal(w.some(t => t.startsWith(IT[id].n + ':')), IT[id].pr > 0 || E.RCP.some(r => r[2] === id && r[0] !== 'off'), id); assert.deepEqual(K.check(null, [{ v: N0 }]).warn, []); }
-  for (const n of ['하르벤 들길', '풀숲 비탈', '하르벤 폐허 묘지', '하르벤 지하 묘실 1층', '하르벤 지하 묘실 3층', '하르벤 지하 묘실 5층']) assert.ok(land({ n }), n); for (const n of ['', '하르벤 마을', '바람결 초원', '풍차 들판', '하르벤 앞들']) assert.ok(!land({ n }), n); assert.ok(!land(null));
+  for (const n of ['하르벤 들길', '풀숲 비탈', '하르벤 폐허 묘지', ...[1, 2, 3].map(i => `하르벤 지하 묘실 ${i}층`)]) assert.ok(land({ n }), n); for (const n of ['', '하르벤 마을', '바람결 초원', '풍차 들판', '하르벤 앞들']) assert.ok(!land({ n }), n); assert.ok(!land(null));
   /* the grounds of the world as it is: every one of these names is there */
   const Z = require('../src/region').world(require('path').join(__dirname, '../../rpg/world/world.json')).zones.map(z => z.n); for (const n of ['하르벤 들길', '풀숲 비탈', '하르벤 폐허 묘지']) assert.ok(Z.includes(n), n); assert.ok(Z.some(n => n.startsWith('하르벤 지하 묘실 ')));
 });
