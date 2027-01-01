@@ -16,7 +16,7 @@ function bucket(sv, k, rate, burst, cost, now) { const b = sv[k] || (sv[k] = { v
 const PR0 = {}, SV0 = {}; for (const id in IT) { PR0[id] = IT[id].pr || 0; SV0[id] = int(IT[id].sv); }   /* the prices the game shipped with: what a page that says none has shown */
 const priced = id => ({ err: 'price', id, pr: IT[id].pr || 0, sv: int(IT[id].sv) });
 class Ops {
-  constructor({ where, R, now, tickets, weekly, tune, skc }) { this.weekly = weekly || null; this.tune = tune || null; this.skc = skc || null; this.where = where; this.tickets = tickets || null; this.R = R || Math.random; this.now = now || Date.now; this.drops = new Map(); this.ground = new Map(); this.pvp = PVP.settings(process.env); this.raidLoot = new Map(); this.onGround = null; this.onParty = null; this.boss = new Map(); this.did = 0; this.bossStore = null; }
+  constructor({ where, R, now, tickets, weekly, tune, skc }) { this.legend = null; this.weekly = weekly || null; this.tune = tune || null; this.skc = skc || null; this.where = where; this.tickets = tickets || null; this.R = R || Math.random; this.now = now || Date.now; this.drops = new Map(); this.ground = new Map(); this.pvp = PVP.settings(process.env); this.raidLoot = new Map(); this.onGround = null; this.onParty = null; this.boss = new Map(); this.did = 0; this.bossStore = null; }
   // every ten minutes the drops of everyone who has gone are let go too: they used to stay for as long as the server ran
   dropsOf(cid) { const t0 = this.now(); if (!(t0 - this.swp < 600e3)) { this.swp = t0; for (const [c, m] of this.drops) { for (const [k, v] of m) if (t0 - v.t > DROP_LIFE) m.delete(k); if (!m.size) this.drops.delete(c); } }
     let m = this.drops.get(cid); if (!m) this.drops.set(cid, m = new Map()); const t = this.now(); for (const [k, v] of m) if (t - v.t > DROP_LIFE) m.delete(k); return m; }
@@ -48,6 +48,7 @@ class Ops {
       if (tk && tk.ps) { out.push({ exp: g.v, sh: g.sh, ps: 1, drops: [] }); continue; }   /* a party member's part of a kill someone else of the party earned: EXP alone. The kill itself (counts, spoils, guild) is that one's */
       const W = this.weekly, U = this.tune, K = this.skc, bkw = r => K && r[5] === 'B' ? K.weekMul(r[0]) : 1, wk = (W || U || K) && { p: W ? r => W.p(ctx.srv, r, T, now, (U ? U.mulFor(r, !!T.boss) : 1) * bkw(r)) : () => -1, got: W ? r => W.got(ctx.srv, r, T, now) : null, mul: U ? (r, boss) => U.mulFor(r, boss) : null, ev: U ? (r, boss) => U.evFor(r, boss) : null,
         bk: K ? (id, boss) => K.chance(id, boss) : null, auto: K ? (t, R, boss) => K.roll(t, R, U ? U.mult(boss ? 'book_boss' : 'book_mob') : 1, T) : null }; if (W && !T.boss) W.count(ctx.srv, T, int(d.lv), now); if (ctx.st && !(tk && tk.rd)) ctx.st.kill(ctx.srv, k.t, now);   // 주간 몫: 종별 처치 수를 세고 이번 주 확률을 쓴다
+      const lg = this.legend && tk && !tk.rd ? this.legend.field(ctx, d, k.t, T, x, z, now) : null;   /* 전설급 (legend.js): apart from everything below */
       if (tk && tk.rd) { out.push({ exp: g.v, sh: g.sh, drops: this.raidDrops(ctx, tk, m, T, d, wk, x, z, now) }); d.kills = int(d.kills) + 1; continue; }   /* a boss fought by many: the EXP is this one's, the spoils lie on the ground for all */
       const [LT, jack] = E.loot(m, d, E.cbm(d, 'dr', now, 0), R, wk), [gold, jg] = E.goldRoll(m, T, jack, E.cbm(d, 'gd', now, 0), R), drops = [], pt = this.sharers(tk, ctx), G = new Map();
       /* each thing goes to one of those who share (pt: the party members near the kill), by lot; 루엔 in equal parts, what is left over to the one who earned it. Alone, or in a party that agreed so: all to that one */
@@ -57,7 +58,7 @@ class Ops {
       for (const [c, L] of G) this.onParty(c, { t: 'pg', x, z, ty: k.t, n: ctx.nm, L });
       if (ctx.st && (T.boss || T.dragon)) ctx.st.boss(ctx.srv, k.t, 'kill', ctx.cid, ctx.gid, LT.map(x => [x[0], x[1]]), now);
       d.kills = int(d.kills) + 1;
-      out.push({ exp: g.v, sh: g.sh, drops });
+      out.push(lg ? { exp: g.v, sh: g.sh, drops, lg: lg.id } : { exp: g.v, sh: g.sh, drops });
     }
     return { r: { k: out, up } };
   }
@@ -72,6 +73,7 @@ class Ops {
     if (!G) { const R = this.R, [LT, jack] = E.loot(m, d, 1, R, wk), [gold, jg] = E.goldRoll(m, T, jack, 1, R), gid = ctx.gidOf ? ctx.gidOf(tk.top) || 0 : 0; G = { t: now, L: [] }; this.raidLoot.set(key, G);
       const put = (id, n, e, j) => { const di = ++this.did; this.ground.set(di, { id, n, e, x, z, t: now, srv: ctx.srv, top: tk.top, gid, ty: m.type }); G.L.push({ d: di, id, n, e, j, g: 1 }); };
       if (gold + jg > 0) put('gold', gold + jg, 0, jg ? (jack >= 20 ? 2 : 1) : 0); for (const [id, n, e] of LT) put(id, n, e, 0);
+      { const lg = this.legend && this.legend.boss(ctx.srv, m.type, now); if (lg) { put(lg.id, 1, { en: 0 }, 0); this.ground.get(this.did).lg = lg.n; LT.push([lg.id, 1]); } }
       if (ctx.st) { ctx.st.kill(ctx.srv, m.type, now); ctx.st.boss(ctx.srv, m.type, 'kill', tk.top, gid, LT.map(v => [v[0], v[1]]), now); }
       if (this.onGround) this.onGround(ctx.srv, x, z, { t: 'gd', x, z, ty: m.type, w: PRIO / 1000, L: G.L }); }
     return G.L.filter(o => this.ground.has(o.d)).map(o => Object.assign({ w: this.first(this.ground.get(o.d), ctx, now) }, o)); }
@@ -86,7 +88,8 @@ class Ops {
         if (now - gr.t > DROP_LIFE) { this.ground.delete(+id); got.push({ d: id, no: 'gone' }); continue; } if (gr.srv !== ctx.srv) { got.push({ d: id, no: 'gone' }); continue; }
         if (!ctx.pos || Math.hypot(ctx.pos[0] - gr.x, ctx.pos[1] - gr.z) > PICK_R) { got.push({ d: id, no: 'far' }); continue; } const w = this.first(gr, ctx, now); if (w > 0) { got.push({ d: id, no: 'prio', w }); continue; }
         if (gr.id === 'gold') d.gold = int(d.gold) + gr.n; else { const it = IT[gr.id]; if (!(CNT[gr.id] || (it.st && E.have(d, gr.id) > 0)) && E.bagUsed(d) >= E.bagN(d)) { got.push({ d: id, no: 'full' }); continue; } E.give(d, gr.id, gr.n, gr.e); if (ctx.st) ctx.st.drop(ctx.srv, ctx.cid, gr.id, gr.n, true, gr.ty, now); }
-        this.ground.delete(+id); got.push({ d: id, id: gr.id, n: gr.n }); if (this.onGround) this.onGround(ctx.srv, gr.x, gr.z, { t: 'gx', d: +id }); continue; }
+        if (gr.lg) this.legend.got(gr.lg, ctx, gr.id, now);
+        this.ground.delete(+id); got.push(gr.lg ? { d: id, id: gr.id, n: gr.n, lg: 1 } : { d: id, id: gr.id, n: gr.n }); if (this.onGround) this.onGround(ctx.srv, gr.x, gr.z, { t: 'gx', d: +id }); continue; }
       const o = dm.get(+id); if (!o) { got.push({ d: id, no: 'gone' }); continue; }
       if (ctx.pos && Math.hypot(ctx.pos[0] - o.x, ctx.pos[1] - o.z) > 60) { got.push({ d: id, no: 'far' }); continue; }
       if (o.id === 'gold') d.gold = int(d.gold) + o.n;
