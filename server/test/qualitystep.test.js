@@ -10,3 +10,8 @@ test('the lights of the houses: one is cut a frame, from pages unpacked beside t
   n = 0; for (let i = 0; i < 20; i++) { const [shown, cut] = run.step({ K: 0.6, ready: 0 }); assert.equal(shown, 3); n += cut.length; } assert.ok(n <= 12, 'not tried over and over while a page is unpacked: ' + n); });
 test('the small map: with another quality the old picture stays while the new one is painted a few ms a frame; out of its land it is painted at once', () => { const s = fn('drawMini');
   const out = /const out = ([^;]+);/.exec(s)[1]; assert.ok(!/MM\.k !== k/.test(out)); assert.ok(/re && !MM\.ok/.test(out)); assert.equal((s.match(/mmRun\(Infinity\)/g) || []).length, 1); assert.ok(/if \(out\) \{[^}]*\{[^}]*\} mmRun\(Infinity\); \}/.test(s)); });
+test('the lights of the houses: while pictures keep arriving on a slow phone every one of eight still comes on, and one whose page is missing holds nobody up', () => {
+  const go = gone => new Function('gone', `let clock = 1, K = 1, ARR = 0, BMWAIT = 0, GWT = -1; const gwCut = o => { if (o.n0 === gone) return false; o.im = {}; o.k = K; o.n = ARR; return true; };
+    const nightK = () => 1, tod = () => 0, lowFx = () => true, shut = () => {}, cam = { x: 0, y: 0 }, VW = 9, VH = 9, L0 = [1, 2, 3, 4, 5, 6, 7, 8].map(n0 => ({ n0, x0: 0, x1: 5, y0: 0, y1: 5, d: 1, nt: 1, z: 0, st: [[0, 1, 0]], im: null, k: 0, n: -1, w: 0, c: 0 })), WBLK = new Map([[0, { st: 1, gws: L0 }]]);
+    ${fn('gwNew')} ${fn('gwList')} let L; for (let i = 0; i < 24; i++) { clock += 0.11; if (i % 2) ARR++; L = []; gwList(L); } return L.length;`)(gone);
+  assert.equal(go(0), 8); assert.equal(go(1), 7); });
