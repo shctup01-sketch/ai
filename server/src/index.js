@@ -40,7 +40,7 @@ async function main() {
     A.route('POST', 'hero3d', 'owner', async (a, req) => { const was = h3.tag, i = await h3.put(req, () => { const t = A.auth(req); return !!t && t.id === a.id && t.role === 'owner'; }); A.audit(a.id, 'hero3d.put', i.tag, was, i.tag, `3D 캐릭터 파일 ${i.n}개`); return i; }, 1);
     A.route('POST', 'hero3d/clear', 'owner', a => { const was = h3.tag, i = h3.clear(); A.audit(a.id, 'hero3d.clear', '', was, '', '3D 캐릭터 대신 그림으로'); return i; }); }
   gw.api.invite = new Invite({ cfg, db, admin: gw.admin, live: gw.live });
-  const trial = gw.api.trial = new Trial({ db, admin: gw.admin, live: gw.live, stats, invite: gw.api.invite });
+  const trial = gw.api.trial = new Trial({ db, admin: gw.admin, live: gw.live, stats, invite: gw.api.invite }); trial.weekly = gw.api.weekly;
   const control = new Control({ cfg, db, admin: gw.admin, stats, tune, skc, weekly: gw.api.weekly, live: gw.live, trial, own, align, legend: gw.api.legend, lbook: gw.api.lbook }); control.mapcopy = copied;
   const ctlT = setInterval(() => { try { control.tick(); } catch (e) { console.error('[control]', e); } try { trial.tick(); } catch (e) { console.error('[trial]', e); } }, 60e3); ctlT.unref();
   gw.hold = null; shut = () => { gw.api.close(); stats.close(); db.close(); };

@@ -54,8 +54,8 @@ class OwnCraft {
   pub() { const o = {}; for (const [k, v] of this.map) if (v.on || !isX(k)) o[k] = [v.on ? v.who : 'off', v.out, v.n, v.fee, v.m]; return o; }
   view() { const K = [...BASE.keys(), ...this.xs().sort((a, b) => a.slice(1) - b.slice(1))], items = {}, cur = k => this.own.cur('craft', k), G = this.got(this.rows(cur, this.xs())); for (const id in T) if (okOut(id)) items[id] = { ...T[id], n: IT[id].n, sv: IT[id].sv || 0, lv: LV[id] || 0, ...(okMat(id) ? { mt: 1 } : {}), ...(G.has(id) ? {} : { no: 1 }) };
     for (const v of BASE.values()) for (const id of [v.out, ...v.m.map(x => x[0])]) if (!items[id]) items[id] = { n: IT[id].n, k: IT[id].k, wt: '', cls: '', sv: IT[id].sv, c: ['etc', ''], ...(IT[id].st ? { st: 1 } : {}), ...(G.has(id) ? {} : { no: 1 }), old: 1 };
-    let free = 1; while (this.own.m.craft.has('x' + free)) free++;
-    return { rev: this.own.rev, who: this.people().map(k => [k, WHO[k]]), names: WHO, max: { fee: FMAX, n: NMAX, q: QMAX, m: MMAX, x: XMAX }, free, items, list: K.map(k => { const v = cur(k); return { k, v, d: this.def(k), x: isX(k) ? 1 : 0 }; }).filter(r => r.v.out) }; }
+    const kept = this.kept ? [...new Set(this.kept())].filter(isX) : [], used = new Set(kept); let free = 1; while (this.own.m.craft.has('x' + free) || used.has('x' + free)) free++;
+    return { rev: this.own.rev, who: this.people().map(k => [k, WHO[k]]), names: WHO, max: { fee: FMAX, n: NMAX, q: QMAX, m: MMAX, x: XMAX }, free, kept, items, list: K.map(k => { const v = cur(k); return { k, v, d: this.def(k), x: isX(k) ? 1 : 0 }; }).filter(r => r.v.out) }; }
 }
 const row = (k, v) => E.rcMark([v.on ? v.who : 'off', '', v.out, v.fee, ...v.m.map(x => x.slice())], k, v.n);
 /* how much of a thing it takes to get one of the same thing back, by whatever way: less than one, and it grows out of nothing. Only ways that go through this one thing alone */

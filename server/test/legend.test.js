@@ -142,6 +142,6 @@ test('the page: the pieces the server names, in their own colour while it is on;
   P.ev("livMsg({ t: 'lg', id: 'sw_seria' }); livMsg({ t: 'lg', id: 'constructor1' })"); assert.deepEqual(JSON.parse(P.ev('JSON.stringify(window.__l)')), ['누군가 세리아 근위검을(를) 얻었습니다.']); assert.equal(P.ev("jo('세리아 근위검을(를)')"), '세리아 근위검을');
   /* in the shop it is asked once more, and its name keeps its colour past the safe level too */
   assert.match(P.ev("SHOP.tab = 'sell'; shopHtml()"), /class="lgn">[^<]*세리아 근위검/); P.ev("window.__s = []; svOp = (k, a) => { window.__s.push(a); return new Promise(() => 0); }; S.bag.forEach((b, i) => { b.u = i + 1; }); svShop('ss_b0_1')"); assert.equal(P.ev('window.__s.length'), 0); assert.match(P.ev('shopHtml()'), /정말 판매/);
-  P.ev("svShop('ss_b0_1')"); assert.equal(P.ev('window.__s.length'), 1); P.ev("SV.sl = 0; svShop('ss_b1_1')"); assert.equal(P.ev('window.__s.length'), 2, 'any other piece at once'); assert.ok(!/정말 판매/.test(P.ev('shopHtml()')));
+  P.ev("SHOP.ct = 0; svShop('ss_b0_1')"); assert.equal(P.ev('window.__s.length'), 1); P.ev("SV.sl = 0; svShop('ss_b1_1')"); assert.equal(P.ev('window.__s.length'), 2, 'any other piece at once'); assert.ok(!/정말 판매/.test(P.ev('shopHtml()')));
   P.ev('lgSet(undefined)'); assert.equal(P.ev("lgC('sw_seria')"), '');
 });

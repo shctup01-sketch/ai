@@ -40,7 +40,7 @@ class OwnShop {
     SHOP_USE.length = 0; for (const id of sold0) if (S.has(id)) SHOP_USE.push(id); for (const id of KEYS) if (S.has(id) && !sold0.has(id)) SHOP_USE.push(id); }
   // for the page: what differs from the shipped prices, and every book (the skill settings may have changed since the page was opened)
   pub() { const o = {}; for (const id of KEYS) if (this.bk[id] || this.map.has(id)) o[id] = [IT[id].pr > 0 ? 1 : 0, IT[id].pr, IT[id].sv]; return o; }
-  more() { return Object.keys(this.bk).filter(id => { const B = this.book(id), d = B.o.def; return B.v.base !== d.base || B.v.shop !== d.shop || B.v.shop && B.v.price !== d.price; }).map(id => { const c = this.skc.m[this.bk[id]] || {}; return { key: id, by: c.by || '', at: c.at || 0 }; }); }
+  more() { return Object.keys(this.bk).filter(id => { if (this.skc.far.has(id)) return false;   /* said by the line of the 전설 기술서 */ const B = this.book(id), d = B.o.def; return B.v.base !== d.base || B.v.shop !== d.shop || B.v.shop && B.v.price !== d.price; }).map(id => { const c = this.skc.m[this.bk[id]] || {}; return { key: id, by: c.by || '', at: c.at || 0 }; }); }
   view() { return { rev: this.own.rev, max: PMAX, smax: SVMAX, items: KEYS.map(id => { const it = IT[id], v = this.own.cur('shop', id), d = this.def(id), B = this.book(id); return { id, n: it.n, k: isBook(id) ? 'book' : it.k === 'mat' ? 'mat' : it.ar ? 'arr' : it.st ? 'use' : it.k === 'wpn' ? 'wpn' : it.acc ? 'acc' : 'arm', s: it.k === 'wpn' ? it.wt : it.k, lv: B ? B.o.lv : it.st && it.k !== 'mat' ? 0 : LV[id] || 0, on: v.on, pr: v.pr, sv: v.sv, d: [d.on, d.pr, d.sv], ...(it.lot ? { lot: it.lot } : {}), base: B && B.v.base ? 1 : 0 }; }) }; }
 }
 module.exports = { OwnShop, KEYS, isKey, LV };

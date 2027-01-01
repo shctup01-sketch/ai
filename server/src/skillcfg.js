@@ -62,7 +62,7 @@ class SkillCfg {
   // the automatic places, by the monsters' levels as they are now
   autos() { this.auto = Object.create(null); for (const t in MT) { const L = this.autoOf(t, MT[t].lv); if (L.length) this.auto[t] = L; } }
   autoOf(t, lv) { return this.autoAt(t, lv).map(o => [o.bk, GRADES[this.v[o.key].grade][MT[t].boss ? 'boss' : 'mob']]); }
-  autoAt(t, lv) { const T = MT[t]; return !(T.boss ? BOSSDROP[t] || DROP[t] : DROP[t] || DROP[T.drop]) ? [] : ALL.filter(o => { if (!o.bk || PLACE[o.bk] || WAIT.has(o.key) || this.far.has(o.bk)) return false; const v = this.v[o.key], b = (T.boss ? GBOSS : GBAND)[v.grade]; return this.srcOf(v) === 'drop' && lv >= b[0] && lv <= b[1]; }); }
+  autoAt(t, lv) { const T = MT[t]; return !(T.boss ? BOSSDROP[t] || DROP[t] : DROP[t] || DROP[T.drop]) ? [] : ALL.filter(o => { if (!o.bk || PLACE[o.bk] || HOLD.has(o.bk) || WAIT.has(o.key) || this.far.has(o.bk)) return false; const v = this.v[o.key], b = (T.boss ? GBOSS : GBAND)[v.grade]; return this.srcOf(v) === 'drop' && lv >= b[0] && lv <= b[1]; }); }
   booksAt(t, lv) { return this.autoAt(t, lv).map(o => o.n); }
   // ---- used by the drop rolls
   // the chance of a book line of a drop table (0: this book does not drop any more)

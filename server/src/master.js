@@ -20,7 +20,7 @@ const EN = { wpn: 9, other: 7 };
 // returns true when it changed the character; what was worn before goes to the bag
 function grant(d, ch) {
   const cls = E.clsOf(ch), job = E.jobOf(ch, d.job); let did = false; d.skl = d.skl && typeof d.skl === 'object' ? d.skl : {};
-  for (const s of E.GD.SKD[cls] || []) if ((!s.job || s.job === job) && !d.skl[s.id]) { d.skl[s.id] = 1; did = true; }
+  for (const s of E.GD.SKD[cls] || []) if ((!s.job || s.job === job) && !d.skl[s.id] && !(E.GD.HOLD || []).includes(`bk_${cls}_${s.id}`) /* not open yet */) { d.skl[s.id] = 1; did = true; }
   if (!d.mst) {
     const G = Object.assign({}, JEWEL, SET[E.tagOf(ch) === 'druid' || job === 'd' ? 'druid' : cls]), old = d.eq && typeof d.eq === 'object' ? d.eq : {}; d.bag = Array.isArray(d.bag) ? d.bag : [];
     const fresh = !(d.lv > 1) && !(d.exp > 0) && !(d.kills > 0) && !d.bag.some(b => b && b.id !== 'pixie'), kit = fresh ? Object.values(E.GD.KIT[E.tagOf(ch) === 'druid' ? 'druid' : cls] || {}) : [];   /* only a character that has done nothing yet loses its plain starting kit (carried on top of the set it would be too heavy to fight in); one already played keeps all it wore */
