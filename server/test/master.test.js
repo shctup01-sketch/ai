@@ -21,7 +21,7 @@ test('master account: skills and gear on every character, once, and only there',
       const g1 = JSON.parse(db.char(c.cid).data).gs, r2 = await call('PUT', '/api/char/' + c.cid, { data: Object.assign({}, d0, r.g) }, A); assert.ok(!r2.g, 'given once'); assert.equal(JSON.parse(db.char(c.cid).data).gs, g1); db.deleteChar(db.char(c.cid).acc, c.cid); }
     
     const L = await all(A); assert.equal(L.length, 4);
-    for (const d of L) { const cls = E.clsOf(d.ch), job = E.jobOf(d.ch, d.job); for (const s of E.GD.SKD[cls]) if (!s.job || s.job === job) assert.ok(d.skl[s.id], d.ch + ' ' + s.id);
+    for (const d of L) { const cls = E.clsOf(d.ch), job = E.jobOf(d.ch, d.job); for (const s of E.GD.SKD[cls]) if (!s.job || s.job === job) assert.equal(!!d.skl[s.id], !E.GD.HOLD.includes(`bk_${cls}_${s.id}`) /* what is not open yet is not given either */, d.ch + ' ' + s.id);
       for (const s of ['wpn', 'helm', 'armor', 'shirt', 'cloak', 'gloves', 'boots', 'neck', 'ring1', 'ring2', 'ear', 'belt']) { assert.ok(d.eq[s], d.ch + ' ' + s); assert.ok(E.canWear(E.IT[d.eq[s].id], cls, job)); } assert.equal(d.eq.wpn.en, 9);
       const st = d.st, w = Object.values(d.eq).reduce((a, e) => a + E.IT[e.id].w / 2, 0) + d.bag.reduce((a, b) => a + E.IT[b.id].w * (b.n || 1), 0) + 10; assert.ok(w < 0.5 * 45 * Math.floor(0.6 * st.str + 0.4 * st.con + 1), d.ch + ' too heavy: ' + w); }
     const k = L.find(d => d.ch === 'knight_m'); assert.equal(k.eq.shield.id, 'sd_fsilver');
