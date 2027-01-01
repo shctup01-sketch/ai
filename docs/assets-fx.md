@@ -27,11 +27,11 @@ Self-made: two 3D gas simulations of our own (`tools/fx/ball.py`, numpy/scipy; a
 ## 프로스트 볼트 (rpg/fx/frost.webp)
 Self-made (`tools/fx/frost.py`): a needle of ice, ice bursting up and breaking, and rings of ice for the feet, rendered with Cycles; cold mist from our own gas simulation (the one in `ball.py`). Also worn by whoever is chilled: monsters slowed by the spell (3 s), a player struck by it (1 s, looks only) and one's own character while 둔화 lasts. Damage, reach, cost, slowing and speed are untouched; the old look stands in until the file has arrived.
 
-## 프로스트 블레이드 (rpg/fx/blade.webp)
-Self-made (`tools/fx/blade.py`): curved blades of ice rendered with Cycles, whirling round our own ray-marched freezing wind; twelve frames make one turn. Whoever it cuts wears the chill of 프로스트 볼트. Looks only.
+## 프로스트 블레이드
+Drawn with the shared pictures (vortex, swirl, dust, smoke of `fx.webp`): the whirlwind it was before the blades of ice, which the owner preferred (2027-01-01). Keep it when other spells are redrawn.
 
 ## 파이어스톰 (rpg/fx/storm.webp)
-Self-made (`tools/fx/storm.py`, numpy only): a whirlwind of fire standing up where the bolt lands, 1.2 s. The blow falls at once, as before; looks only. Both keep their old look until the file has arrived.
+Self-made (`tools/fx/storm.py`, numpy only): a whirlwind of fire standing up where the bolt lands, 1.2 s. The blow falls at once, as before; looks only. It keeps its old look until the file has arrived.
 
 ## 마나 샤워 (rpg/fx/mana.webp)
 Self-made (`tools/fx/mana.py`, numpy only): a ray-marched cloud with mana glowing inside it, shining rain, splashes and threads winding up into the body. Other players' clouds are seen too now (fainter, twelve at most; not for the light tier). Looks only: 10 s, 6 % a second as before.
