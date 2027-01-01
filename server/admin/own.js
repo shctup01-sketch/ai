@@ -140,6 +140,8 @@ window.DRAEN_OWN = ({ $, esc, num, won, pill, api, confirmBox, toast, say, when,
   function smWk(kind) { const C = SM[kind]; if (!C.low) return; for (const e of document.querySelectorAll(`#${SMN[kind][0]}n [data-wk]`)) { const f = e.dataset.wk, v = document.querySelector(`#${SMN[kind][0]}n [data-r="${f}"]`).value, n = Number(v); e.textContent = v === '' || !smOk(n, C.F[f]) ? '' : `지금 ${num(C.heads)}명 → 서버 전체 한 주 ${n ? `${num(Math.max(C.low[f], Math.round(C.heads * n)))}장 (적어도 ${num(C.low[f])}장)` : '0장'}`; } }
   /* one's own change raised the count of changes: the list of prices on the same page is not out of date by it, and what is typed there stays */
   async function smDone(kind) { const r = SM[kind].rev; await smLoad(kind); if (kind === 'aton' && S && S.rev === r && SM.aton.rev === r + 1) S.rev = r + 1; }
+  /* a book changed on the same page: the count of changes went up, the numbers of the mage did not. What is typed there stays */
+  async function omagen() { const C = SM.mage, N = await api('GET', 'own/mage'); if (C && JSON.stringify(C.n) === JSON.stringify(N.n)) C.rev = N.rev; else await smLoad('mage'); }
   for (const kind in SMN) { const id = SMN[kind][0]; $(id + 'n').addEventListener('input', () => smWk(kind)); $(id + 'go').addEventListener('click', () => { const C = SM[kind], v = {}; for (const e of document.querySelectorAll(`#${id}n [data-r]`)) { const f = e.dataset.r, n = Number(e.value), [t, a, b, st] = C.F[f]; if (e.value === '' || !smOk(n, C.F[f])) return toast(`${t}: ${num(a)}부터 ${num(b)}까지의 수를 넣어 주세요.${st && st < 1 ? ` 소수는 ${st < 0.1 ? '둘째' : '첫째'} 자리까지예요.` : ''}`); v[f] = n; } send(kind, [{ key: C.key, v: Object.keys(v).every(f => v[f] === C.n0[f]) ? null : v }], () => smDone(kind)); });
     $(id + '0').addEventListener('click', () => send(kind, [{ key: SM[kind].key, v: null }], () => smDone(kind))); }
   const shopSay = v => `${v.on ? '파는 값 ' + num(v.pr) : '안 팖'} · 사들이는 값 ${num(v.sv)}`;
@@ -458,5 +460,5 @@ window.DRAEN_OWN = ({ $, esc, num, won, pill, api, confirmBox, toast, say, when,
   async function olbook() { const [a, b] = await Promise.all([api('GET', 'own/lbook'), api('GET', 'lbook').catch(e => { if (e.message === 'role') return null; throw e; }), pics()]); B8 = a; bw = b; bl = (bd ? bd.L : a.v.L).map(r => r.slice()); lbDraw(); }
   /* numbers typed on the page and not sent yet */
   const typed = () => Object.keys(SMN).some(k => SM[k] && [...document.querySelectorAll(`#${SMN[k][0]}n [data-r]`)].some(e => e.value !== String(SM[k].n[e.dataset.r])));
-  return { olegend, olbook, oweek: () => smLoad('week'), omage: () => smLoad('mage'), typed, odrop, oshop, oitem, omob, oregen, ocodex, ocraft, ochg, bar };
+  return { olegend, olbook, oweek: () => smLoad('week'), omage: () => smLoad('mage'), omagen, typed, odrop, oshop, oitem, omob, oregen, ocodex, ocraft, ochg, bar };
 };

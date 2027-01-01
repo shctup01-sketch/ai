@@ -6,7 +6,7 @@ const boot = db => { const A = [], own = ownAll({ db, audit: (...a) => A.push(a)
 const give = (Q, own) => Q(`ownSet(${JSON.stringify({ r: 'c', shop: {}, drop: {}, mage: own.pub().mage })}); 0`);
 /* what a spell comes to on the page with every die at its lowest (0) or its highest */
 const roll = (Q, id, r) => Q(`(() => { const R = Math.random; Math.random = () => ${r}; ST.crit = 0; ST.fire = 0; try { const v = ${id === 's1' ? "mRoll(2, 6, MGN.fb + S.lv / MGN.fd, 'fire', 1)" : "mRoll(3, 6, MGN.wb + S.lv / MGN.wd, 'water', 1)"}; return v.v; } finally { Math.random = R; } })()`);
-const HTML = fs.readFileSync(path.join(__dirname, '../../rpg/index.html'), 'utf8');
+const line = (s, q) => { const i = s.indexOf(q); assert.ok(i > 0, q); return s.slice(i, s.indexOf('\n', i)); }, HTML = fs.readFileSync(path.join(__dirname, '../../rpg/index.html'), 'utf8');
 
 test('the first values are the same on the page, on the server and in the shared table, and both spells are cast by them', () => { clear(); const { ev } = page({ search: '?play=mage_m' });
   assert.deepEqual(JSON.parse(ev('JSON.stringify(MGN0)')), N0); assert.deepEqual(JSON.parse(ev('JSON.stringify(MGN)')), N0);
@@ -28,10 +28,16 @@ test('the MP found by itself goes by the set numbers, and from 30 never under th
   set({ ...N0, r1: 4, r2: 16.5 }); give(ev, own); assert.deepEqual([1, 10, 16, 20, 29, 30, 34, 35, 70].map(at), [4, 4, 11.5, 16.5, 16.5, 16.5, 16.5, 17, 47]); clear(); });
 
 test('kept over a restart, taken back, told in plain words; wrong numbers refused, large ones asked about', () => { const db = new Db(':memory:'); let t = boot(db); assert.equal(t.own.pub().mage, undefined, 'nothing set: nothing goes to the players');
-  const v = { ...N0, fd: 4, r2: 11.5 }; assert.equal(t.set(v).ok, 1); assert.match(t.A.at(-1)[5], /^마법사 마법과 MP: 20레벨 파이어볼 9~19 \(MP 2\).*20~29레벨 11\.5/); assert.equal(t.own.list().rows.length, 1); clear(); assert.equal(MAGE.fd, 5); t = boot(db); assert.equal(MAGE.fd, 4); assert.deepEqual(t.own.pub().mage, v); assert.equal(t.own.K.mage.view().n.fd, 4);
+  const v = { ...N0, fd: 4, r2: 11.5 }; assert.equal(t.set(v).ok, 1); assert.match(t.A.at(-1)[5], /^마법사 마법과 MP: 파이어볼 \+2, 4레벨마다 \+1, MP 2 \(20레벨 9~19\).*20~29레벨 11\.5/); assert.equal(t.own.list().rows.length, 1); clear(); assert.equal(MAGE.fd, 5); t = boot(db); assert.equal(MAGE.fd, 4); assert.deepEqual(t.own.pub().mage, v); assert.equal(t.own.K.mage.view().n.fd, 4);
   for (const x of [{ fb: 2 }, { ...N0, fd: 0 }, { ...N0, wd: 2.5 }, { ...N0, wm: -1 }, { ...N0, r1: 8.25 }, { ...N0, r2: 51 }, { ...N0, fm: '2' }, { ...N0, fm: NaN }]) assert.equal(t.set(x).err, 'bad_input', JSON.stringify(x));
   const w = x => t.own.K.mage.check(null, [{ v: { ...N0, ...x } }]).warn.length; assert.equal(w({}), 0); assert.equal(w({ fd: 1 }), 1); assert.equal(w({ wb: 30 }), 1); assert.equal(w({ r1: 11 }), 1); assert.equal(w({ r2: 40 }), 1);
+  const K = t.own.K.mage, S0 = new Set([K.val('#', N0)]); for (const f in F) S0.add(K.val('#', { ...N0, [f]: N0[f] + F[f][3] })); assert.equal(S0.size, 9, 'each number is named in what is written down');
   assert.equal(t.set(null).ok, 1); assert.equal(t.own.list().rows.length, 0); assert.deepEqual({ ...MAGE }, N0); });
+
+test('an open page of spells shows the new numbers; an MP of nothing is nothing in the codex too', () => { const { ev } = page({ search: '?play=mage_m' });
+  const src = line(HTML, '  if (/^(skills|codex)$/.test(dlgKind)').split('/*')[0].trim().slice(0, -1), go = (kind, on, at) => { const o = []; Function('dlgKind', '$', 'document', 'openDlg', src)(kind, () => ({ classList: { contains: () => on } }), { activeElement: { nodeName: at } }, k => o.push(k)); return o; };
+  assert.deepEqual([go('skills', true, 'BODY'), go('codex', true, 'BUTTON'), go('codex', true, 'INPUT'), go('skills', false, 'BODY'), go('bag', true, 'BODY')], [['skills'], ['codex'], [], [], []]); ev('ownMage({ fm: 0 }); 0');
+  assert.equal(ev('SKI.s1.mp'), 0); assert.ok(fs.readFileSync(path.join(__dirname, '../../rpg/codex.js'), 'utf8').includes("(s.mp != null ? s.mp : s.mp0)")); ev('ownMage(); 0'); assert.equal(ev('SKI.s1.mp'), N0.fm); });
 
 test('the server takes the MP of the bolt as it is set when it is cast', () => { const src = fs.readFileSync(path.join(__dirname, '../src/live.js'), 'utf8'); assert.ok(src.includes("Object.defineProperty(C, 'mp', { get: () => k.mp || 0 })")); });
 test('the control room has a field for each number', () => { const A = f => fs.readFileSync(path.join(__dirname, '../admin/' + f), 'utf8'); for (const id of ['omg', 'omgn', 'omggo', 'omg0']) assert.ok(A('index.html').includes(`id="${id}"`), id); assert.ok(A('own.js').includes("mage: ['omg',")); assert.ok(A('app.js').includes("'own.mage':")); assert.deepEqual(Object.keys(F), Object.keys(N0)); });

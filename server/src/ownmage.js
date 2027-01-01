@@ -14,7 +14,7 @@ class OwnMage {
   norm(k, v) { if (!v || typeof v !== 'object' || Array.isArray(v)) return null; const o = {}; for (const f in F) { const n = v[f], [, a, b, s] = F[f]; if (typeof n !== 'number' || !(n >= a && n <= b)) return null; const q = Math.round(n / s); if (Math.abs(q * s - n) > 1e-6) return null; o[f] = Math.round(q * s * 10) / 10; } return o; }
   check(next, ch) { const warn = []; for (const { v } of ch) { for (const [n, f] of [['파이어볼', fire], ['프로스트 볼트', frost]]) if (f(v, LV) > 1.5 * f(N0, LV)) warn.push(`${LV}레벨 ${n}의 평균 대미지가 처음 값보다 훨씬 커요: 처음 ${r1(f(N0, LV))}, 바꾸면 ${r1(f(v, LV))} (주문력을 더하기 전).`);
       if (v.r2 < v.r1) warn.push('20레벨이 찾는 MP가 10레벨보다 적어져요.'); if (Math.max(v.r1, v.r2) > 2 * N0.r2) warn.push(`8초마다 찾는 MP가 처음 값의 두 배를 넘어요: ${Math.max(v.r1, v.r2)}. 30레벨 뒤에도 20~29레벨의 수보다 낮아지지 않아요.`); } return { err: [], warn }; }
-  val(k, v) { return `${LV}레벨 파이어볼 ${rng(2, 6, v.fb, v.fd, LV)} (MP ${v.fm}), 프로스트 볼트 ${rng(3, 6, v.wb, v.wd, LV)} (MP ${v.wm}) · 8초마다 찾는 MP는 1~10레벨 ${v.r1}, 20~29레벨 ${v.r2}`; }
+  val(k, v) { return `파이어볼 +${v.fb}, ${v.fd}레벨마다 +1, MP ${v.fm} (${LV}레벨 ${rng(2, 6, v.fb, v.fd, LV)}) · 프로스트 볼트 +${v.wb}, ${v.wd}레벨마다 +1, MP ${v.wm} (${LV}레벨 ${rng(3, 6, v.wb, v.wd, LV)}) · 8초마다 찾는 MP 1~10레벨 ${v.r1}, 20~29레벨 ${v.r2}`; }
   say(k, v) { return `${this.name}: ${this.val(k, v)}`; }
   first(k) { return this.val(k, N0); }
   apply(map) { Object.assign(MAGE, N0, map.get(RULE)); this.set = map.has(RULE); for (const s of (GD.SKD || {}).mage || []) if (s.id === 's1') s.mp = MAGE.fm; else if (s.id === 'm_frost') s.mp = MAGE.wm; }
