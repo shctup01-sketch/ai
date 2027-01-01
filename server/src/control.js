@@ -59,7 +59,7 @@ class Control {
     A.route('GET', 'own', 'viewer', O(() => Object.assign(this.own.list(), { old: this.align ? this.align.head() : null })));
     A.route('GET', 'own/old', 'viewer', O((a, b, u) => this.align ? this.align.rows(u.searchParams.get('kind')) : { err: 'off' }));   /* what was set before the values of the plan (align.js) */
     A.route('POST', 'own/old', own, O((a, b) => this.align ? this.align.back(b, a.id) : { err: 'off' }));
-    for (const k of ['drop', 'shop', 'item', 'iname', 'mob', 'mname', 'elem', 'regen', 'codex', 'craft', 'crit', 'aton']) A.route('GET', 'own/' + k, 'viewer', O(() => this.own.K[k].view()));
+    for (const k of ['drop', 'shop', 'item', 'iname', 'mob', 'mname', 'elem', 'regen', 'codex', 'craft', 'crit', 'aton', 'week']) A.route('GET', 'own/' + k, 'viewer', O(() => this.own.K[k].view()));
     A.route('GET', 'own/pics', 'viewer', () => pics.view(this.cfg));
     A.route('POST', 'own/plan', own, O((a, b) => { const K = Object.prototype.hasOwnProperty.call(this.own.m, b.kind), p = K ? this.own.plan(b.kind, b.list) : { bad: 1 }; return p.bad ? { err: 'bad_input', key: p.key } : { n: p.ch.length, rows: p.ch.slice(0, 300).map(c => [c.key, c.was, c.v]), err_list: p.err.slice(0, 50), err_n: p.err.length, warn: p.warn.slice(0, 50), warn_n: p.warn.length, info: this.own.K[b.kind].info ? this.own.K[b.kind].info(p.ch) : undefined }; }));
     A.route('POST', 'own/set', own, O((a, b) => { const p = this.own.m[b.kind] ? this.own.plan(b.kind, b.list) : { bad: 1 }; if (p.bad) return { err: 'bad_input', key: p.key }; if (p.warn.length && !p.err.length && b.sure !== 1) return { err: 'warn', warn: p.warn.slice(0, 50) }; return this.own.set(b.kind, b.list, a.id, b.rev === undefined ? -1 : b.rev); }));

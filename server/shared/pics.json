@@ -185,6 +185,7 @@
 "c_vend_s":["a_c_vend_s"],
 "c_vend_m":["a_c_vend"],
 "c_vend_l":["a_c_vend_l"],
+"c_aton":["a_c_aton"],
 "c_gold":["a_c_gold"],
 "holy":["scroll_holy"],
 "m_hide":["mat_m_hide"],

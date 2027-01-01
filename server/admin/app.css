@@ -12,13 +12,14 @@ header b{font-size:18px}
 .who{font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .who i{font-style:normal;background:var(--yel);color:#111;padding:2px 8px;border-radius:4px;font-weight:700}
 nav{position:sticky;top:0;z-index:5;background:var(--plane);border-bottom:1px solid var(--line)}
+nav .grp{display:flex;gap:2px;max-width:1240px;margin:0 auto;padding:6px max(5vw - 12px,8px) 0;justify-content:space-between}nav .grp a{flex:1 1 auto;justify-content:center;padding:8px 6px;font-size:15px;color:var(--mute);border-radius:8px 8px 0 0;border-bottom:3px solid transparent;white-space:nowrap}nav .grp a[aria-current]{background:none;color:var(--ink);border-bottom-color:var(--ink)}
 nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:6px max(5vw,16px);scrollbar-width:none}
 nav .scroll::-webkit-scrollbar{display:none}
 nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:500;min-height:44px;display:flex;align-items:center;gap:6px}
 nav a[aria-current]{background:var(--bg);font-weight:700}
 nav a s{width:9px;height:9px;border-radius:50%;display:inline-block;text-decoration:none}
 .scroll{overflow-x:auto}
-@media(min-width:800px){nav .scroll{flex-wrap:wrap;overflow:visible;gap:2px 4px;max-width:none;padding-inline:max(5vw - 12px,16px,50% - 632px)}nav a{padding:6px 12px;min-height:40px}}
+@media(min-width:800px){nav .grp{justify-content:flex-start;gap:8px;max-width:none;padding-inline:max(5vw - 12px,16px,50% - 632px)}nav .grp a{flex:none;padding:8px 14px;font-size:16px}nav .scroll{flex-wrap:wrap;overflow:visible;gap:2px 4px;max-width:none;padding-inline:max(5vw - 12px,16px,50% - 632px)}nav a{padding:6px 12px;min-height:40px}}
 h1{font-size:clamp(26px,5vw,44px);line-height:1.15;margin:0 0 10px;font-weight:700}
 h2{font-size:clamp(23px,3.4vw,34px);line-height:1.15;margin:0 0 6px}
 h3{font-size:18px;margin:0 0 4px}
