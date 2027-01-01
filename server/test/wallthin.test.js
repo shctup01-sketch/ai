@@ -9,7 +9,7 @@ const lay = (L, w = WALL) => ev(`__t.put(${JSON.stringify(L)}, ${JSON.stringify(
 // the middle of the wall's foot, and a place so many metres behind it
 const st = WALL.st, mid = st[st.length >> 1], MX = (WALL.s[5] + (mid[0] + mid[1]) / 2) / WALL.ppm, MZ = mid[2], at = d => [OX + MX, OZ + MZ + d];
 
-test('every wall that thins out for oneself thins out for the others too', () => { const L = Object.values(R.props).filter(p => p.fd); assert.ok(L.length > 60, String(L.length)); for (const p of L) assert.equal(p.fm, 1); assert.ok(Object.values(R.props).every(p => !p.fm || p.fd)); });
+test('every wall that thins out for oneself thins out for the others too', () => { const L = Object.values(R.props).filter(p => p.fd && !p.v0);   /* v0: one of the land's, only its picture lies here (ownpages.py) */ assert.ok(L.length > 60, String(L.length)); for (const p of L) assert.equal(p.fm, 1); assert.ok(Object.values(R.props).every(p => !p.fm || p.fd)); });
 
 test('a monster behind the wall: it grows thin within half a second, stays so, and is whole again when it has gone', () => { for (const pc of [true, false]) { ev(`UI.pc = ${pc}; 0`); lay([[OX, OZ]]); hero(...at(6)); assert.deepEqual(run(1).thin, [], 'nobody there');
   who('mobs', [at(-2)]); let r = run(0.6); assert.deepEqual(r.thin, [0.35]); assert.equal(r.drawn, st.length); assert.deepEqual(run(3).thin, [0.35]); who('mobs', [at(3)]); r = run(1.2); assert.deepEqual(r.thin, [], 'before the wall it hides nobody'); } });
