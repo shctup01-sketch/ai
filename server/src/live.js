@@ -66,6 +66,8 @@ const ONE_RATE = 0.3, ONE_BANK = 1.5;   /* on any ONE monster: 0.3 B a second (a
 /* the savings kept per monster (mob.pb: player -> [left, when]) fill up in ONE_BANK / ONE_RATE = 5 s without a blow, whoever it is; only such full ones are let go - a new one would say the same.
    Looked through only when their number has doubled since the last time (from 64 on), so a crowd costs next to nothing and the list never holds much more than twice those of the last 5 s */
 const ONE_FULL = ONE_BANK / ONE_RATE + 0.01, onePrune = (O, now) => { if (O.size < (O.lim || 64)) return; for (const [c, o] of O) if (now - o[1] > ONE_FULL) O.delete(c); O.lim = Math.max(64, O.size * 2); };
+/* the mage's great spells: how long after the press they leave the staff (s), as the page has it (CSM) */
+const CAST = { m_chain: 0.44, m_tornado: 0.6, s2: 0.7, m_pillar: 0.7, m_tempest: 0.7, m_judge: 1.3, m_meteor: 2.1, m_blizzard: 2.5, m_haste: 0.44, m_shower: 0.44, s3: 0.44, m_prison: 0.44, m_hole: 0.44 };
 const BLINK = (() => { const k = ((E.GD.SKD || {}).mage || []).find(q => q.id === 'm_blink') || {}; return { cd: k.cd || 12, mp: k.mp || 15 }; })();
 const MOVE_MAX = 3.5 * 3, MOVE_BANK = 6;   /* walking: three times the plain pace (every speed buff together is under 2.5 times), six seconds of it saved up for a stalled connection */
 const PET_SK = (() => { const L = []; for (const c in E.GD.SKD || {}) for (const k of E.GD.SKD[c]) if (k.job === 'd' && / 소환$/.test(k.n || '')) L.push(k.id); return L; })(), PET_HP = [70, 26], PET_BACK = 5, PET_CAP = E.GD.PETCAP || [0, 6];   /* the summoning skills; the sturdiest summon's HP (base, per level); seconds a fallen one stays away */
@@ -150,7 +152,7 @@ class Live {
   // the teleporter's trip to a hunting ground (op tpgo): where one lands there ("tp" of the zone in world.json), if the hero stands by a teleporter. null: no such ground, or nobody to take them
   fieldAt(cid, n) { const T = this.terrain, q = this.posOf(cid); if (!T || !q) return null; const z = T.world.zones.find(o => o.tp && o.n === n && !o.lk); if (!z) return null;
     for (const t of T.world.towns || []) for (const c of t.npcs || []) if (c[0] === 'teleporter' && Math.hypot(c[1] - q[0], c[2] - q[1]) <= 14) return [z.tp[0], z.tp[1], z.lv, c[1], c[2]]; return null; }   /* and the level of the ground and where the teleporter stands: the price (ops.js op_tpgo) */
-  realm(id) { let r = this.realms.get(id); if (!r) this.realms.set(id, r = new Realm(id, this.terrain && this.tickets ? new Wild(this.terrain, { ticket: (cid, k) => this.onKill(id, cid, k), side: cid => this.party.side(cid), clan: cid => this.gidOf ? this.gidOf(cid) : 0, onWon: (type, gid, t) => { if (this.onWon) this.onWon(id, type, gid, t); }, town: (x, z) => this.inTown(x, z), ...(this.bossSt ? { salt: this.bossSt.salt(id), bossT: this.bossSt.all(id), openT: this.bossSt.opened(id), onBossDown: (type, t) => this.bossSt.set(id, type, t) } : {}), onBoss: (type, ev) => { if (this.rec) this.rec.boss(id, type, ev); } }) : null)); return r; }
+  realm(id) { let r = this.realms.get(id); if (!r) this.realms.set(id, r = new Realm(id, this.terrain && this.tickets ? new Wild(this.terrain, { ticket: (cid, k) => this.onKill(id, cid, k), side: cid => this.party.side(cid), clan: cid => this.gidOf ? this.gidOf(cid) : 0, onWon: (type, gid, t) => { if (this.onWon) this.onWon(id, type, gid, t); }, town: (x, z) => this.inTown(x, z), ...(this.bossSt ? { salt: this.bossSt.salt(id), bossT: this.bossSt.all(id), openT: this.bossSt.opened(id), onBossDown: (type, t) => this.bossSt.set(id, type, t) } : {}), onBoss: (type, ev) => { if (this.rec) this.rec.boss(id, type, ev); }, drag: q => this.castBreak(q) }) : null)); return r; }
   // the top damage dealer of a monster that died gets a ticket for its kill op
   // in a party (not for a boss: there each one's own part counts) everyone near gets a ticket for their part of the EXP (sh); the one who earned it also rolls the spoils, for all of them (pt)
   onKill(srv, cid, k) { const S = k.rd ? null : this.party.split(srv, cid, k); if (!S) return this.killTo(srv, cid, k);
@@ -236,9 +238,10 @@ class Live {
     if (m.t === 'sk') { const k = m.k | 0, x = num(m.x, 1e8), z = num(m.z, 1e8); if (!(k >= 0 && k < 256) || x == null || z == null || p.dead || p.down) return;
       const id = SKNET[k]; if (!id) return; const mg = id === p.mgS && !(p.skl && p.skl.has(id));   /* the spell on its sword, burst upon a person: the look of it, nothing else */
       if (!mg) { if (!(p.skl && p.skl.has(id))) { if (now - (p.sklT || 0) < 2) return; p.sklT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); if (!p.skl.has(id)) return; } }   /* only a skill this character has learned is shown to the others (one fresh look at most every 2 s, for one just learned) */
-      if (!mg && HOLD[id]) this.holdOn(p, id, now); if (!mg && p.g) this.vt.cast(p, id, now);
+      /* b: only begun (the mage's great spells): those about see the motion; the word itself follows when it leaves the staff, and only that one counts */
+      const bg = m.b === 1 && !mg; if (bg && !(CAST[id] && p.clsS === 'mage')) return; if (id === 'm_blink') p.cgS = null; if (!bg) { if (!mg && HOLD[id]) this.holdOn(p, id, now); if (!mg && p.g) this.vt.cast(p, id, now); }
       if (!p.skB) p.skB = new Bucket(3, 6, now); if (!p.skB.take(now)) return; if (Math.abs(x - p.x) > 3000 || Math.abs(z - p.z) > 3000) return;
-      if (!mg) this.cast(p, id, now, x / 100, z / 100); p.cs = [k, Math.round(x), Math.round(z), tmIn(m.s)]; p.csT = this.tk + 1; return; }
+      if (bg) { if (!this.castBegin(p, id, now)) return; } else if (!mg) this.cast(p, id, now, x / 100, z / 100); if (p.csT !== this.tk + 1) { p.cs = []; p.csT = this.tk + 1; } if (p.cs.length >= 3) p.cs.shift(); p.cs.push([bg ? k + 256 : k, Math.round(x), Math.round(z), tmIn(m.s)]); return; }   /* up to three in one beat, in their order */
     if (m.t === 'df') return this.defs(p, m);
     if (m.t === 'af') return this.afSet(p, m.b | 0, now);
   }
@@ -292,11 +295,18 @@ class Live {
   // The two skills that do more than damage (the knight's chain: a pull; the ranger's frost arrow: frozen stiff) leave a ticket when they are cast:
   // the right class, the skill learned (checked by the caller), its own cooldown over, and MP for it by the server's own count (a pool that fills as fast as
   // potions and rest can at most). Only a hit that comes with a live ticket may pull or freeze, once - any other hit asking for it is an ordinary hit.
-  cast(p, id, now, x, z) { const key = p.clsS + ':' + id, X = SKX[key], C = CCX[key], N = TNT[key], S = X || C || N; if (!S || (S.job && p.jobS !== S.job) || !(p.skl && p.skl.has(id))) return;
-    const cd = p.cdS || (p.cdS = {}); if (now - (cd[id] || -1e9) < S.cd * 0.9) return;
-    mpFill(p, now); if (p.mpB < S.mp) return;
-    p.mpB -= S.mp; cd[id] = now; if (N) { const w = p.realm && p.realm.wild; if (w) this.send(p, { t: 'tn', L: w.taunt(p, N.r, N.s) }); return; } if (X) (p.tkS || (p.tkS = {}))[id] = now + 4;
+  cast(p, id, now, x, z) { const c = p.cgS; if (c && c.id === id) { p.cgS = null; if (now < c.to) { if (c.S) this.castGive(p, id, now, x, z); return; } } if (this.castTake(p, id, now)) this.castGive(p, id, now, x, z); }
+  castOf(p, id) { const key = p.clsS + ':' + id, X = SKX[key], C = CCX[key], N = TNT[key], S = X || C || N; return !S || (S.job && p.jobS !== S.job) || !(p.skl && p.skl.has(id)) ? null : { S, X, C, N }; }
+  // what it costs: mana and its cooldown
+  castTake(p, id, now) { const o = this.castOf(p, id); if (!o) return null; const S = o.S, cd = p.cdS || (p.cdS = {}); if (now - (cd[id] || -1e9) < S.cd * 0.9) return null;
+    mpFill(p, now); if (p.mpB < S.mp) return null; p.mpB -= S.mp; cd[id] = now; return S; }
+  // and what it may do from now on
+  castGive(p, id, now, x, z) { const { X, C, N } = this.castOf(p, id) || {}; if (N) { const w = p.realm && p.realm.wild; if (w) this.send(p, { t: 'tn', L: w.taunt(p, N.r, N.s) }); return; } if (X) (p.tkS || (p.tkS = {}))[id] = now + 4;
     if (C) { const L = p.ccS || (p.ccS = []); if (L.length > 12) L.shift(); L.push({ C, n: C.n, until: now + C.w, mob: null, x: Number.isFinite(x) ? x : p.x / 100, z: Number.isFinite(z) ? z : p.z / 100 }); } }
+  // a great spell begun (CAST): paid for at once (cgS: what was paid, and until when it can still be on its way). Let go (cast), it is not paid for again.
+  // Dragged off before that (castBreak: by a boss, by a knight's chain; the same way for whatever may stun a person one day), it is given back, here and on the page, once: cgS is gone with it
+  castBegin(p, id, now) { if (now < (p.dragT || 0)) { this.send(p, { t: 'cb', k: SKNET.indexOf(id) }); return false; } const was = (p.cdS || {})[id], S = this.castTake(p, id, now); p.cgS = { id, S, was, to: now + CAST[id] / 0.7 + 1 }; return true; }
+  castBreak(p, now) { const c = p.cgS; if (!c) return false; p.cgS = null; now = now || Date.now() / 1000; if (now >= c.to) return false; if (c.S) { mpFill(p, now); p.mpB += c.S.mp; if (c.was === undefined) delete p.cdS[c.id]; else p.cdS[c.id] = c.was; } this.send(p, { t: 'cb', k: SKNET.indexOf(c.id) }); return true; }
   // how long this hit may stun, slow and root (w: which of the three it asks for): the most that a live allowance of a cast skill gives - each one it
   // draws on loses a use - or else the weapon's own chance effect, no oftener than three times its chance. Anything else: nothing.
   // An allowance holds for its own target only: a one-target skill for the first monster it touches, the others for monsters within 25 m of where the skill was cast.
@@ -396,7 +406,7 @@ class Live {
   // a client already lying dead on its own screen has shown it: without that, one put down a second time while it lay there (silent, so
   // its HP went stale) never showed "dead" again after reviving and stayed down - no hits either way - until it reconnected
   // a fall of a duel costs nothing, and the server stands them up again (duel.js)
-  down(p, now, D) { now = now || Date.now() / 1000; p.hold = null; D = p.du ? null : D === undefined ? this.duel.falls(p, now) : D; if (!p.down && !p.dead && !D) this.fell(p, now); p.sawDead = p.dead ? 1 : 0; p.down = 1; p.dead = true; p.hpE = 0; if (D) this.duel.lie(p, D, now); this.send(p, { t: 'hp', v: 0 }); }
+  down(p, now, D) { now = now || Date.now() / 1000; p.hold = null; p.cgS = null; D = p.du ? null : D === undefined ? this.duel.falls(p, now) : D; if (!p.down && !p.dead && !D) this.fell(p, now); p.sawDead = p.dead ? 1 : 0; p.down = 1; p.dead = true; p.hpE = 0; if (D) this.duel.lie(p, D, now); this.send(p, { t: 'hp', v: 0 }); }
 
   // ---- player against player and 성향 (the rules and the numbers: pvp.js)
   // the name the others see (ap.pk: 0 평범, 1 보라, 2 카오틱; ap.lw: its colour, PVP.step, told to them only when the step changes) and the player's own 성향, told whenever either changes
@@ -433,7 +443,7 @@ class Live {
   // Never into a town or out of a duelling ground. bd: who, whom, from where to where (cm), how long the drag and the bond last (ms)
   chained(p, q, now, D) { const T = this.terrain, px = p.x / 100, pz = p.z / 100, x0 = q.x / 100, z0 = q.z / 100, d = Math.hypot(px - x0, pz - z0) || 1, ux = (px - x0) / d, uz = (pz - z0) / d; if (d > CHAIN_R + 1.5 || !D && p.safe) return; let n = 0;   /* a duelling ground lies inside its town: there the knight stands in safety and may still throw the chain */
     for (let s = 0.2; s <= d - CHAIN_TO + 1e-6; s += 0.2) { const x = x0 + ux * s, z = z0 + uz * s; if (T && T.blocked(x, z, 0.3) || (D ? this.duel.at(x, z) !== D : this.inTown(x, z))) break; n = s; }
-    const f = 0.28 + n * 0.032, L = heldFor(q, now, f + CHAIN_S, WHOLD), r = Math.max(0, L - f); q.x = Math.round((x0 + ux * n) * 100); q.z = Math.round((z0 + uz * n) * 100); q.pullT = Math.max(q.pullT || 0, now + f + r);
+    const f = 0.28 + n * 0.032, L = heldFor(q, now, f + CHAIN_S, WHOLD), r = Math.max(0, L - f); q.x = Math.round((x0 + ux * n) * 100); q.z = Math.round((z0 + uz * n) * 100); this.castBreak(q, now); q.pullT = Math.max(q.pullT || 0, now + f + r); q.dragT = now + f;   /* dragT: to where the drag ends; bound after that, one may still cast */
     stir(q); q.realm.place(q); q.mvB = 4; q.mvBT = now; q.grant = q.go = null; this.around(p.realm.id, x0, z0, 45, { t: 'bd', k: p.id, q: q.id, x0: Math.round(x0 * 100), z0: Math.round(z0 * 100), x: q.x, z: q.z, a: Math.round(Math.atan2(ux, uz) * 1000) / 1000, f: Math.round(f * 1000), r: Math.round(r * 1000) }); }
   // fighting a player: from here on for healT seconds the druid's heals are worth less on this one (told to its client, which counts its own heals; at 1 nothing is cut and nothing is sent)
   pvMark(p, now) { const S = this.pvp; p.pvT = now + S.healT; if (this.war.size > 4000) for (const [c, t] of this.war) if (now - t > 600) this.war.delete(c); this.war.set(p.cid, now); if (S.heal >= 1 || now - (p.pvS || -1e9) < 1) return; p.pvS = now; this.send(p, { t: 'pv', k: S.heal, s: S.healT + 1 }); }
@@ -543,7 +553,7 @@ class Live {
       let SN = p.sn; for (let vi = 0; vi < vis.length; vi++) { const q = vis[vi]; n++; const k = q.sl << 2;
         if (k >= SN.length || SN[k] !== q.id) { if (k >= SN.length) { const o = SN; SN = p.sn = new Int32Array((k + 4) * 2); SN.set(o); } A += (A ? ',' : '') + rowA(q); SN[k] = q.id; SN[k + 1] = q.mv; SN[k + 2] = q.av; SN[k + 3] = now; p.seen.set(q.id, k); }
         else { SN[k + 3] = now; if (SN[k + 2] !== q.av) { A += (A ? ',' : '') + rowA(q); SN[k + 2] = q.av; SN[k + 1] = q.mv; } else if (SN[k + 1] !== q.mv && (((now + q.id) & FAR_MASK) === 0 || Math.abs(q.x - p.x) <= p.vwx && Math.abs(q.z - p.z) <= p.vwz)) { U += (U ? ',' : '') + rowU(q); SN[k + 1] = q.mv; } }
-        if (q.csT === now) C += (C ? ',' : '') + '[' + q.id + ',' + q.cs[0] + ',' + q.cs[1] + ',' + q.cs[2] + ',' + q.cs[3] + ']'; }
+        if (q.csT === now) for (const c of q.cs) C += (C ? ',' : '') + '[' + q.id + ',' + c[0] + ',' + c[1] + ',' + c[2] + ',' + c[3] + ']'; }
       if (p.seen.size > n) for (const [id, k] of p.seen) if (SN[k + 3] !== now) { p.seen.delete(id); SN[k] = 0; R.push(id); }
       let o = ''; if (A) o += ',"a":[' + A + ']'; if (U) o += ',"u":[' + U + ']'; if (R.length) o += ',"r":[' + R.join() + ']'; if (C) o += ',"c":[' + C + ']';
       if (r.wild) { let MA = '', MU = '', k = 0, MN = p.mn; const late = [], MR = [], W = r.wild;
