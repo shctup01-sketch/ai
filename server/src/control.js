@@ -27,7 +27,7 @@ const LINES = [
   { key: 'mr', name: 'MR 방어구', goal: null } ];
 const REOPEN_MS = 3600e3;
 const HOURLY = [14300, 26100, 27200, 33000, 33000];   // 그 레벨대 자동사냥 한 시간 루엔 (구성안의 가정값): 큰 거래를 가리는 기준
-const IN_KINDS = { 'pick+': '사냥', 'sell+': '상점에 팔기', 'quest+': '예전 퀘스트' }, OUT_KINDS = { 'buy-': '상점에서 사기', 'craft-': '제작 수수료', 'bagx-': '가방 넓히기', 'mkfee-': '거래소 수수료' };
+const IN_KINDS = { 'pick+': '사냥', 'sell+': '상점에 팔기', 'quest+': '예전 퀘스트' }, OUT_KINDS = { 'buy-': '상점에서 사기', 'craft-': '제작 수수료', 'bagx-': '가방 넓히기', 'mkfee-': '거래소 수수료', 'offer-': '도감에 바치기', 'bfgive-': '화톳불에 보태기' };
 const P2P = /^(mk|vd)/;   // 사람끼리 오간 루엔 (생긴 것도 사라진 것도 아님)
 
 class Control {
@@ -59,7 +59,7 @@ class Control {
     A.route('GET', 'own', 'viewer', O(() => Object.assign(this.own.list(), { old: this.align ? this.align.head() : null })));
     A.route('GET', 'own/old', 'viewer', O((a, b, u) => this.align ? this.align.rows(u.searchParams.get('kind')) : { err: 'off' }));   /* what was set before the values of the plan (align.js) */
     A.route('POST', 'own/old', own, O((a, b) => this.align ? this.align.back(b, a.id) : { err: 'off' }));
-    for (const k of ['drop', 'shop', 'item', 'iname', 'mob', 'mname', 'elem', 'regen', 'codex', 'craft', 'crit', 'mage', 'legend', 'lbook', 'aton', 'week']) A.route('GET', 'own/' + k, 'viewer', O(() => this.own.K[k].view()));
+    for (const k of ['drop', 'shop', 'item', 'iname', 'mob', 'mname', 'elem', 'regen', 'codex', 'craft', 'crit', 'mage', 'legend', 'lbook', 'aton', 'ruen', 'week']) A.route('GET', 'own/' + k, 'viewer', O(() => this.own.K[k].view()));
     A.route('GET', 'lbook', 'operator', () => this.lbook ? this.lbook.week(c => { const r = this.db.char(c); return r && r.nm; }) : { err: 'off' });
     A.route('GET', 'legend', 'operator', () => this.legend ? this.legend.week(c => { const r = this.db.char(c); return r && r.nm; }) : { err: 'off' });   /* the week's number and when they came: not for everyone who may look */
     A.route('GET', 'own/pics', 'viewer', () => pics.view(this.cfg));

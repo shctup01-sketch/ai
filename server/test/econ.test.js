@@ -345,9 +345,9 @@ test('a boss gives its fixed reward every time and a luxury piece about once in 
 });
 
 test('big monsters no longer roll the extra gear and scroll lines; plain gear drops at the table chance', () => {
-  const R = seeded(12), N = 200000; let scr = 0, helm = 0, other = 0;
-  for (let i = 0; i < N; i++) { const [LT] = E.loot({ type: 'h_lizard' }, HERO(5), 1, R); for (const l of LT) { if (l[0] === 'scrA' || l[0] === 'scrW') scr++; else if (l[0] === 'hm_iron') helm++; else if (E.IT[l[0]].gear && l[0] !== 'bt_dog') other++; } }
-  assert.equal(other, 0); assert.ok(Math.abs(scr / N - 1 / 3000) < 0.3 / 3000, 'scrolls ' + scr); assert.ok(Math.abs(helm / N - 1 / 300) < 0.15 / 300, 'helm ' + helm / N);
+  const R = seeded(12), N = 200000; let scr = 0, helm = 0, scale = 0, other = 0;
+  for (let i = 0; i < N; i++) { const [LT] = E.loot({ type: 'h_lizard' }, HERO(5), 1, R); for (const l of LT) { if (l[0] === 'scrA' || l[0] === 'scrW') scr++; else if (l[0] === 'hm_iron') helm++; else if (l[0] === 'ar_scale') scale++; else if (E.IT[l[0]].gear && l[0] !== 'bt_dog') other++; } }
+  assert.equal(other, 0); assert.ok(Math.abs(scr / N - 1 / 3000) < 0.3 / 3000, 'scrolls ' + scr); assert.ok(Math.abs(helm / N - 1 / 300) < 0.15 / 300, 'helm ' + helm / N); assert.ok(Math.abs(scale / N - 1 / 300) < 0.15 / 300, 'scale ' + scale / N); assert.ok(!E.GD.DROP.h_spider[2].some(r => E.IT[r[0]] && E.IT[r[0]].gear), 'a beast wears nothing');
 });
 
 test('materials: 5% for the common-gear ones, 4% for the rest, one at a time', () => {
