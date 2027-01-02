@@ -6481,10 +6481,12 @@ function cvClip(it, lo, M, ca, cb, cw, ch) { const X = ca + FG.x, Y = cb + FG.y;
 const sprRect = (x, z, sc) => { const X = sx(x) - AX * sc, Y = sy(z) - AY * sc, D = CELL * sc; return [X, X + D, Y, Y + D]; };
 // ---- the hero: the paladin's HD sprite (256px cells, one sheet per animation, 8 direction rows) ----
 const HC = 192, HS = 1.3 * SZ.hero; // sheet cell size (light pixel-art pass: 3/4 of the 256px render, drawn without smoothing)
-// walk frame time from the move direction: one 12-frame cycle covers the same screen distance as the body moves at 2.1 m/s, so the planted foot stays put
+// walk frame time from the move direction: one cycle covers the same screen distance as the body moves, so the planted foot stays put
 let WALK_D = [[0.1, -54.9], [-72.6, -38.4], [-102.6, 1.3], [-72.5, 41], [-0.1, 57.5], [72.4, 41.1], [102.6, 1.4], [72.7, -38.4]];   // planted-foot drift per walk cycle in each direction's sprite (px in a 256px cell), measured from the render
-const WSPD = 3.5; // move speed; walk frames keep the 2.1 cadence so each step covers a little more ground
-function walkMs(mx, mz) { const D = WALK_D[dirOf(mx, mz)], a = Math.hypot(D[0], D[1]) * CELL * HS / 256, b = Math.hypot(PPM * mx, PPM * SP * mz) * WSPD * 0.913; return a / b * 1000 / KA.walk.n; }
+const WSPD = 3.5; // move speed
+// The feet keep step with the ground. (They ran 9% behind it, which showed most on the way up and down the screen: half the distance there, and the feet seen end on.) A shade quicker
+// still, 3% across and 7% up and down, as the foot rolls from heel to toe while it stands and so goes back less than the ground does
+function walkMs(mx, mz) { const D = WALK_D[dirOf(mx, mz)], a = Math.hypot(D[0], D[1]) * CELL * HS / 256, b = Math.hypot(PPM * mx, PPM * SP * mz) * WSPD * (1.03 + 0.04 * Math.abs(mz)); return a / b * 1000 / KA.walk.n; }
 // e: the local hero (default) or another player online, who carries his own sheet (e.sh) and animation table (e.ka) once loaded
 // an item on the ground: the thing in the bag, worn and laid down. Its picture loses the dark line drawn round it and the shine of a shop window, is turned and pressed flat on the slope the ground has here,
 // gets a dark side (so it has some thickness) and a shadow of its own shape where it touches the grass. Made once per thing and way it lies (three ways)
