@@ -115,6 +115,8 @@ test('a great spell begun is shown to those about, and dragged off before it is 
     const a = await B.join(await B.acct('aaaa', 'draen', '가나'), 0, 0), b = await B.join(kb, 1000, 500); await a.wait(m => m.t === 's' && m.a);
     b.send({ t: 'sk', s: 4321, k: K, x: 1400, z: 900, b: 1 }); assert.deepEqual((await a.wait(m => m.t === 's' && m.c, 8000)).c, [[b.id, K + 256, 1400, 900, 4321]], 'begun');
     const p = [...B.live.all].find(q => q.id === b.id); assert.equal(B.live.castBreak(p), true); assert.equal((await b.wait(m => m.t === 'cb', 8000)).k, K); assert.equal(B.live.castBreak(p), false); assert.equal(await b.wait(m => m.t === 'cb', 300), null);
+    /* the word of a casting begun says which drag was seen last: not the newest one, and it is told back with nothing taken; the newest, and it is begun */ await new Promise(r => setTimeout(r, 1200)); while (await a.wait(m => m.t === 's' && m.c, 50)); p.drG = Date.now(); p.cgS = null; p.cdS = {}; const mp = p.mpB; b.send({ t: 'sk', s: 4400, k: K, x: 1400, z: 900, b: 1, g: 0 }); assert.equal((await b.wait(m => m.t === 'cb', 8000)).k, K); assert.equal(p.cgS, null); assert.deepEqual(p.cdS, {}); assert.equal(p.mpB, mp); assert.equal(await a.wait(m => m.t === 's' && m.c, 300), null, 'nobody is shown it');
+    b.send({ t: 'sk', s: 4500, k: K, x: 1400, z: 900, b: 1, g: p.drG }); assert.deepEqual((await a.wait(m => m.t === 's' && m.c, 8000)).c.map(c => [c[1], c[4]]), [[K + 256, 4500]]); assert.ok(p.cgS); p.cgS = null;
     /* three of one beat all come over, in their order; of more the last three */ await new Promise(r => setTimeout(r, 1200)); while (await a.wait(m => m.t === 's' && m.c, 50)); const S = SKNET.indexOf('s2'), t0 = B.live.tick; B.live.tick = () => { }; for (let i = 0; i < 4; i++) b.send({ t: 'sk', s: 5000 + i, k: i % 2 ? K : S, x: 1400, z: 900 }); for (let i = 0; i < 300 && !(p.csT === B.live.tk + 1 && p.cs.some(c => c[3] === 5003)); i++) await new Promise(r => setTimeout(r, 20)); B.live.tick = t0; assert.deepEqual((await a.wait(m => m.t === 's' && m.c, 8000)).c.map(c => [c[1], c[4]]), [[K, 5001], [S, 5002], [K, 5003]]);
   } finally { B.stop(); }
 });
@@ -170,4 +172,12 @@ test('a full world: MAX_PLAYERS holds here too, the smaller of it and the operat
 test('words faster than the server takes them are dropped; a phone that says a second of them at once now and then stays, a flood is sent away', async () => {
   const shut = [], L = Object.assign(Object.create(Live.prototype), { stats: { msgs: 0 }, cnt: { msgs: 0 } }), now = Date.now() / 1000; let t = now; const p = { id: 0, bucket: { take: () => false }, drops: 0, dropT: 0, last: 0, ws: { close: c => shut.push(c) } }; const real = Date.now; Date.now = () => t * 1000;
   try { for (let k = 0; k < 30; k++) { for (let i = 0; i < 60; i++) L.onMsg(p, '{}', false); t += 40; } assert.deepEqual(shut, [], 'thirty times sixty, each well after the last'); for (let i = 0; i < 260; i++) L.onMsg(p, '{}', false); assert.equal(shut[0], 4008); } finally { Date.now = real; }
+});
+
+test('a word that cannot be worked through is answered as one that cannot be read, and everybody plays on', async () => {
+  const B = await boot(), ce = console.error, said = []; console.error = (...a) => said.push(a);
+  try { const a = await B.join(await B.acct('aaaa', 'draen', '가나'), 0, 0), b = await B.join(await B.acct('bbbb', 'draen', '다라'), 1000, 500), om = B.live.onMsg; await a.wait(m => m.t === 's' && m.a);
+    B.live.onMsg = function (p, d, x) { if (String(d).includes('"zz"')) throw new Error('zz'); return om.call(this, p, d, x); }; for (let i = 0; i < 3; i++) { a.send({ t: 'zz' }); assert.equal((await a.wait(m => m.t === 'err', 8000)).c, 'bad_msg'); }
+    a.send({ t: 'ping', c: 5 }); assert.equal((await a.wait(m => m.t === 'pong', 8000)).c, 5); b.send({ t: 'ping', c: 6 }); assert.equal((await b.wait(m => m.t === 'pong', 8000)).c, 6); assert.equal(said.length, 1); assert.equal(B.live.stats.odd, 3);
+  } finally { console.error = ce; B.stop(); }
 });
