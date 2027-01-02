@@ -392,7 +392,7 @@ window.cdxPost = function (d) { tintPass(d); if (CX.q) filt(d); const on = d.que
 function filt(d) { const q = CX.q.trim(); for (const c of d.querySelectorAll('.cx-list .cx-card')) c.style.display = !q || (c.dataset.n || '').indexOf(q) >= 0 ? '' : 'none'; }
 window.cdxAct = function (k) {
   if (k.startsWith('cxt_')) { CX.tab = k.slice(4); CX.q = ''; SND.ui('click'); const d = $('dlg').querySelector('.cx-list'); if (d) d.scrollTop = 0; }
-  else if (k.startsWith('cxc_')) { const c = k.slice(4); if (CX.tab === 'skill') CX.cat.skill = c; else CX.cat[CX.tab] = c; SND.ui('click'); }
+  else if (k.startsWith('cxc_')) { const c = k.slice(4); if (CX.tab === 'skill') CX.cat.skill = c; else CX.cat[CX.tab] = c; SND.ui('click'); const d = $('dlg').querySelector('.cx-list'); if (d) d.scrollTop = 0; }
   else if (k.startsWith('cxe_')) { CX.sel.elt = +k.slice(4); SND.ui('click'); }
   else if (k.startsWith('cxs_')) { const v = k.slice(4); CX.sel[CX.tab] = CX.tab === 'story' ? +v : v; SND.ui('click'); const dd = $('cxD'); if (dd) dd.scrollTop = 0; if (G.UI && !G.UI.pc) CX.scroll = 1; }
   else if (k.startsWith('cxgo_')) { const [, tab, ...r] = k.split('_'), v = r.join('_'); if (tab === 'item' && !inBook(v)) return; CX.tab = tab; CX.q = ''; if (tab === 'mob') CX.cat.mob = 'all'; if (tab === 'item') CX.cat.item = 'all'; if (tab === 'craft') CX.cat.craft = 'all'; CX.sel[tab] = v; CX.scroll = 1; SND.ui('click'); const dd = $('cxD'); if (dd) dd.scrollTop = 0; }
