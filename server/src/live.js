@@ -472,7 +472,7 @@ class Live {
     if (m.hv === 1) this.vt.begin(p);
     { p.morS = null; p.frS = ''; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); if (p.px) this.send(p, { t: 'px', on: 1, l: p.px.l }); }
     p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++; if (this.rec) this.rec.sessStart(p.cid, row.srv, p.ip);
-    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0, rq: 1 }); if (this.ownPub) this.send(p, Object.assign({ t: 'own' }, this.ownPub())); if (this.flagsOf) for (const f of this.flagsOf(row.srv)) this.send(p, f); if (this.downAt) this.downSay(p); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
+    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0, rq: 1 }); if (this.ownPub) this.send(p, Object.assign({ t: 'own' }, this.ownPub())); if (this.flagsOf) for (const f of this.flagsOf(row.srv)) this.send(p, f); if (this.fireOf) { const f = this.fireOf(row.srv); if (f) this.send(p, f); } if (this.downAt) this.downSay(p); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
     this.party.back(p);
   }
 

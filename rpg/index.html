@@ -2485,6 +2485,7 @@ const CTTL = { t1: ['새벽의 수호자', '#e8d9a8'], t2: ['잿빛 사냥꾼', 
 const CBL = { xp: 20, gd: 20 }, CBLW = 300, DAY = 864e5, CBUFF_ON = false;
 if (!CBUFF_ON) for (const id of ['c_exp', 'c_luck', 'c_gold']) if (IT[id]) IT[id].d += ' · 지금은 효과가 꺼져 있습니다';   /* 가방과 백과사전의 설명에도 보이게 */
 /* 속죄의 제단: where its middle is (the one place both the page and the server take it from: gamedata.json), and whether it stands there yet. Until it does nothing of it is seen or sold */
+const BONF = { p: [17.5, -208.5], on: 1 };   /* 함께 켜는 화톳불: where it stands (server/src/bonfire.js) */
 const ALTAR = { p: [119.625, -183.5], on: 1 }, ATONE = { up: 3000, day: 1 };
 const CSP = {
   newbie: { tab: 'rec', n: '신규 모험가 꾸러미', ic: 'c_newbie', pr: 3000, lim: 1, bd: '1회 한정', hot: 1, s: '여우 펫 · 가방 +8칸', d: '떨어진 물건을 대신 주워 오는 황금 여우와 가방 확장 한 번이 들어 있습니다. 황금 여우가 이미 있으면 대신 캐시 1,500을 돌려드립니다.', got: [['pet_fox', 1], ['@bag', 1]] },
