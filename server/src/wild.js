@@ -10,6 +10,7 @@ const { bossAt } = require('./bosstime'), RG = require('./regen'), TC = require(
 const MT = GD.MT, MIX = GD.SPAWN_MIX || {}, BR = GD.BOSS_RULE || { on: 1, cave: 25, field: 40, mend: 0.1, of: {} };   // BR: on: whether bosses keep to their lairs at all (far 0: this one does not); how far from its lair a boss goes (metres; of: one boss's own), and what part of its health it gets back a second on the way home
 const CROWD_R = 40, CROWD_ACT = 30, MORE = { young: 'young', wolves: 'boar', grey: 'gspider' };   /* the first hunting grounds: one more of these at every hearth of their ground (ten people start there at once) */
 const HUT = 20;   // seconds a struck monster keeps coming from far away (60 m, not 24)
+const BORN = 3;   // seconds a boss of many does nothing after it has come
 const FGT = 10;   // seconds after the last blow, given or taken, before a monster may mend: nothing heals in the middle of a fight (bosses keep their own rule: raid)
 // Everything here goes by the small map, which is the same for everybody: monsters are there within X, Z (metres to either side) of a player, whatever they look at the game on. They come back only within that and
 // out of everybody's screen (SZ up and down, the same for all; to the sides each one's own half, p.sx: what the page says, SX when it says nothing or less, SXM at most), and those that nobody is within FX, FZ of go: a monster after AWAY seconds, an animal after AWAYA. PLACE: how far from its site one is born.
@@ -113,7 +114,8 @@ class Wild {
       st: 'idle', wait: 1 + R() * 3, wt: null, cool: 0, tgt: null, seek: 0, by: new Map(), dead: 0, site: s, awayT: 0, stun: 0, slow: 0, path: null, pathT: 0, losT: 0, seeT: 0, mv: 1, hitDone: 0, av: null, root: 0, pcT: 0 };
     if (w) { m.x = w[0]; m.z = w[1]; m.st = 'home'; m.inn = 1; }   /* inn: still walking in */
     if (rd) { m.raid = rd; m.dm = rd.dm; m.rb = new Map(); m.cbT = 0; m.lastT = 0; m.rT = 0; m.swT = 0; m.enr = 0; m.ret = 0; const Z = this.T.zoneAt(x, z); m.far = !BR.on ? 0 : (BR.of || {})[type] || (Z && Z.k === 4 ? BR.cave : BR.field); }   /* a boss is a fight for many (raidOf in the game's table) */
-    s.mob = m; this.mobs.set(m.id, m); if (s.Z && s.Z.rise) this.rise(m, x, z); if (s.boss && this.onBoss) this.onBoss(s.type, 'spawn'); return m;
+    if (rd && s.boss) { m.cool = BORN; m.seeT = m.swT = this.now() / 1000 + BORN; }   /* those beside it have a moment to step back: until then it heeds nobody by itself and strikes nobody */
+    s.mob = m; this.mobs.set(m.id, m); if (s.Z && s.Z.rise || s.boss) this.rise(m, x, z); if (s.boss && this.onBoss) this.onBoss(s.type, 'spawn'); return m;
   }
   // ---- who is where, in 16 m squares, rebuilt each tick: a crowd in one place must not cost players x monsters
   grid(ps) { const g = new Map(), C = SF.C; let i = 0; for (const q of ps) { q._i = i++; const k = Math.floor(q.x / 100 / C) * 65536 + Math.floor(q.z / 100 / C); let L = g.get(k); if (!L) g.set(k, L = []); L.push(q); } this.pg = g; this.pset = new Set(ps); }
@@ -162,7 +164,7 @@ class Wild {
   // wake the sites round each player (X, Z): as one arrives (a jump of over 20 m) everything not right beside somebody fills in, afterwards a site comes back only out of everybody's screen
   scan(ps) {
     const now = this.now() / 1000, C = SF.C, seen = [new Map(), new Map()]; this.sn++; if (!this.pg || this.pgFor !== ps) { this.grid(ps); this.pgFor = ps; }
-    const may = (s, p, px, pz, fill) => { if (s.mob || now < s.ready || Math.abs(s.x - px) > SF.X || Math.abs(s.z - pz) > SF.Z) return; const M = seen[fill ? 1 : 0]; let ok = M.get(s); if (ok === undefined) M.set(s, ok = s.Z && s.Z.rise ? true : this.clear(s.x, s.z, fill)); if (ok) { this.spawn(s, !fill && !p.dead && !p.safe ? p : null, fill); if (!s.mob && s.Z && s.Z.rise) M.set(s, false); } };   /* looked at once for each site and scan */
+    const may = (s, p, px, pz, fill) => { if (s.mob || now < s.ready || Math.abs(s.x - px) > SF.X || Math.abs(s.z - pz) > SF.Z) return; const M = seen[fill ? 1 : 0]; let ok = M.get(s); if (ok === undefined) M.set(s, ok = s.boss || s.Z && s.Z.rise ? true : this.clear(s.x, s.z, fill));   /* a boss comes at its hour whoever waits in its room: kept away by anybody's eyes, one who sat there kept it from the whole realm */ if (ok) { this.spawn(s, !fill && !p.dead && !p.safe ? p : null, fill); if (!s.mob && s.Z && s.Z.rise) M.set(s, false); } };   /* looked at once for each site and scan */
     for (const p of ps) { const px = p.x / 100, pz = p.z / 100, fill = now < (p.fillT || 0), i0 = Math.floor((px - SF.X) / C), i1 = Math.floor((px + SF.X) / C), j0 = Math.floor((pz - SF.Z) / C), j1 = Math.floor((pz + SF.Z) / C);
       for (const s of this.fixed) may(s, p, px, pz, fill); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const s of this.cell(i, j).s) may(s, p, px, pz, fill); }
     this.mg = null; this.enN = 0; for (let i = 0, n = ps.length, o = n ? this.sn * 37 % n : 0; i < n; i++) this.enter(ps[(i + o) % n], now);
@@ -245,8 +247,8 @@ class Wild {
         let w = of.get(best) ? 0 : bv; for (const [g, v] of C) if (v > w) { w = v; gid = g; } if (gid) { bv = -1; for (const [cid, v] of m.by) if (v > bv && of.get(cid) === gid) { bv = v; best = cid; } } }
       let tot = 0; for (const v of m.by.values()) tot += v; const need = tot / (m.raid.n * 4), kid = m.id + ':' + Math.round(this.now());
       const part = new Map(m.by); if (m.hl) for (const [cid, h] of m.hl) part.set(cid, (part.get(cid) || 0) + h.v);   /* a healer's share: what they healed beside what they struck */
-      if (this.clan && this.onWon) this.onWon(m.type, gid, this.now());
-      for (const [cid, v] of part) if (v >= need && v > 0) this.ticket(cid, { t: m.type, e: 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id, rd: 1, kid, top: best, ...(this.clan ? { g: gid } : {}), T: m.T }); return; }
+      for (const [cid, v] of part) if (v >= need && v > 0) this.ticket(cid, { t: m.type, e: 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id, rd: 1, kid, top: best, ...(this.clan ? { g: gid } : {}), T: m.T });
+      if (this.clan && this.onWon) try { this.onWon(m.type, gid, this.now()); } catch (e) { console.error('[bosswon]', e); } return; }   /* last of all: whatever goes wrong with the flags, everybody has their due */
     if (best) this.ticket(best, { t: m.type, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id, T: m.T });
   }
   // the grounds of the first levels lie beside those of high ones. A monster does not set on somebody who stands on ground low for it (by the ground, not by the person's level), wherever it is itself,
