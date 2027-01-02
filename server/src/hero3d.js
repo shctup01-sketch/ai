@@ -34,7 +34,7 @@ class Hero3d {
     const mine = this.by.get(acc) || 0; if (this.live >= this.max || mine >= this.perAcc) { this.sent.busy++; res.setHeader('retry-after', '1'); return send(503, { err: 'busy' }); }
     this.live++; this.by.set(acc, mine + 1); let over = 0; const done = () => { if (over) return; over = 1; this.live--; const n = this.by.get(acc) - 1; if (n > 0) this.by.set(acc, n); else this.by.delete(acc); };
     const rs = fs.createReadStream(path.join(this.root, name), { highWaterMark: 64 * 1024 }); rs.once('error', () => { done(); if (!res.headersSent) send(404, { err: 'not_found' }); else res.destroy(); });
-    rs.once('open', () => { res.setTimeout(this.stall, () => res.destroy());   /* someone who takes nothing for half a minute gives the place back */
+    rs.once('open', () => { if (res.destroyed) { rs.destroy(); return done(); }   /* gone again before the file was open */ res.setTimeout(this.stall, () => res.destroy());   /* someone who takes nothing for half a minute gives the place back */
       res.writeHead(200, Object.assign(H, { 'content-type': name.endsWith('.json') ? 'application/json; charset=utf-8' : 'model/gltf-binary', 'content-length': f.s })); pipeline(rs, res, e => { done(); if (!e) { this.sent.files++; this.sent.bytes += f.s; } }); });
   }
 

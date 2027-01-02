@@ -1,5 +1,5 @@
-/* 길잡이 로렌 (2027-01-02: 시스템 글이 아니라 사람이 일러 주는 길잡이. 지금 할 일을 정확히, 점선으로 그 자리까지).
-   처음 온 사람에게 시장 안내인 로렌이 말을 걸고, 할 일 한 가지를 늘 화면에 적어 두며, 작은 불빛이 앞서 날아 땅에 점점이 길을 남긴다.
+/* 길잡이 로렌 (2027-01-02: 시스템 글이 아니라 사람이 일러 주는 길잡이. 지금 할 일을 정확히, 땅에 남는 발자국으로 그 자리까지).
+   처음 온 사람에게 시장 안내인 로렌이 말을 걸고, 할 일 한 가지를 늘 화면에 적어 두며, 작은 불빛이 앞서 날고 땅에는 불씨 밴 발자국이 이어진다.
    20레벨이 되면 물러난다. 설정의 "길잡이"로 끄고 켠다. 게임은 멈추지 않는다.
    이 파일은 21레벨 아래에서만 읽는다 (index.html guTick). A: 게임의 것들을 꺼내 보는 손잡이 */
 window.GU_MAKE = A => {
@@ -17,7 +17,7 @@ window.GU_MAKE = A => {
     hi2: '싸울 줄 몰라도 되오. 무엇을 잡고 어디로 갈지, 내가 하나씩 일러 드리리다.',
     hi3: '나는 길을 일러 주는 로렌이오. 지금 할 일을 위에 적어 둘 터이니, 막히거든 보시오.',
     no: '그러시오. 마음이 바뀌면 설정에서 길잡이를 켜시오. 나는 늘 여기 있소.',
-    tele: '첫 사냥터는 하르벤 앞들이오. 순간이동사에게 말을 걸면 거저 보내 준다오. 땅에 놓인 빛을 따라가시오.',
+    tele: '첫 사냥터는 하르벤 앞들이오. 순간이동사에게 말을 걸면 거저 보내 준다오. 땅에 남은 불씨 발자국을 따라가시오.',
     fight: '저기 보이시오? 그놈부터 누르시오. 칼은 몸이 알아서 휘두르오.', fightR: '저기 보이시오? 그놈부터 누르시오. 화살은 몸이 알아서 쏘오.', fightM: '저기 보이시오? 그놈을 먼저 누르고, 아래 첫 번째 기술을 누르시오.',
     loot: '잘하셨소. 떨어진 것은 ‘줍기’를 누르면 줍는다오. 남이 집어 가기 전에 챙기시오.',
     auto: '팔이 아프거든 ‘자동’을 누르시오. 혼자서도 싸우고 줍는다오. 다시 누르면 멈추오.',
@@ -171,13 +171,13 @@ body:not(.pc) #gub { top: 47px; left: 46.5%; max-width: 54vw; min-height: 92px; 
   const farOf = to => { const d = hyp(to.x - P.x, to.z - P.z); if (d > 44 && W.st === 2) { const k = wKey(to.x, to.z); if (k && W.key !== k) jg = to; else if (k) { const i = wNear(P.x, P.z, W.d); if (i >= 0 && W.d[i] < 1e8) { const q = wAt(i); return Math.max(d, W.d[i] + hyp(q[0] - P.x, q[1] - P.z)); } } } return d; };
 
   // ---- 땅에 놓이는 불빛. 선 하나는 {p: [[x, z, s] …], n 길이, h 지금 어디까지 왔나, a 밝기, off 사라지는 중}
-  let jt = null; const L = { on: [], at: -9, k: 0, no: 0 }, GAP = 1.15, FAR = () => UI.pc ? 15 : 11;
+  let jt = null; const L = { on: [], at: -9, k: 0, no: 0 }, GAP = 0.82, FAR = () => UI.pc ? 15 : 11;
   function round(pts) { let p = [[P.x, P.z], ...pts]; for (let n = 0; n < 2; n++) { if (p.length < 3) break; const o = [p[0]]; for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], d = hyp(a[0] - b[0], a[1] - b[1]), c = Math.min(0.25, 0.9 / (d || 1)); if (i) o.push([a[0] + (b[0] - a[0]) * c, a[1] + (b[1] - a[1]) * c]); if (i < p.length - 2) o.push([b[0] + (a[0] - b[0]) * c, b[1] + (a[1] - b[1]) * c]); } o.push(p[p.length - 1]); p = o; }
     let s = 0; return p.map((q, i) => { if (i) s += hyp(q[0] - p[i - 1][0], q[1] - p[i - 1][1]); return [q[0], q[1], s]; }); }
   const along = (l, s) => { const p = l.p; let i = l.i || 0; if (i >= p.length || p[i][2] > s) i = 0; while (i < p.length - 2 && p[i + 1][2] < s) i++; l.i = i; const a = p[i], b = p[Math.min(i + 1, p.length - 1)], k = b[2] > a[2] ? cl((s - a[2]) / (b[2] - a[2]), 0, 1) : 0; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
   const wisp = { x: 0, z: 0, h: 1, a: 0, tr: [], on: 0, t: 0 };
   /* 찾는 일을 잇는다. 다 찾을 때까지 앞의 점선은 그대로 둔다. 길이 없으면 잠시 뒤에 다시 */
-  function draft(to) { const w = step(); if (w === undefined) return; L.at = A.clock; if (!w) { L.no = W.st < 2 ? 0 : A.clock + 3; return; } const p = round(w[0]), n = p[p.length - 1][2]; for (const l of L.on) l.off = 1; if (n > 0.5) L.on.push({ p, n, h: 0, a: 0, e: w[1], to: [to.x, to.z] }); }
+  function draft(to) { const w = step(); if (w === undefined) return; L.at = A.clock; if (!w) { L.no = W.st < 2 ? 0 : A.clock + 3; return; } const p = round(w[0]), n = p[p.length - 1][2]; const t0 = L.on.length ? null : A.clock; for (const l of L.on) l.off = 1; if (n > 0.5) L.on.push({ p, n, h: 0, a: 0, e: w[1], to: [to.x, to.z], t0 }); }
   /* 잡을 것이 조금 비켜섰으면 길을 새로 찾지 않고 점선의 끝만 옮긴다 */
   function bend(l, to) { const p = l.p, a = p[p.length - 2], e = p[p.length - 1]; if (!l.e || !a || hyp(e[0] - to.x, e[1] - to.z) > 8 || l.h > a[2] && hyp(a[0] - P.x, a[1] - P.z) > 8 || !A.clearLine(a[0], a[1], to.x, to.z)) return 0; l.n = a[2] + hyp(to.x - a[0], to.z - a[1]); p[p.length - 1] = [to.x, to.z, l.n]; l.to = [to.x, to.z]; if (l.h > l.n) l.h = l.n; if (l.cv) l.cv.clear(); return 1; }
   const quiet = () => { for (const l of L.on) l.off = 1; };
@@ -196,20 +196,29 @@ body:not(.pc) #gub { top: 47px; left: 46.5%; max-width: 54vw; min-height: 92px; 
     if ((w.t += dt) > 0.045) { w.t = 0; if (w.a) w.tr.unshift([w.x, w.z, w.h]); if (w.tr.length > 12 || !w.a) w.tr.length = Math.min(w.tr.length, w.a ? 12 : 0); } }
   let SPR = null; const sprites = () => SPR || (SPR = [snap(48, 48, y => { const g = y.createRadialGradient(24, 24, 0, 24, 24, 24); for (const [o, v] of [[0, 'rgba(255,208,140,.62)'], [0.22, 'rgba(255,176,92,.34)'], [0.55, 'rgba(226,120,44,.10)'], [1, 'rgba(190,80,20,0)']]) g.addColorStop(o, v); y.fillStyle = g; y.fillRect(0, 0, 48, 48); }), snap(24, 24, y => { const g = y.createRadialGradient(12, 12, 0, 12, 12, 12); for (const [o, v] of [[0, 'rgba(255,246,222,1)'], [0.3, 'rgba(255,214,146,.8)'], [1, 'rgba(240,140,56,0)']]) g.addColorStop(o, v); y.fillStyle = g; y.fillRect(0, 0, 24, 24); })]);
   const rnd = n => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
-  /* 점 하나하나: [x, z, 밝기, 번호] */
-  function dots(fn) { const c = A.clock, R = FAR(); for (const l of L.on) { if (l.a <= 0) continue; for (let i = Math.ceil((l.h + 0.9) / GAP), e = Math.min(l.n - (l.e ? 0.7 : 0), l.h + R); i * GAP < e; i++) { const s = i * GAP, u = s - l.h, q = along(l, s), w = Math.pow(0.5 + 0.5 * Math.cos(6.2832 * (s / 6.2 - c * 0.55)), 3), f = Math.min(1, (u - 0.9) / 1.2) * Math.min(1, (l.h + R - s) / 4); fn(q[0] + (rnd(i) - 0.5) * 0.2, q[1] + (rnd(i + 60) - 0.5) * 0.2, l.a * f * (0.6 + 0.4 * w) * (0.93 + 0.07 * Math.sin(c * 7 + i * 2.1)), i, l, s); } } }
+  /* 발자국 하나하나 (tools/ui/trail.py): 재로 찍힌 장화 자국이 왼발, 오른발로 이어진다. 보이지 않는 이가 앞서 걷는다: 발이 닿는 순간 달아올랐다가 식어 불씨만 남고,
+     일곱 걸음 반마다 다음 이가 온다. 처음 길이 놓일 때는 그 첫걸음을 따라 하나씩 찍힌다. fn(x, z, 밝기, 번호, 길, 거리, 열 0~1, 발 ±1, 딛은 뒤 몇 초) */
+  const WV = 3.3, WP = 9.02, heat = t => t < 0.09 ? t / 0.09 : Math.exp(-(t - 0.09) / 0.62);
+  function dots(fn) { const c = A.clock, R = FAR(); for (const l of L.on) { if (l.a <= 0) continue; const end = l.n - (l.e ? 0.75 : 0), last = Math.floor(end / GAP); for (let i = Math.max(1, Math.ceil((l.h + 0.7) / GAP)), e = Math.min(last, Math.floor((l.h + R) / GAP)); i <= e; i++) { const s0 = i * GAP, s = l.e && i === last && i > 1 ? s0 - GAP * 0.93 : s0, u = s0 - l.h, up = l.t0 == null ? 9 : c - l.t0 - u / 7; if (up <= 0) continue;
+      const q = along(l, s), p = along(l, Math.max(0, s - 0.35)), n = along(l, Math.min(l.n, s + 0.35)), dx = n[0] - p[0], dz = n[1] - p[1], d = hyp(dx, dz) || 1, o = i % 2 ? 1 : -1, w = o * (0.155 + 0.03 * rnd(i)), t = Math.min(((c * WV - s0) % WP + WP) % WP / WV, up), f = Math.min(1, (u - 0.5) / 0.9) * Math.min(1, (l.h + R - s0) / 3.5);
+      fn(q[0] - dz / d * w + (rnd(i + 60) - 0.5) * 0.06, q[1] + dx / d * w + (rnd(i + 90) - 0.5) * 0.06, l.a * cl(f, 0, 1), i, l, Math.atan2(dz, dx) + o * 0.11 + (rnd(i + 30) - 0.5) * 0.12, heat(t), o, t); } } }
   /* 지붕이나 담 뒤로 지나는 점은 희미하게. 한 점에 한 번 묻고 2초 뒤에 다시 묻는다 (그림이 늦게 올 때) */
   const behind = (l, i, x, z) => { const M = l.cv || (l.cv = new Map()), q = M.get(i); if (q && A.clock < q[1]) return q[0]; const v = A.covered(x, z) ? 1 : 0; M.set(i, [v, A.clock + 2 + rnd(i)]); return v; };
   const off = (X, Y, r) => X < A.cam.x - r || X > A.cam.x + A.VW + r || Y < A.cam.y - r || Y > A.cam.y + A.VH + r;
-  /* 땅 위, 사람들 발밑 (g 는 게임 점 단위) */
-  function ground(g) { if (!L.on.length) return; const [H, C] = sprites(), nl = A.NL; g.save(); g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; dots((x, z, a, i, l, s) => { const X = sx(x), Y = sy(z), k = (0.88 + 0.24 * rnd(i + 9)) * PPM; if (off(X, Y, k)) return; if (behind(l, i, x, z)) a *= 0.2; const p = along(l, Math.max(0, s - 0.3)), q = along(l, Math.min(l.n, s + 0.3)); g.save(); g.translate(X, Y); g.scale(1, SP); g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0]) + (rnd(i + 30) - 0.5) * 0.24);
-    g.globalAlpha = cl(a * (1 - 0.3 * nl), 0, 1); g.drawImage(H, -0.72 * k, -0.5 * k, 1.44 * k, k); g.globalAlpha = cl(a * 1.15, 0, 1); g.drawImage(C, -0.34 * k, -0.125 * k, 0.68 * k, 0.25 * k); g.restore(); }); g.restore(); }
+  /* 땅 위, 사람들 발밑 (g 는 게임 점 단위). 재는 그대로 덮고, 불씨와 열은 빛으로 더한다. 달아오른 발은 둘레의 땅을 잠깐 비추고 불티가 두엇 오른다 */
+  const TR = { n: 24, w: 74, h: 38, px: 64, im: null }; const trail = () => { if (!TR.im) { TR.im = new Image(); TR.im.src = AV('ui/guide/trail.webp'); } return TR.im.complete && TR.im.naturalWidth ? TR.im : null; };
+  function ground(g) { if (!L.on.length) return; const im = trail(); if (!im) return; const [H, C] = sprites(), nl = A.NL, dw = TR.w / TR.px * PPM, dh = TR.h / TR.px * PPM, hot = []; g.save(); g.imageSmoothingEnabled = true;
+    dots((x, z, a, i, l, an, h, o, t) => { const X = sx(x), Y = sy(z); if (off(X, Y, dw)) return; if (behind(l, i, x, z)) a *= 0.2; const k = (Math.round(an / 6.28319 * TR.n) % TR.n + TR.n) % TR.n * TR.w, r = (o > 0 ? 0 : 1) + (i % 4 > 1 ? 2 : 0); hot.push([X, Y, a, k, r, h, i, t]); g.globalAlpha = a * 0.9; g.drawImage(im, k, r * TR.h, TR.w, TR.h, X - dw / 2, Y - dh / 2, dw, dh); });
+    g.globalCompositeOperation = 'lighter'; for (const [X, Y, a, k, r, h, i, t] of hot) { const m = 0.82 + 0.12 * Math.sin(A.clock * 2.3 + i * 1.9) + 0.2 * h; { const q = 0.62 * PPM; g.globalAlpha = a * (0.13 + 0.3 * h) * (1 - 0.35 * nl); g.drawImage(H, X - q, Y - q * SP, 2 * q, 2 * q * SP); } g.globalAlpha = cl(a * m, 0, 1); g.drawImage(im, k, (r + 4) * TR.h, TR.w, TR.h, X - dw / 2, Y - dh / 2, dw, dh); if (h < 0.03) continue;
+      g.globalAlpha = cl(a * h * 0.9, 0, 1); g.drawImage(im, k, (r + 8) * TR.h, TR.w, TR.h, X - dw / 2, Y - dh / 2, dw, dh);
+      for (let n = 0; n < 3; n++) { const v = (t - 0.05 * n) / (0.7 + 0.5 * rnd(i * 3 + n)); if (v <= 0 || v >= 1) continue; const b = rnd(i * 5 + n * 7), q = (0.022 + 0.016 * rnd(i + n * 11)) * PPM * (1 - 0.5 * v); g.globalAlpha = a * (1 - v) * 0.9; g.drawImage(C, X + ((b - 0.5) * 0.34 + 0.07 * Math.sin(v * 5 + b * 6)) * PPM - q, Y - (0.05 + 0.5 * v * (0.6 + 0.6 * b)) * PPM - q, 2 * q, 2 * q); } }
+    g.restore(); }
   /* 사람과 나무 앞: 앞서 나는 불씨 */
   function top(g) { const w = wisp; if (w.a <= 0) return; const X = sx(w.x), Y = sy(w.z, w.h); if (off(X, Y, 60)) return; const [H, C] = sprites(), f = 0.9 + 0.1 * Math.sin(A.clock * 9.3) * Math.sin(A.clock * 5.1); g.save(); g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true;
     for (let i = w.tr.length; i--;) { const q = w.tr[i], k = 1 - i / 12, r = 0.07 * k * PPM; g.globalAlpha = w.a * k * k * 0.5; const x = sx(q[0]), y = sy(q[1], q[2]); g.drawImage(C, x - r, y - r, 2 * r, 2 * r); }
     { const r = 0.55 * PPM, y = sy(w.z, 0); g.globalAlpha = w.a * 0.35; g.drawImage(H, X - r, y - r * SP, 2 * r, 2 * r * SP); } let r = 0.36 * PPM * f; g.globalAlpha = w.a * 0.9; g.drawImage(H, X - r, Y - r, 2 * r, 2 * r); r = 0.115 * PPM; g.globalAlpha = w.a; g.drawImage(C, X - r, Y - r, 2 * r, 2 * r); g.restore(); }
   /* 밤에는 불빛이 어둠을 조금씩 걷는다 */
-  function lit(push) { let n = 0; dots((x, z, a, i) => { if (a > 0.05 && n < 14) { n++; push([sx(x), sy(z), 0.85 * PPM, 3, 0.85 * a]); } }); if (wisp.a > 0.02) push([sx(wisp.x), sy(wisp.z), 1.9 * PPM, 0.001, 0.62 * wisp.a]); }
+  function lit(push) { let n = 0; dots((x, z, a, i, l, an, h) => { if (a > 0.05 && i % 2 && n < 14) { n++; push([sx(x), sy(z), (0.95 + 0.35 * h) * PPM, 3, (0.72 + 0.28 * h) * a]); } }); if (wisp.a > 0.02) push([sx(wisp.x), sy(wisp.z), 1.9 * PPM, 0.001, 0.62 * wisp.a]); }
 
   // ---- 때마다
   const hid = () => A.hidden() || A.WM.on, clear = () => { hush(); Q.length = 0; quiet(); light(null); gl.classList.remove('on'); G = null; };

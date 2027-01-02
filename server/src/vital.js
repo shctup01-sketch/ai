@@ -31,7 +31,7 @@ function facts(d, cls, job, lv) {
   for (const s in d.eq || {}) { const e = d.eq[s], it = e && IT[e.id]; if (!it) continue; put(it.op); if (it.set) sets[it.set] = (sets[it.set] || 0) + 1; if (it.k === 'shield') shield = 1; if (Array.isArray(it.prc) && it.prc[1] === 'drain') pr = it.prc; }
   for (const s in sets) { const S = (GD.SETS || {})[s]; if (S && sets[s] >= S.n) put(S.o); }
   for (const id in d.bss || {}) if (d.bss[id] > 0 && IT[id]) put(IT[id].op);
-  const tab = HPL[job === 'd' ? 'druid' : cls] || HPL.knight || [0, 16], L = Math.max(1, Math.min(tab.length - 1, lv | 0)), skl = d.skl || {}, con = Math.min(40, (+(d.st || {}).con || 0) + sum.con);
+  const tab = HPL[job === 'd' ? 'druid' : cls] || HPL.knight || [0, 16], L = Math.max(1, Math.min(tab.length - 1, lv | 0)), skl = d.skl || {}, con = Math.min(40, E.num((d.st || {}).con) + sum.con);
   const most = (L > 11 && con >= 14 ? Math.min(14, con - 12) : 1) + Math.max(0, sum.hpr), every = RGL[(cls === 'knight' && L >= 30 ? 11 : Math.max(1, Math.min(10, L))) - 1] || 3;
   return { lv: L, base: tab[L], sp: job === 'd' ? E.spOf(d) : 0, max: Math.max(1, tab[L] + sum.hp), most, rate: most / every, leech: sum.ls / 100 + (cls === 'knight' && skl.k_thirst ? 0.04 : 0), dp: pr ? +pr[0] || 0 : 0, dv: pr ? +pr[2] || 0 : 0, udr: Math.min(75, sum.udr), block: shield && skl.k_guard ? 1 : 0 };
 }

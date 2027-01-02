@@ -74,7 +74,7 @@ class Gateway {
 
   // protocol-level ping for dead sockets + idle timeout
   startHeartbeat() {
-    this.hb = setInterval(() => { if (this.live) this.live.heartbeat(this.cfg.IDLE_TIMEOUT_S); }, 15000);
+    this.hb = setInterval(() => { try { if (this.live) this.live.heartbeat(this.cfg.IDLE_TIMEOUT_S); } catch (e) { console.error('[heartbeat]', e.message); } }, 15000);
   }
 
   close() {

@@ -355,7 +355,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
-.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=443) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=444) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: min(42px, 100%); height: min(42px, 100%); object-fit: contain; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
 .cell .pxl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: rgba(0,0,0,.75); border-radius: 2px; overflow: hidden; pointer-events: none; } .cell .pxl u { display: block; height: 100%; background: #8ff0d2; } .cell .pxt { position: absolute; right: 2px; bottom: 6px; font: 700 9px/1 var(--nf); color: #d8fff2; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell .mid u { background: #f2c14e; } .cell .pxt.mid { color: #ffd98a; } .cell .low u { background: #ff5a3c; } .cell .pxt.low { color: #ff9a86; animation: pxlow 1s ease-in-out infinite; } @keyframes pxlow { 50% { opacity: .45; } }
 .bufs i.bi.px { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(143,240,210,.75); } .bufs i.bi.px.low { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff5a3c; animation: pxlow 1s ease-in-out infinite; }
@@ -1206,7 +1206,7 @@ var DGC = { s: 0, f: [], see: null, put: function (on) { document.documentElemen
   then: function (f) { if (DGC.s === 1) f(); else if (!DGC.s) DGC.f.push(f); }, ok: function () { DGC.s = 1; DGC.f.splice(0).forEach(function (f) { f(); }); },
   no: function (e, n) { var u = e.href; e.remove(); if (!n) DGC.put(false); if (n > 6) { DGC.s = -1; DGC.f = []; return; }
     setTimeout(function () { var k = document.createElement('link'); k.rel = 'stylesheet'; k.onload = DGC.ok; k.onerror = function () { DGC.no(k, n + 1); }; k.href = u; document.head.appendChild(k); }, Math.min(6000, 500 * Math.pow(2, n))); } };
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=443" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=444" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -1345,8 +1345,8 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=443"></script>
-<script src="element.js?v=443"></script>
+<script src="audio.js?v=444"></script>
+<script src="element.js?v=444"></script>
 <script>
 (() => {
 'use strict';
@@ -1355,7 +1355,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 443;
+const CELL = 80, AX = 40, AY = 60, V = 444;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1719,16 +1719,16 @@ iA('ar_bear', '곰 가죽 갑옷', 'armor', 6, 100, 4, '가죽', 'ka', 0, { ev: 
 iA('ar_ranger', '숲지기 사슬 갑옷', 'armor', 7, 150, 6, '서리은', 'a', [16500, 'S'], { t: '사슬인데도 가볍다' });
 iA('ar_yeti', '설인 가죽 갑옷', 'armor', 8, 110, 4, '가죽', 'ka', 0, { ev: 3, t: '냉기 저항 +20%' });
 iA('ar_shadow', '그림자 가죽 갑옷', 'armor', 9, 80, 4, '가죽', 'a', 0, { ev: 4, dex: 1 }, 'shadow');
-iA('ar_plate0', '견습 판금 갑옷', 'armor', 3, 250, 4, '철', 'k', 150);
+iA('ar_plate0', '견습 판금 갑옷', 'armor', 3, 125, 4, '철', 'k', 150);
 iA('ar_scale', '비늘 갑옷', 'armor', 4, 250, 4, '철', 'ka', 1100, { dr: 1 });
 iA('ar_chain', '사슬 갑옷', 'armor', 5, 300, 4, '철', 'ka', 4500, { dr: 1 });
 iA('ar_bone', '뼈 갑옷', 'armor', 5, 150, 0, '뼈', 'ka', 0, { t: '가볍다' }, 'bone');
 iA('ar_orc', '검은엄니 사슬 갑옷', 'armor', 6, 300, 4, '오크 강철', 'ka', 0, { dr: 2 }, 'orc');
-iA('ar_oath', '서약단의 판금 갑옷', 'armor', 7, 450, 4, '은', 'k', [20000, 'A'], { dr: 2, udr: 10 });
-iA('ar_steel', '강철 판금 갑옷', 'armor', 8, 470, 4, '강철', 'k', [16500, 'S'], { dr: 3 }, 'steel');
-iA('ar_fsilver', '서리은 판금 갑옷', 'armor', 10, 250, 4, '서리은', 'k', 0, { dr: 4, t: '가볍다' });
-iA('ar_obsid', '흑요석 판금 갑옷', 'armor', 12, 420, 4, '흑요석', 'k', 0, { dr: 5 });
-iA('ar_fallen', '타락한 기사단의 판금 갑옷', 'armor', 12, 400, 4, '흑요석', 'k', 0, { dr: 5 }, 'fallen');
+iA('ar_oath', '서약단의 판금 갑옷', 'armor', 7, 225, 4, '은', 'k', [20000, 'A'], { dr: 2, udr: 10 });
+iA('ar_steel', '강철 판금 갑옷', 'armor', 8, 235, 4, '강철', 'k', [16500, 'S'], { dr: 3 }, 'steel');
+iA('ar_fsilver', '서리은 판금 갑옷', 'armor', 10, 125, 4, '서리은', 'k', 0, { dr: 4, t: '가볍다' });
+iA('ar_obsid', '흑요석 판금 갑옷', 'armor', 12, 210, 4, '흑요석', 'k', 0, { dr: 5 });
+iA('ar_fallen', '타락한 기사단의 판금 갑옷', 'armor', 12, 200, 4, '흑요석', 'k', 0, { dr: 5 }, 'fallen');
 // ---- 투구
 iA('hm_cap', '가죽 모자', 'helm', 1, 0, 4, '가죽', 'kam', 60);
 iA('hm_iron', '철 투구', 'helm', 1, 0, 4, '철', 'ka', 500);
@@ -1788,7 +1788,7 @@ iA('sd_lizard', '리자드족 방패', 'shield', 3, 80, 4, '비늘', 'k', 0, { e
 iA('sd_fsilver', '서리은 방패', 'shield', 4, 60, 4, '서리은', 'k', 0, { mr: 5, t: '가볍다' });
 iA('sd_garg', '가고일 방패', 'shield', 5, 250, 4, '돌', 'k', 0, { t: '받는 원거리 피해 −5%' });
 // 봉인의 방어구: 같은 부위 국민템보다 AC가 1 낮고 MR이 붙는다. 세트가 아니라 부위마다 골라 낀다. 몬스터 드랍 전용, 강화 1당 MR +1 (mrE)
-iA('ar_mrplate', '봉인의 판금 갑옷', 'armor', 7, 470, 4, '강철', 'k', 0, { mr: 6 });
+iA('ar_mrplate', '봉인의 판금 갑옷', 'armor', 7, 235, 4, '강철', 'k', 0, { mr: 6 });
 iA('ar_mrchain', '봉인의 사슬 갑옷', 'armor', 6, 150, 4, '철', 'ka', 0, { mr: 6 });
 iA('gl_mr', '봉인의 장갑', 'gloves', 1, 0, 4, '철', 'kam', 0, { mr: 3 });
 iA('bt_mr', '봉인의 장화', 'boots', 2, 0, 4, '철', 'kam', 0, { mr: 3 });
@@ -2282,8 +2282,6 @@ const LOOK = { sw_thunder: 'sw_witch', sw_app: 'sword_basic', sw_kobold: 'sw_min
 for (const k in LOOK) IT[k].ic = ['w_' + LOOK[k], LOOKF[k]]; IT.sw_app.ic = ['w_sw_app'];   /* its own picture; in the hand still the look above */
 // 방어구·장신구는 아이템마다 전용 아이콘 (tools/icons/gear.py). 시험용 벨트만 가죽 벨트 그림을 빌려 쓴다.
 for (const k in IT) if (/^(ar|hm|ck|sh|gl|bt|nk|rg|er|bl)_/.test(k) || k === 'sd_wood') IT[k].ic = ['a_' + (k === 'bl_test' ? 'bl_leather' : k)];
-/* 봉인의 방어구는 전용 그림이 아직 없어 강철 · 사슬 그림을 푸른 빛으로 물들여 빌려 쓴다 */
-{ const F = 'sepia(.38) hue-rotate(185deg) saturate(1.5) brightness(1.08)'; IT.ar_mrplate.ic = ['a_ar_steel', F]; IT.ar_mrchain.ic = ['a_ar_chain', F]; IT.gl_mr.ic = ['a_gl_steel', F]; IT.bt_mr.ic = ['a_bt_steel', F]; }
 function iIcon(id) { const it = IT[id]; if (it.ic) return icoF(it.ic[0], it.ic[1]); if (it.k === 'mat') return icoF('mat_' + id);   // painted 3D material icons (tools/icons/matitems.py)
   let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360; const soft = /천|가죽|나무/.test(it.mat);
   const n = it.k === 'wpn' ? (/bow/.test(it.wt) ? 'eq_longbow' : it.wt === 'staff' ? 'eq_crystal_staff' : 'eq_sword') : it.k === 'helm' ? (it.mat === '천' ? 'eq_mage_hood' : it.mat === '가죽' ? 'eq_leather_hood' : 'eq_steel_helm') : it.k === 'armor' ? (it.mat === '천' ? 'eq_mage_robe' : it.mat === '가죽' ? 'eq_ranger_armor' : 'eq_plate_armor')
@@ -4196,7 +4194,7 @@ function chainLatch(F) { const T = F.m, back = () => { F.st = 3; F.ht = F.age; F
 /* one person dragged by another's chain, by the server's word (bd): the chain of the one who threw it goes taut, the body slides in, and the links close round it for as long as it is bound. Bound, one may strike and drink, but not walk, leap, blink or read a scroll home */
 function chainPc(o) { const a = o.k === LIV.id ? P : LIV.ents.get(o.k), e = o.q === LIV.id ? P : LIV.ents.get(o.q), f = o.f / 1000, r = o.r / 1000, x0 = o.x0 / 100, z0 = o.z0 / 100, x1 = o.x / 100, z1 = o.z / 100, ux = Math.sin(o.a), uz = Math.cos(o.a), L = Math.hypot(x1 - x0, z1 - z0);
   let F = null; for (const q of fx) if (q.t === 'kchain' && !q.big && q.src === a && q.life - q.age > 0.05) F = q; if (F && e) { F.gh = 0; F.bd = 1; F.m = e; F.st = 2; if (F.lt == null) F.lt = F.age; F.ht = null; F.life = F.age + f + 0.6; skAfter(f, () => { F.st = 3; F.ht = F.age; }); }
-  if (!e || e.dead) return; if (e === P && Math.hypot(P.x - x0, P.z - z0) > 20) { teleport(x1, z1, ''); P.bindU = clock + f + r; log(`${a && a.name ? a.name + '의' : '갈고리'} 사슬에 붙잡혀 떠나지 못했습니다.`); return; }   /* he had just gone (a scroll, a jump) while the chain was already on him */ SND.play('chainpull', e.x, e.z); if (L > 1.2 && DEC.length < 24) DEC.push({ x: x0, z: z0, r: 0.5, rot: 0, age: 0, hot: 0.1, life: 7, fur: { x0, z0, x1, z1, t: 0, dur: f, ux, uz }, L: L + 0.3, w: 0.95, an: Math.atan2(uz, ux) });
+  if (!e || e.dead) return; if (e === P && Math.hypot(P.x - x0, P.z - z0) > 20) { const C = P.cst; if (C && !C.go) { P.cool = 0; (P.csB = csOwed(C.id)).push({ id: C.id, mp: C.mp, t: clock }); } teleport(x1, z1, ''); P.bindU = clock + f + r; log(`${a && a.name ? a.name + '의' : '갈고리'} 사슬에 붙잡혀 떠나지 못했습니다.`); return; }   /* he had just gone (a scroll, a jump) while the chain was already on him */ SND.play('chainpull', e.x, e.z); if (L > 1.2 && DEC.length < 24) DEC.push({ x: x0, z: z0, r: 0.5, rot: 0, age: 0, hot: 0.1, life: 7, fur: { x0, z0, x1, z1, t: 0, dur: f, ux, uz }, L: L + 0.3, w: 0.95, an: Math.atan2(uz, ux) });
   const D = { x0: e === P ? P.x : x0, z0: e === P ? P.z : z0, x1, z1, t: 0, dur: f, pull: 1 };
   if (e === P) { P.dash = D; P.hop = 0; P.aim = null; P.goal = null; P.path = null; P.pick = null; P.talk = null; P.rv = null; P.dir = dirOf(ux, uz); if (KA.hit) { P.anim = 'hit'; P.t = 0; P.hitP = 0; } else P.anim = 'idle'; P.bindU = clock + f + r; shake = Math.max(shake, 7); HIT.stop = Math.max(HIT.stop, 0.05); log(`${a && a.name ? a.name + '의' : '갈고리'} 사슬에 끌려갑니다.`); } else e.btp = D;
   skAfter(f, () => { if (e.dead) return; if (r > 0.1) addFx({ t: 'kbind', m: e, x: x1, z: z1, life: r + 0.8, tie: r + 0.05, ux, uz }); SND.play('chainbind', x1, z1); if (e === P || a === P) shake = Math.max(shake, 4); for (let j = 0; j < 5; j++) { const an = j * 1.2566; addFx({ t: 'kdust', sd: Math.random() * 6.28, x: x1 + Math.cos(an) * 0.5, z: z1 + Math.sin(an) * 0.5, life: 0.7, r: 0.5 }); } }); }
@@ -4370,15 +4368,15 @@ function csAt(A, all, t) { const L = csSeq(A, all); for (let i = 0; i < L.length
 function csF(e, C) { const ka = e.ka || KA, A = ka[C.m]; if (!A) return frameOf({ ms: C.all * 1000 / (ka.skill.n || 8), n: ka.skill.n || 8 }, C.t * 1000)[0]; const f = csAt(A, C.all, C.t * 1000); return csKA(e) ? f : qkOld(ka, f, A); }
 function csGo(id, pay, fn) { const M = CSM[id], k = cspd(), A = KA[M[0]], m0 = P.mp; if (pay) pay(); P.csE = null; P.cool = Math.max(P.cool, csFr({ all: M[1], at: M[2] }) / k); P.anim = 'skill'; P.t = 0; P.done = { 4: 1, 2: 1, 5: 1 }; P.swing = id; P.csN = null; P.arT = 0;   /* the next marked spell may follow at once when this one is through */
   P.csB = csOwed(id); P.cst = { id, mp: pay ? m0 - P.mp : skMp(SKI[id]), m: M[0], all: M[1], at: M[2], k, t: 0, go: 0, aq: AUTOQ, nw: A && IMG['h_' + A.r] ? 1 : 0, fn }; csStrip(A); csSheet(M[0]); SND.play('cast', P.x, P.z, true); csTell(id, P.x, P.z, 1); }
-const drSeen = m => { if (m.g && m.q === LIV.id) P.drG = m.g; };   /* which drag I have seen last: said with every casting begun, the server compares it with its own */
+const drSeen = m => { if (m.g && m.q === LIV.id) P.drG = Math.max(P.drG || 0, m.g); };   /* which drag I have seen last: said with every casting begun, the server compares it with its own */
 function csTell(id, x, z, b) { const k = SKNET.indexOf(id); if (k < 0 || !LIV || !LIV.ws) return; const o = { t: 'sk', s: lvNow(), k, x: Math.round(x * 100), z: Math.round(z * 100) }; if (b) { o.b = 1; o.g = P.drG || 0; const a = livAp(), j = JSON.stringify(a); if (LIV.up && j !== LIV.apK) { LIV.apK = j; livSend(Object.assign({ t: 'ap' }, a)); } }   /* how fast goes ahead of it if it has just changed: the others run the motion at it */ livSend(o); }
 /* mine, each frame. fn lets the spell go and says where it went (0: nowhere) */
 function csTick(dt) { csOne(); const E = P.csE; if (E && (P.anim !== 'idle' || P.dead || P.dash || (E.t += dt * E.k) >= E.all)) P.csE = null; const C = P.cst; if (!C) return; if (P.dead || P.dash || !csOn(P)) { const fr = C.t >= csFr(C) && !P.dead && !P.dash, q = fr ? P.csN : null; if (fr && C.go && P.anim === 'idle') P.csE = C; P.cst = P.csN = null; if (!C.go && !P.dead && P.dash) { P.cool = 0; (P.csB = csOwed(C.id)).push({ id: C.id, mp: C.mp, t: clock }); if (!LIV || !LIV.on) csBack(C.id); } if (q && known(q)) useSkill(q); return; }
   C.t += dt * C.k; if (!C.go && C.t >= C.at) { C.go = 1; const a = AUTOQ; let q; AUTOQ = C.aq; try { q = C.fn(); } finally { AUTOQ = a; } /* one that cast itself says nothing, as at the press */ if (q) csTell(C.id, q.x, q.z); } P.t = C.t * 1000; }
 /* given back: the mana and the cooldown of one broken off before it was let go, once. The word of it may come before or after the chain itself */
 /* P.csB: what was broken off and may still come back, by spell, for 3 s; another spell cast meanwhile changes nothing of it */
-const csOwed = id => (P.csB || []).filter(b => b.id !== id && clock - b.t < 3);
-function csBack(id) { const C = P.cst, B = (P.csB || []).find(b => b.id === id); let o = null; if (C && C.id === id && !C.go) { o = C; csOff(); } else if (B && clock - B.t < 3) o = B; if (!o) return; P.csB = csOwed(id); P.mp = Math.min(ST.maxMp, P.mp + o.mp); if (SK[id]) SK[id].t = 0; }
+const CSLATE = 15, csOwed = id => (P.csB || []).filter(b => b.id !== id && clock - b.t < CSLATE);   /* CSLATE: how long the word may take on a line held up. Every casting broken off is answered once, and one begun anew drops the old */
+function csBack(id) { const C = P.cst, B = (P.csB || []).find(b => b.id === id); let o = null; if (C && C.id === id && !C.go) { o = C; csOff(); } else if (B && clock - B.t < CSLATE) o = B; if (!o) return; P.csB = csOwed(id); P.mp = Math.min(ST.maxMp, P.mp + o.mp); if (SK[id]) SK[id].t = 0; }
 /* broken off: by a blink, or taken elsewhere */
 function csOff() { P.csE = null; if (!P.cst) return; if (csOn(P)) { P.anim = 'idle'; P.t = 0; P.cool = 0; } P.cst = P.csN = null; }
 /* another skill pressed meanwhile waits for the end of it: the last one pressed */
@@ -5374,7 +5372,7 @@ function kchRope(o, a, b, len) { let R = o.R; if (!R || !(Math.hypot(R.a[0] - a[
 const kchLn = (e, v) => { if (e) { e.ln = v; e.lnU = fno + 2; } };
 const leanOn = e => { if (!e.ln || !(e.lnU >= fno) || e.dead) return 0; const X = sx(e.x), Y = sy(e.z, 0); g.save(); g.translate(X, Y); g.rotate(e.ln); g.translate(-X, -Y); return 1; };
 /* where a knight's sword hand is in every picture of the seven sheets (tools/fx/khand.py): six signs a picture, across, up and forward of the body in game metres, two digits to the base 36 each, (v + 3.2) * 200 */
-const KHD = { knight_m: ['dtpmgrdspmgrdrprgpdvpzggdsq9gfdsqigadqqng8dpqwg7dqr1g3dnr1g3dpqzg3dpqwg0dmqrg7dmqlgadmqcgddkq8gidkq1gkdppvgmdnpsgrdqpmgu', 'fbq9j9fdqjjtfiqtkeflqvkmflqtkhfcqgjyfeqcjefaqdiff8qdhhf9qagsfbq6gafhq6g6fjq3gafaprglf8pshff9q1ih', 'ehr7eyfvubdmghvwdhfixnejf7yafveiyihie4ygjzesxsmlg5vhothurqoyjnpln1kqpsl7kspkkdhtqaljenqbisdopugz', 'gir9bqccrgfzims9nsilrdfsk7qgh7h7rmljegqfexl8rne0l4qxiqkypshoglozfne7plgn', 'dzpwg2fcqvduf2rudlfmqydgfkqedifgqae9eyq0fvduprgs', 'datzh0dipyhjeqpol8g4phmthakxjxf7msbbickj76iyj38z', 'dwpkgtcgqihacyopkqg5ldkxgal8kwg8l8kydfo8kyc9qkhh'], knight_f: ['ezpffsf0pgfrf2pifof2phfpf3phfqf3pifsf4pifvf4pgfwf5pgfrf4pifqf2pifpf1pgfp', 'f1p9idf4pfinf9phj3fdpgjmffpfjnfdpajifbp6iqf9p3i8f4p7hkf1p5gueup8g7eup5fuezp0fpf1p1fvetowgleup4hi', 'fhskebfjwjegeaxgibfawcn7i8qtonjxoqmal1oykukvouk9i4pmlmf8pojfe1phhmdxp4gx', 'drp5emggqtc0drqkdwcrq3kcj2r5ndispog9hgqxlifupidwlermezlhr4irj4ohfpejoygh', 'ghpeeof2qdfndaquhbczqoi5dnqwgkerqleyfzplergqpfen', 'g7qtj2ezrei2enqsibeqnij9f6jwkwgej2mgg5iqk3fuiji7', 'ezpgfpe2psh3eho0k2gyl9kqh3l6kqh3l7kreonmkbdzpqh7'] };
+const KHD = { knight_m: ['dtpmgrdspmgrdrprgpdvpzggdsq9gfdsqigadqqng8dpqwg7dqr1g3dnr1g3dpqzg3dpqwg0dmqrg7dmqlgadmqcgddkq8gidkq1gkdppvgmdnpsgrdqpmgu', 'fbq9j9fdqjjtfiqtkeflqvkmflqtkhfcqgjyfeqcjefaqdiff8qdhhf9qagsfbq6gafhq6g6fjq3gafaprglf8pshff9q1ih', 'ehr7eyfvubdmghvwdhfixnejf7yafveiyihie4ygjzesxsmlg5vhothurqoyjnpln1kqpsl7kspkkdhtqaljenqbisdopugz', 'gir9bqccrgfzims9nsilrdfsk7qgh7h7rmljegqfexl8rne0l4qxiqkypshoglozfne7plgn', 'dzpwg2fcqvduf2rudlfmqydgfkqedifgqae9eyq0fvduprgs', 'datzh0dipyhjeqpol8g4phmthakxjxf7msbbickj76iyj38z', 'dwpkgtcgqihacyopkqg5ldkxgal8kwg8l8kydfo8kyc9qkhh'], knight_f: ['ezpffsf0pgfrf2pifof2phfpf3phfqf3pifsf4pifvf4pgfwf5pgfrf4pifqf2pifpf1pgfp', 'ezp5iif5pcj0fcpejjfepdjpfgpcjnfap7j8f8ozilf6p1hyf3p2h8exp3giesp5g1evp3fof1oyfqf0owfxerosgnesp0hk', 'fhskebfjwjegeaxgibfawcn7i8qtonjxoqmal1oykukvouk9i4pmlmf8pojfe1phhmdxp4gx', 'drp5emggqtc0drqkdwcrq3kcj2r5ndispog9hgqxlifupidwlermezlhr4irj4ohfpejoygh', 'ghpeeof2qdfndaquhbczqoi5dnqwgkerqleyfzplergqpfen', 'g7qtj2ezrei2enqsibeqnij9f6jwkwgej2mgg5iqk3fuiji7', 'ezpgfpe2psh3eho0k2gyl9kqh3l6kqh3l7kreonmkbdzpqh7'] };
 /* the same place in the world, for the picture and the heading that were drawn last: turned like the body, seen by the camera the sheets were made with (15.34 m off, 0.5066 rad down on 1.38 m), then leaned with it. null: no such table (another shape, not drawn yet) */
 function kchGrip(e) { const T = KHD[e === P ? LK : e.type], s = T && e.khr != null && !e.mor && !e.mo0 ? T[e.khr] : null, i = e.khf * 6; if (!s || i + 6 > s.length) return null; const n = k => parseInt(s.slice(i + k, i + k + 2), 36) / 200 - 3.2, x = n(0), y = n(2) - 1.3805, z = n(4), a = (e.dir || 0) * Math.PI / 4, c = Math.cos(a), sn = Math.sin(a), Z = z * c - x * sn; KGL.z = Z;
   const m = 1 / (1 - (y * 0.4852 + Z * 0.8744) / (15.34 * e.khs)), X = (x * c + z * sn) * m, Y = (AY - CELL / 2) * HS / PPM + (y * 0.8744 - Z * 0.4852) * m, lc = Math.cos(e.khl), ls = Math.sin(e.khl); return [e.x + X * lc + Y * ls, Math.max(0.05, (Y * lc - X * ls + Z * SP) / CP), e.z + Z]; }
@@ -9032,7 +9030,7 @@ if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm 
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
   // ui/dragon.js begins when its style sheet is here, and sets the class dg itself. One that fails is asked for again with the waits of loadScript; until it comes the older interface stands whole: never the new sheet without its bars
   let was = document.documentElement.classList.contains('dg'); DGC.see = () => { const on = document.documentElement.classList.contains('dg'); if (on === was) return; was = on; resize(); invFit(); };
-  const go = n => loadScript('ui/dragon.js?v=443', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
+  const go = n => loadScript('ui/dragon.js?v=444', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
   DGC.then(() => setTimeout(go, 0, 0)); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 /* up again in the town: by the button, or by the server when the line had dropped while the hero lay there */
@@ -9552,7 +9550,7 @@ function livConnect() {
   ws.onopen = () => { LIV.up = true; const a = livAp(); LIV.apK = JSON.stringify(a); LIV.vwK = ''; livSend({ t: 'hi', s: lvNow(), v: 1, hv: 1, tok: ONL.tok(), cid: S.cid, x: Math.round(P.x * 100), z: Math.round(P.z * 100), d: P.dir, ap: a, det: detV(), sid: ONL.sid, from: ONL.from, re: LIV.joined ? 1 : 0 }); };
   ws.onmessage = e => { LIV.rx = performance.now(); let m; try { m = JSON.parse(e.data); } catch (er) { return; } livMsg(m); };
   ws.onerror = () => {};
-  ws.onclose = () => { if (LIV.ws !== ws) return; const was = LIV.on; LIV.ws = null; LIV.up = LIV.on = false; livClear(); if (was) { if (DN.on) dnGone(); else log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); } livRetry(); };
+  ws.onclose = () => { if (LIV.ws !== ws) return; const was = LIV.on; LIV.ws = null; LIV.up = LIV.on = false; for (const b of P.csB || []) csBack(b.id); livClear(); if (was) { if (DN.on) dnGone(); else log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); } livRetry(); };
 }
 // ---- player against player and 성향 (online only; the server judges everything: server/src/pvp.js). The client names one player per blow (ph),
 //   draws what the server answers (pa: what my blow took · ph: a blow on me · pn: why not) and shows the names: 평범 · 보라 (struck first) · 카오틱 (red).

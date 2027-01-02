@@ -192,7 +192,7 @@ class Admin {
   handle(req, res) {
     const url = (req.url || '/').split('?')[0]; if (url !== '/admin' && !url.startsWith('/admin/')) return false; if (!this.on) return false;
     if (this.ips && !this.ips.has(this.ipOf(req))) return false;
-    this.serve(req, res, url).catch(e => { if (!res.headersSent) this.send(res, e.code || 500, { err: e.code ? e.message : 'server' }); if (!e.code) console.error('[admin]', e); });
+    this.serve(req, res, url).catch(e => { const c = e && Number.isInteger(e.code) && e.code >= 400 && e.code < 600 ? e.code : 0; if (!res.headersSent && !res.destroyed) this.send(res, c || 500, { err: c ? e.message : 'server' }); if (!c) console.error('[admin]', e); });
     return true;
   }
   async serve(req, res, url) {

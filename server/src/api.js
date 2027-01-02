@@ -77,7 +77,7 @@ class Api {
     this.origins = cfg.ORIGINS ? new Set(cfg.ORIGINS.split(',').map(s => s.trim())) : null;
     this.authIp = new Map();   // ip -> bucket for register/login (brute force)
     this.callAcc = new Map();  // account -> bucket for everything else
-    this.gcT = setInterval(() => { this.db.gc(); const now = Date.now() / 1000;
+    this.gcT = setInterval(() => { try { this.db.gc(); } catch (e) { console.error('[gc]', e.message); } const now = Date.now() / 1000;
       for (const m of [this.authIp, this.callAcc, this.opAcc]) for (const [k, b] of m) if (b.full && b.full(now)) m.delete(k); }, 10 * 60 * 1000);
     this.gcT.unref();
   }

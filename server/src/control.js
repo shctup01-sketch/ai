@@ -87,7 +87,7 @@ class Control {
 
   // the same sum on the running server: a hundred characters at a time with a pause between, so that nobody's game waits for it (every save is opened: 70 ms at 5,000 characters in one go)
   totalSoft(t) { if (this.summing) return; const by = {}; let at = 0; this.summing = 1;
-    const step = () => { let L; try { L = this.all("SELECT rowid r, srv, json_extract(data, '$.gold') g FROM chars WHERE rowid > ? ORDER BY rowid LIMIT 100", at); for (const r of L) { at = r.r; by[r.srv] = (by[r.srv] || 0) + (Number(r.g) || 0); }
+    const step = () => { let L; try { L = this.all("SELECT rowid r, srv, CASE WHEN json_valid(data) THEN json_extract(data, '$.gold') END g FROM chars WHERE rowid > ? ORDER BY rowid LIMIT 100", at); for (const r of L) { at = r.r; by[r.srv] = (by[r.srv] || 0) + (Number(r.g) || 0); }
         if (L.length === 100) { setTimeout(step, 20).unref(); return; }
         for (const s in by) this.d.prepare('INSERT OR REPLACE INTO ruen_total (day, srv, sum) VALUES (?, ?, ?)').run(dayOf(t), s, Math.round(by[s])); } catch (e) { if (!/not open/.test(e.message)) console.error('[control] total', e.message); } this.summing = 0; };
     step(); }

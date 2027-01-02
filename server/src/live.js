@@ -135,7 +135,7 @@ class Live {
     this.max = cfg.MAX_PLAYERS | 0; this.cap = () => 0; this.isMaster = require('./master').isMaster; this.wentT = new Map();   /* cap: the operator's own limit (trial.js), 0 for none; wentT: account -> when it left */
     this.pvp = PVP.settings(cfg); this.pur = new Map(); this.war = new Map(); this.fights = new PVP.Fights(this.pvp.purple); this.R = Math.random; this.party = new Party(this); this.dev = new Devices(); this.sup = new Support(this); this.qf = new Quaff({ char: cid => { const r = this.db && this.db.char(cid); try { return r ? JSON.parse(r.data) : null; } catch (e) { return null; } } }); this.duel = new Duel(this); this.vt = new Vital(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
     this.pc = { ms: 0, max: 0, maxAll: 0, n: 0, total: 0, over: 0, at: 0 }; this.tickT = setInterval(() => this.beat(), 100); this.tickT.unref && this.tickT.unref();
-    this.cntT = setInterval(() => this.counts(), 10000); this.cntT.unref && this.cntT.unref();
+    this.cntT = setInterval(() => { try { this.counts(); } catch (e) { this.oops(e); } }, 10000); this.cntT.unref && this.cntT.unref();
   }
   // how many the world takes at once: the server's MAX_PLAYERS or the operator's limit, whichever is smaller (0: no limit)
   limit() { const c = +this.cap() || 0; return this.max && c ? Math.min(this.max, c) : this.max || c; }
@@ -189,8 +189,8 @@ class Live {
     this.all.add(p);
     p.helloT = setTimeout(() => { if (!p.id) ws.close(4001, 'hello timeout'); }, (c.HELLO_TIMEOUT_S || 10) * 1000);
     ws.on('pong', () => { p.alive = true; });
-    ws.on('message', (data, bin) => { try { this.onMsg(p, data, bin); } catch (e) { this.odd(p, e); } });
-    ws.on('close', () => this.leave(p));
+    ws.on('message', (data, bin) => { try { this.onMsg(p, data, bin); } catch (e) { this.odd(p, e); if (p.id && !(p.realm && p.realm.ps.get(p.id) === p)) { ws.close(4011, 'hello'); this.leave(p); } } });   /* one who came in only by half is not left standing there */
+    ws.on('close', () => { try { this.leave(p); } catch (e) { this.oops(e); } });
     ws.on('error', () => {});
   }
   // to everyone of a realm within r metres of a spot
@@ -199,9 +199,12 @@ class Live {
   sendText(p, s) { const ws = p.ws; if (ws.readyState !== 1) return; if (ws.bufferedAmount > (1 << 20)) { ws.terminate(); return; } ws.send(s); this.stats.out += s.length; }
   err(p, c) { this.send(p, { t: 'err', c }); }
   // a word that could not be worked through is answered like one that could not be read; at most one a minute is written down
-  odd(p, e) { const now = Date.now() / 1000; this.stats.odd = (this.stats.odd || 0) + 1; if (now - (this.oddT || 0) > 60) { this.oddT = now; console.error('live:', e && e.stack || e); } this.err(p, 'bad_msg'); }
+  odd(p, e) { this.oops(e); this.err(p, 'bad_msg'); }
+  // something went wrong in one place: written down, at most once a minute, and the world goes on
+  oops(e) { const now = Date.now() / 1000; this.stats.odd = (this.stats.odd || 0) + 1; if (now - (this.oddT || 0) > 60) { this.oddT = now; console.error('live:', e && e.stack || e); } }
+  capTry(p, row) { try { this.capSet(p, row); } catch (e) { this.oops(e); } }
 
-  onMsg(p, data, bin) {
+  onMsg(p, data, bin) { if (p.out) return;   /* put out already: what was still on its way counts no more */
     const now = Date.now() / 1000; p.last = now; this.stats.msgs++;
     if (!p.bucket.take(now)) { if (now - p.dropT > 10) p.drops = 0; p.dropT = now; if (++p.drops > 200) p.ws.close(4008, 'rate'); return; }   /* a phone that stood still says a second of words at once: that is forgotten again, a flood is not */
     const m = bin ? null : decode(data); if (!m) return this.err(p, 'bad_msg');
@@ -474,12 +477,13 @@ class Live {
     if (this.full(acc)) return this.err(p, 'full');
     // one character per account in the world: the older connection makes way
     // a page that only comes back (a phone that wakes) does not push out the one that is being played, nor does one with a copy older than what was played since
+    const dir = (m.d | 0) & 7, look = cleanAp(m.ap, row.ch), tmI = tmIn(m.s), det = this.detOf(row, m.det);   /* read first: what cannot be read stops it before anything has changed */
     const old = this.byAcc.get(acc), no = () => { this.send(p, { t: 'bye', c: 'else' }); p.ws.close(4009, 'else'); this.leave(p); };
     if (m.sid) { if (old && m.re && old.sid !== m.sid) return no(); const d = JSON.parse(row.data), was = (d._sv || {}).sid; if (!E.holds(d, m)) return no(); if (d._sv.sid !== was) { this.db.saveChar(acc, row.cid, d); row.data = JSON.stringify(d); } p.sid = m.sid; }
     if (old) { this.send(old, { t: 'bye', c: 'dup' }); old.ws.close(4009, 'dup'); this.leave(old); }
     clearTimeout(p.helloT);
     p.id = this.nextId++; p.sl = this.slots.length ? this.slots.pop() : this.nSl++; p.acc = acc; p.tok = m.tok; p.cid = row.cid; p.nm = row.nm; p.realm = this.realm(row.srv);
-    p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.tm = tmIn(m.s); p.tA = Date.now(); p.fillT = Date.now() / 1000 + 3; p.ch = row.ch; p.det = this.detOf(row, m.det);
+    p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = dir; p.ap = look; p.tm = tmI; p.tA = Date.now(); p.fillT = Date.now() / 1000 + 3; p.ch = row.ch; p.det = det;
     // back in the world: where the server last saw this character, unless the client starts at a place anyone may be sent to
     // A character the server has never seen starts where new characters and arrivals do (the client's word only if it is such a place), else at the first town.
     let lp = this.lastPos.get(row.cid), moved = false; if (!lp && this.posQ) { const r = this.posQ.get.get(row.cid); if (r && (this.terrain ? this.terrain.keeps(r.map, r.x / 100, r.z / 100) : !(r.map | 0))) lp = [Number(r.x), Number(r.z)]; }
@@ -500,10 +504,10 @@ class Live {
 
   leave(p) {
     if (p.id && p.px && this.all.has(p)) { try { this.pxCount(p); } catch (e) { console.error('[live] pixie:', e.message); } }
-    if (!this.all.delete(p)) return; clearTimeout(p.helloT); if (!p.id) return; this.dev.left(p, Date.now() / 1000); if (p.g) this.vt.out(p); if (p.hold) this.holdEnd(p, Date.now() / 1000);
+    if (!this.all.delete(p)) return; p.out = 1; clearTimeout(p.helloT); if (!p.id) return; this.dev.left(p, Date.now() / 1000); if (p.g) this.vt.out(p); if (p.hold) this.holdEnd(p, Date.now() / 1000);
     const lies = (p.dead || p.down) && !p.du; if (p.dead || p.down) { this.lay.set(p.cid, p.du ? 0 : p.down && !p.sawDead ? 2 : 1); if (this.lay.size > 5000) this.lay.delete(this.lay.keys().next().value); } else if (p.up) this.lay.delete(p.cid);
-    if (this.rec) this.rec.sessEnd(p.cid);
-    this.party.gone(p, Date.now() / 1000); this.duel.gone(p); const r = p.realm, at = lies && this.terrain ? this.startCm() : [p.x, p.z]; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, at); this.posKeep(p, at); if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
+    if (this.rec) try { this.rec.sessEnd(p.cid); } catch (e) { this.oops(e); }
+    this.party.gone(p, Date.now() / 1000); this.duel.gone(p); const r = p.realm, at = lies && this.terrain ? this.startCm() : [p.x, p.z]; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, at); try { this.posKeep(p, at); } catch (e) { this.oops(e); } if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
     if (this.byAcc.get(p.acc) === p) { this.byAcc.delete(p.acc); this.went(p.acc); }
     const k = r.id + ':' + p.nm.toLowerCase(); if (this.byName.get(k) === p) this.byName.delete(k);
     this.slots.push(p.sl); for (const q of r.ps.values()) if (p.sl << 2 < q.sn.length && q.sn[p.sl << 2] === p.id) q.sn[p.sl << 2] = 0; for (const q of r.ps.values()) if (q.seen.delete(p.id)) (q.gone || (q.gone = [])).push(p.id);
@@ -529,7 +533,7 @@ class Live {
   // 10 Hz: each client gets who came into its view, who moved, who left
   // one beat, and how it went: how long it took, and whether it came far too late (over a quarter of a second: the machine cannot keep up)
   stir(q) { stir(q); }
-  beat() { const c = this.pc, t0 = performance.now(); if (c.at && t0 - c.at > 350) { c.over++; this.slowSay(t0); } c.at = t0; this.tick(); const ms = performance.now() - t0; c.n++; c.total += ms; c.ms = c.ms * 0.95 + ms * 0.05; if (ms > c.max) c.max = ms; if (ms > c.maxAll) c.maxAll = ms; }
+  beat() { const c = this.pc, t0 = performance.now(); if (c.at && t0 - c.at > 350) { c.over++; this.slowSay(t0); } c.at = t0; try { this.tick(); } catch (e) { this.oops(e); } const ms = performance.now() - t0; c.n++; c.total += ms; c.ms = c.ms * 0.95 + ms * 0.05; if (ms > c.max) c.max = ms; if (ms > c.maxAll) c.maxAll = ms; }
   // the machine cannot keep up (a new version being read, a copy of the saves): three beats that came late within 15 s, and the players are told that it is the server and not their line. Once in ten minutes at most
   slowSay(t) { const L = this.late || (this.late = []); L.push(t); while (L.length && t - L[0] > 15e3) L.shift(); if (L.length < 3 || this.slowT && t - this.slowT < 600e3) return; this.slowT = t; L.length = 0; for (const p of this.all) if (p.id) this.send(p, { t: 'sl' }); }
   // tickMs: moving average; tickMax: the worst since somebody asked last; tickTotalMs / ticks: the exact average between two calls
@@ -538,7 +542,7 @@ class Live {
     this.tk++; if (this.tk % 5 === 0) this.party.tick(Date.now() / 1000);
     if (this.tk % 10 === 4 && this.spoils) this.spoils.tell(this.all, (p, o) => this.send(p, o), this.gidOf);   /* what lies on the ground near each (ops.js) */
     for (const r of this.realms.values()) { if (!r.wild || !r.ps.size) continue; const ps = [...r.ps.values()];
-      for (const p of ps) if ((p.id + this.tk) % 50 === 0) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* each player once every 5 s, spread over the ticks instead of everyone in one */
+      for (const p of ps) if ((p.id + this.tk) % 50 === 0) { const row = this.db.char(p.cid); if (row) this.capTry(p, row); }   /* each player once every 5 s, spread over the ticks instead of everyone in one */
       const now = Date.now() / 1000;
       for (let [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); this.petHurt(q, v, now); continue; }
         if (k[0] === 'd' && k[1] === 'b' && k[2] === ':') { const b = LK[k.slice(3)] | 0; (q.afG || (q.afG = {}))[b] = now + DBT; this.send(q, { t: 'db', id: mob.id, k: k.slice(3), lv: mob.lv }); continue; }   /* a debuff that took: the client shows and runs it */
@@ -578,7 +582,7 @@ class Live {
   downSay(one) { if (!this.downAt) return; const o = encode({ t: 'dn', s: Math.max(0, Math.ceil((this.downAt - Date.now()) / 1000)) }); if (one) return this.sendText(one, o); for (const p of this.all) if (p.id) this.sendText(p, o); }
   counts() { if ((this.cntN = (this.cntN | 0) + 1) % 3 === 0) this.saveAll(); for (const r of this.realms.values()) { const o = encode({ t: 'cnt', n: r.ps.size }); for (const p of r.ps.values()) this.sendText(p, o); } }
   // the owner set something: every page in the world hears of it at once
-  gearSet() { const L = this.db ? [...this.all].filter(p => p.id && p.cid) : [], go = () => { for (const p of L.splice(0, 50)) { if (!this.all.has(p)) continue; const row = this.db.char(p.cid); if (row) this.capSet(p, row); } if (L.length) setImmediate(go); }; go(); }   /* fifty at a time: the world goes on in between */
+  gearSet() { const L = this.db ? [...this.all].filter(p => p.id && p.cid) : [], go = () => { for (const p of L.splice(0, 50)) { if (!this.all.has(p)) continue; const row = this.db.char(p.cid); if (row) this.capTry(p, row); } if (L.length) setImmediate(go); }; go(); }   /* fifty at a time: the world goes on in between */
   ownSay(o) { const s = encode(Object.assign({ t: 'own' }, o)); for (const p of this.all) if (p.id) this.sendText(p, s); }
   // the world is left at once by everyone of this account (its password was changed)
   kick(acc, why) { const p = this.byAcc.get(acc); if (!p) return 0; this.send(p, { t: 'bye', c: why }); try { p.ws.close(4010, why); } catch (e) {} this.leave(p); return 1; }

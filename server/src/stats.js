@@ -64,8 +64,7 @@ class Stats {
   tick() { const t = this.now(); if (this.census && t - this.last5 >= 300e3) { this.last5 = t; try { this.snap(this.census(), t); } catch (e) { console.error('[stats] census', e.message); } } this.flush(t); }
   // one transaction for everything gathered since the last time
   flush(t) { t = t || this.now(); const B = this.buf; if (!B.drop.length && !B.boss.length && !B.trade.length && !B.on.length && !this.ru.size && !this.kl.size) return;
-    this.d.exec('BEGIN IMMEDIATE');
-    try { for (const r of B.drop) this.q.drop.run(...r); for (const r of B.boss) this.q.boss.run(...r); for (const r of B.trade) this.q.trade.run(...r); for (const r of B.on) this.q.on.run(...r);
+    try { this.d.exec('BEGIN IMMEDIATE'); for (const r of B.drop) this.q.drop.run(...r); for (const r of B.boss) this.q.boss.run(...r); for (const r of B.trade) this.q.trade.run(...r); for (const r of B.on) this.q.on.run(...r);
       for (const [k, v] of this.ru) { const [day, srv, kind] = k.split('|'); this.q.ruen.run(+day, srv, kind, v); }
       for (const [k, v] of this.kl) { const [day, srv, mob] = k.split('|'); this.q.kill.run(+day, srv, mob, v); }
       if (t - (this.gcT || 0) > 3600e3) { this.gcT = t; this.q.gcS.run(t - 30 * DAY); this.q.gcO.run(t - 90 * DAY); this.q.gcK.run(dayOf(t) - 60); }
