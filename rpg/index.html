@@ -197,9 +197,6 @@ body:not(.pc) .cur { left: calc(50% - 24px); } body:not(.pc) .menu { gap: 1px; }
 .zban i { display: block; font-style: normal; font-family: "Noto Sans KR", sans-serif; font-size: calc(12px * var(--u, 1)); color: #b8a888; margin-top: 2px; text-shadow: 0 0 2px #000, 0 1px 3px #000; }
 .zban u { display: block; text-decoration: none; font-family: "Noto Sans KR", sans-serif; font-weight: 700; font-size: calc(14px * var(--u, 1)); line-height: 1.5; color: #ffd28a; margin-top: 5px; text-shadow: 0 0 3px #000, 0 1px 4px #000, 0 0 12px rgba(0,0,0,.9); } .zban u:empty { display: none; }
 .zban i.war { color: #e0907a; } .zban i.safe { color: #a8c88a; }
-/* 길잡이 글: 처음 겪는 순간의 한 줄 (TIP). 누르는 것을 막지 않는다 */
-.tipl { position: fixed; left: 50%; bottom: 25%; transform: translate(-50%, 4px); max-width: min(92vw, 940px); width: max-content; text-wrap: balance; padding: 7px 46px; box-sizing: border-box; text-align: center; word-break: keep-all; pointer-events: none; opacity: 0; transition: opacity .5s, transform .5s; z-index: 4; font-family: "Noto Sans KR", "Malgun Gothic", sans-serif; font-weight: 500; font-size: calc(15px * var(--u, 1)); line-height: 1.5; color: #e9dec6; text-shadow: 0 0 2px #000, 0 1px 3px #000; background: linear-gradient(90deg, transparent, rgba(8,7,6,.62) 16%, rgba(8,7,6,.62) 84%, transparent); }
-.tipl.on { opacity: 1; transform: translate(-50%, 0); } .tipl.ov { z-index: 6; } body:not(.pc) .tipl { font-size: 14px; bottom: 27%; padding: 5px 34px; } body:not(.pc) .tipl.ov { bottom: 2%; }
 .zban:before, .zban:after { content: ""; display: block; height: 1px; margin: 4px auto; width: 70%; background: linear-gradient(90deg, transparent, rgba(200,170,110,.75), transparent); }
 .dps { position: fixed; left: 50%; top: calc(64px * var(--u, 1)); transform: translateX(-50%); padding: 4px 12px; font-size: calc(12px * var(--u, 1)); color: #e8dcc0; background: rgba(12,9,7,.78); border: 1px solid rgba(160,130,80,.55); box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); pointer-events: none; opacity: 0; transition: opacity .4s; z-index: 3; white-space: nowrap; font-family: "Noto Sans KR", sans-serif; }
 .dps.on { opacity: 1; } .dps b { font-family: var(--nf); color: #f0c870; font-size: 1.15em; margin: 0 2px; } .dps span { color: #8a7a60; margin: 0 6px; }
@@ -1290,7 +1287,7 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   <button class="btn pri tap" id="revive">마을에서 부활</button>
 </div>
 <div class="modal" id="modal"><div class="dlg" id="dlg"></div></div>
-<div class="toast num stroke" id="toast"></div><div class="zban" id="zban"><b></b><i></i><u></u></div><div class="tipl" id="tipl"></div><div class="dps" id="dps"></div>
+<div class="toast num stroke" id="toast"></div><div class="zban" id="zban"><b></b><i></i><u></u></div><div class="dps" id="dps"></div>
 <div id="gate"><div class="gbg"><video id="gFilm" playsinline preload="none" disablepictureinpicture></video><i></i></div><div class="gvig"></div><div class="glogo"></div><div class="gskip">화면을 누르면 넘어갑니다</div><div class="gvig2"></div><div class="gfog"></div><canvas id="gfx"></canvas>
 <section class="gs" id="gTitle"><div id="gClosed" hidden><b>시험용 게임물 (베타 테스트)</b><small id="gClosedT">진행 내용은 정식 오픈 때 초기화됩니다</small><button class="gbtn" type="button" data-g="note">시험 안내</button></div><div class="gtap"><span>화면을 눌러 시작하세요</span></div>
  <form class="gpanel glog gin-up" id="gLogin" autocomplete="on"><i class="gk"></i><div class="gcrest"></div><div class="glh"><h4>로그인</h4></div>
@@ -6457,7 +6454,7 @@ function draw() {
   const HW = CELL * HS; let hx0 = sx(P.x) - AX * HS + HW * 0.3, hx1 = hx0 + HW * 0.4, hy0 = sy(P.z) - AY * HS + HW * 0.2, hy1 = sy(P.z);
   const HO = [], GM2 = [];
   let U = null;   // runs of one wall drawn together, then one pass over their joint rect
-  afGround(kx, ky); drawFxGround(kx, ky, L); g.setTransform(K, 0, 0, K, T0x, T0y);
+  afGround(kx, ky); drawFxGround(kx, ky, L); g.setTransform(K, 0, 0, K, T0x, T0y); if (window.GU) GU.ground(g);
   for (let li = 0; li < L.length; li++) { const it = L[li]; let R;
     if (it.s) { drawSp(it); if (it.glo) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = it.glo; drawSp(it); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }   /* glo: a flame, laid on once more as light, so its heart is almost white */ const r = rectOf(it.s, it.r); U = U ? [Math.min(U[0], r[0]), Math.max(U[1], r[1]), Math.min(U[2], r[2]), Math.max(U[3], r[3])] : r; const nx = L[li + 1]; if (nx && nx.s && nx.z === it.z) continue; R = U; U = null; }
     else if (it.gw) { gwDraw(it.gw, it.q, it.a); continue; }
@@ -6508,7 +6505,7 @@ function draw() {
     if (!cim && !cv) g.restore();
   }
   for (const q of GM2) mobSil(q[0], q[1]);
-  ghostHero(HO);
+  ghostHero(HO); if (window.GU) GU.top(g);
   for (const c of coins) { const X = sx(c.x), Y = sy(c.z, c.h), q = c.t * 13 + c.x * 31, f = Math.abs(Math.cos(q)), r = 0.075 * PPM; g.save(); g.translate(X, Y); g.rotate(Math.sin(q * 0.37) * 0.9); g.fillStyle = '#2c1f0c'; g.beginPath(); g.ellipse(0, 0.7, r, r * (0.22 + 0.7 * f), 0, 0, 6.283); g.fill(); g.fillStyle = f > 0.86 ? '#e6cf96' : f > 0.45 ? '#a98742' : '#6f5526'; g.beginPath(); g.ellipse(0, 0, r, r * (0.16 + 0.7 * f), 0, 0, 6.283); g.fill(); g.restore(); }   /* coins turning over as they fall: dull gold that catches the light when a face is turned this way */
   kchWorld(); drawClouds();
   skLit(); drawLight(); WKL.length = 0; lzWarm(); drawNight();
@@ -8008,6 +8005,7 @@ function drawNight() {
   }
   /* the monsters near the hero are made out in the dark: the night opens a little over each body within 3 m, farther off just so far that its outline is there, the same soft hole as a lamp's but thin and without its warmth */
   if (L > 0 && !P.dead) for (const m of nearMobs()) { const d = Math.hypot(m.x - P.x, m.z - P.z), k = smt((14 - d) / 4) * (0.3 + 0.7 * smt((6 - d) / 3)); if (k > 0) { const s = Math.max(1, (m.T && m.T.sc) || 1), R = 1.7 * PPM * s; lit.push([sx(m.x), sy(m.z) - 0.55 * s * CP * PPM, R, 3, MNEAR * k]); } }
+  if (L > 0 && window.GU) GU.lit(q => lit.push(q));
   if (L > 0) for (const [X, Y, r, , a, h] of FLN) lit.push([X, Y - h * CP * PPM, r * 0.9, 3, Math.min(1, a * 1.25)]);   /* and round a spell */
   /* on a phone the light of the region is multiplied into this layer and its own one stays away: every full-screen layer that blends costs a phone's graphics chip a whole pass, and by night there were two */
   const mul = LZ.on && !LZ.hi && !CR ? 1 : 0; NMUL = mul; lzEl(); KGL.nt = { f: fno, a: ca, c: LUM([cr, cg, cb]) / 255, L, lit };
@@ -8561,39 +8559,14 @@ const GEARLV = 20, gearOk = () => { const w = eqOf('wpn'); return !!w && (w.en |
 /* a land opened lately: told once on a device, to whoever is strong enough to go there, and only if the world has it */
 const NEWS = { id: 'crypt45', z: '하르벤 지하 묘실 5층', lv: 15, on: 0, t: ['하르벤 지하 묘실이 5층까지 열렸습니다. 4층은 28레벨, 5층은 31레벨부터 싸울 만합니다.', '5층 끝 도살자의 방에는 만티푸스가 있습니다. 쓰러뜨린 혈맹의 깃발이 그 방과 마을에 걸립니다.'] };
 function newsTell() { if (NEWS.on || !WORLD || S.lv < NEWS.lv || !WORLD.zones.some(z => z.n === NEWS.z)) return; NEWS.on = 1; try { if (localStorage.getItem('draen-news') === NEWS.id) return; localStorage.setItem('draen-news', NEWS.id); } catch (e) { } setTimeout(() => NEWS.t.forEach(t => log(t)), 2500); }
-/* 길잡이 글 (설계서 9장): 처음 겪는 순간에 한 줄이 뜨고, 해 보면 사라진다. 게임은 멈추지 않는다. 글마다 한 캐릭터에 한 번이고, 본 것은 이 기기에 적는다. 설정에서 끈다
-   [번호, 언제, 글, 해 보았나, 보이는 초]. 레벨 글(13, 14)은 다른 것보다 먼저 뜬다 */
-const TIP = { off: 0, c: null, s: null, cur: null, end: 0, next: 0, t: 0, x: 0, z: 0, still: 0, pots: null }; try { TIP.off = localStorage.getItem('draen-tipoff') === '1' ? 1 : 0; } catch (e) {}
-const tipNear = (r, f) => { let b = null, d = r; for (const m of mobs) { if (m.dead || m.kind !== 'wolf' || SUM.includes(m) || !MT[m.type] || MT[m.type].ani) continue; const q = Math.hypot(m.x - P.x, m.z - P.z); if (q < d && f(MT[m.type])) { d = q; b = m; } } return b; };
-const tipFight = () => !!(P.target && !P.target.dead && P.engage) || P.anim === 'atk' || P.anim === 'skill', tipOpen = () => $('modal').classList.contains('on');
-const TIPS = [
-  [13, () => S.lv >= 14 && S.lv < 16, '16레벨부터는 다른 사람이 공격할 수 있습니다. 쓰러지면 지닌 물건을 떨어뜨릴 수 있습니다.', null, 11],
-  [14, () => S.lv >= 16 && S.lv < 18, '이제부터는 다른 사람에게 공격받고 물건을 떨어뜨릴 수 있습니다.', null, 11],
-  [1, () => S.lv < 2 && ZN && ZN.safe && TIP.still > 5, '순간이동사에게 말을 걸면 첫 사냥터인 하르벤 앞들로 그냥 보내 줍니다. 걸어서는 북쪽 성문입니다.', () => TIP.still < 0.5, 12],
-  [2, () => S.lv < 3 && !NOATK() && !P.auto && !tipFight() && tipNear(9, () => 1), '몬스터를 누르면 싸웁니다.', tipFight, 10],
-  [3, () => S.lv < 3 && NOATK() && !P.auto && !tipFight() && tipNear(9, () => 1), '지팡이로 치지 않습니다. 아래의 기술을 누르십시오.', tipFight, 10],
-  [4, () => S.lv < 11 && drops.some(d => d.t > DPOP && IT[d.id] && !IT[d.id].st && !/^(use|mat)$/.test(IT[d.id].k) && Math.hypot(d.tx - P.x, d.tz - P.z) < 9), '쓸 만한 것이 떨어졌습니다. 주워서 가방에서 입으십시오.', () => !!P.pick, 9],
-  [5, () => S.lv < 16 && P.hp < ST.maxHp * 0.5 && potN() > 0, '물약은 지금 마시는 것입니다. 저절로 마시게 해 둘 수도 있습니다.', () => P.hp > ST.maxHp * 0.7, 8],
-  [6, () => S.lv < 16 && potN() <= 20 && TIP.pots > 20, '물약이 얼마 남지 않았습니다. 잡화 상인에게 들르십시오.', () => potN() > 20, 9],
-  [7, () => S.lv < 21 && WT.r >= 0.72 && WT.r < 0.82, '짐이 더 무거우면 싸울 수 없습니다. 마을에서 덜어 내십시오.', () => WT.r < 0.6, 10],
-  [8, () => S.lv < 16 && P.auto, '혼자서도 싸웁니다. 떨어진 것은 모두 줍습니다. 설정에서 고를 수 있습니다.', () => !P.auto, 10],
-  [9, () => S.lv >= 3 && S.lv < 5, '이제 해안 모래밭이 알맞습니다. 순간이동사에게 말을 걸면 바로 갑니다.', null, 9],
-  [10, () => S.lv < 16 && !P.auto && tipNear(11, T => T.lv >= S.lv + 6 && !T.boss), '저 몬스터는 아직 이릅니다.', null, 8],
-  [11, () => S.lv < 31 && tipOpen() && !!document.querySelector('#dlg [data-a^="en_"]:not(.off)'), '무기는 +6, 방어구는 대개 +4까지 안전합니다. 그 위에서 실패하면 사라집니다.', () => !tipOpen(), 12],
-  [12, () => P.dead && S.lv < 16 && !DU.in, '잃은 것은 없습니다. 15레벨까지는 그렇습니다.', () => !P.dead, 15]];
-const tipSeen = () => { if (TIP.c === S.cid) return TIP.s; TIP.c = S.cid; TIP.s = {}; try { const a = JSON.parse(localStorage.getItem('draen-tips') || '{}')[S.cid]; if (Array.isArray(a)) for (const n of a) TIP.s[n] = 1; } catch (e) {} return TIP.s; };
-const tipMark = n => { tipSeen()[n] = 1; try { const o = JSON.parse(localStorage.getItem('draen-tips') || '{}') || {}; o[S.cid] = Object.keys(TIP.s).map(Number); localStorage.setItem('draen-tips', JSON.stringify(o)); } catch (e) {} };
-function tipEnd() { if (TIP.cur) { $('tipl').classList.remove('on'); TIP.cur = null; TIP.next = clock + 3; } }
-/* the land is being drawn behind a picture: nothing is told there, and what had only just come up is told again */
-const tipHid = () => !!COVER || $('load').style.display !== 'none';
-function tipBack() { const t = TIP.cur; if (t && clock < TIP.end - t[4] + 2.5) { delete tipSeen()[t[0]]; try { const o = JSON.parse(localStorage.getItem('draen-tips') || '{}') || {}; o[S.cid] = Object.keys(TIP.s).map(Number); localStorage.setItem('draen-tips', JSON.stringify(o)); } catch (e) {} } tipEnd(); TIP.next = clock + 2; TIP.still = 0; }
-/* twice a second; dt: the time since the last look */
-function tipTick(dt) { if ((TIP.t += dt) < 0.5) return; const d = TIP.t; TIP.t = 0; if (Math.hypot(P.x - TIP.x, P.z - TIP.z) < 0.3) TIP.still += d; else TIP.still = 0; TIP.x = P.x; TIP.z = P.z; const n = potN();
-  if (tipHid()) { tipBack(); TIP.pots = n; return; }
-  if (TIP.off || !S.ch || ONL && !(LIV && LIV.on)) { tipEnd(); TIP.pots = n; TIP.next = clock + 6; return; }
-  if (TIP.cur) { const t = TIP.cur; if (clock > TIP.end || t[3] && clock > TIP.end - t[4] + 2 && t[3]()) tipEnd(); }
-  else if (clock > TIP.next && !WM.on) { const s = tipSeen(), open = tipOpen(), t = TIPS.find(t => !s[t[0]] && (t[0] === 11 || !open) && (t[0] === 12 || !P.dead) && t[1]()); if (t) { TIP.cur = t; TIP.end = clock + t[4]; tipMark(t[0]); $('tipl').textContent = t[2]; $('tipl').classList.toggle('ov', open); $('tipl').classList.add('on'); log(t[2]); } }
-  TIP.pots = n; }
+/* 길잡이 로렌 (rpg/guide.js, 오너 2027-01-02): 시장 안내인이 지금 할 일을 말로 일러 주고 불빛으로 길을 보인다. 20레벨 아래에서만 읽는다. 설정의 "길잡이"로 끈다 */
+const GUI = { off: 0, st: 0, LV: 20 }; try { GUI.off = localStorage.getItem('draen-tipoff') === '1' ? 1 : 0; } catch (e) {}
+const guHid = () => !!COVER || $('load').style.display !== 'none' || ONL && !(LIV && LIV.on);
+const guFight = () => !!(P.target && !P.target.dead && P.engage) || P.anim === 'atk' || P.anim === 'skill';
+function guSet(off) { GUI.off = off ? 1 : 0; try { localStorage.setItem('draen-tipoff', String(GUI.off)); } catch (e) {} if (window.GU && off) GU.clear(); }
+function guTick(dt) { if (window.GU) return GU.tick(dt); if (GUI.st || GUI.off || !WORLD || !S.ch || S.lv >= GUI.LV || guHid()) return; GUI.st = 1; const e = document.createElement('script'); e.src = AV('guide.js'); e.onload = () => { if (window.GU_MAKE) GU_MAKE(guA()); }; document.head.append(e); }
+const guA = () => ({ P, S, IT, MT, PPM, SP, CP, sx, sy, have, esc, fmt, josa2, snap, AV, UI, mobs, npcs, need, tpFields, tpFee, canWear, wearLv, potN, NOATK, nearDrop, findPath, clearLine, log, bagItems, zoneAt: wZone, fighting: guFight, hidden: guHid, covered: (x, z) => { const X = sx(x), Y = sy(z); return under1(query(X - 1, X + 1, Y - 1, Y + 1, z, 1), X, Y); }, setOff: guSet, scr: toScr, LAST: GUI.LV,
+  get ST() { return ST; }, get WT() { return WT; }, get WM() { return WM; }, get cam() { return cam; }, get WORLD() { return WORLD; }, get CID() { return CID; }, get ZN() { return ZN; }, get clock() { return clock; }, get VW() { return VW; }, get VH() { return VH; }, get NL() { return NL; }, get off() { return GUI.off; } });
 function zoneTick() { duelTick(); let zn; if (!WORLD || inOld(P.x, P.z, 0)) { const [x, z] = T2(P.x, P.z); zn = ZONES.find(o => o.t(x, z)); }
   else { const Q = wZone(P.x, P.z); if (!Q) return; zn = Q.zo || (Q.zo = { n: Q.n || '험한 산', sub: Q.k === 1 ? '안전 지역 · 마을' : Q.k === 2 ? '안전 지역 · 성' : Q.k === 4 ? `던전 · Lv.${Q.lv}~${Q.hi || Q.lv + 4}` : Q.k === 3 ? '길 없는 산' : `사냥터 · Lv.${Q.lv}~${Q.hi || Q.lv + 4}`, safe: Q.k === 1 || Q.k === 2 ? 1 : 0, mu: Q.k === 1 || Q.k === 2 ? 'town' : Q.k === 4 ? 'dungeon' : Q.lv >= 31 ? 'danger' : 'field', gr: 'grass', w: 0.6, b: 0.4, light: Q.light, fog: Q.fog, dun: Q.k === 4 ? 1 : 0, lv: Q.k === 0 ? Q.lv : 0, hi: Q.hi }); }
   if (zn === ZN) return; if (ZN && zn.n === ZN.n && zn.sub === ZN.sub) { ZN = zn; return; }   /* the other half of the same ground: nothing to tell */ ZN = zn; let warn = []; { const low = zn.lv > S.lv + 2, gear = zn.lv >= GEARLV && zn.lv < 26 && !gearOk(); if ((low || gear) && clock > (zn.wT || 0)) { zn.wT = clock + 60; warn = [low ? `권장 레벨 ${zn.lv}~${zn.hi || zn.lv + 4}의 땅입니다. 지금 레벨로는 위험합니다.` : '', gear ? '무기 +7, 방어구 +4를 권합니다.' : ''].filter(Boolean); warn.forEach(t => log(t)); } } SND.mood(zn.mu || 'field', zn.n); const e = $('zban'); e.querySelector('b').textContent = zn.n; const i = e.querySelector('i'); i.textContent = zn.sub; i.className = zn.safe ? 'safe' : 'war'; const u = e.querySelector('u'); u.textContent = ''; warn.forEach((t, j) => u.append(...(j ? [document.createElement('br'), t] : [t]))); e.classList.add('on'); clearTimeout(zbT); zbT = setTimeout(() => e.classList.remove('on'), warn.length ? 4600 : 2600);
@@ -8738,7 +8711,7 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   else if (kind === 'look') h = lookHtml();
   else if (kind === 'auto') h = auHtml();
   else if (kind === 'keys') h = kbHtml();
-  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">자동 사냥 설정 <button class="btn" data-a="autoset">열기</button></div>${UI.pc ? '<div class="toggle">단축키 설정 <button class="btn" data-a="keyset">열기</button></div>' : ''}<div class="toggle">변신 · 외형 <button class="btn" data-a="look">변신의 서</button></div><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">다른 사람의 스킬 · 소환수 <button class="btn" data-a="osk">${OSK.N[OSK.v]}</button></div><div class="toggle">길잡이 글 <button class="btn" data-a="tips">${TIP.off ? '꺼짐' : '켜짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle det"><span>몬스터 선공</span><div class="detl">${DETN.map((t, i) => `<button class="detc${detV() === i ? ' on' : ''}${detOk() ? '' : ' off'}" data-a="det_${i}"><i></i>${t}</button>`).join('')}</div><small>${detOk() ? '' : '캐시 상점에서 「변신의 서」를 산 캐릭터만 고를 수 있습니다. '}우두머리는 이 설정과 상관없이 늘 먼저 공격합니다. 내가 먼저 때린 몬스터는 언제나 반격합니다.</small></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">인터페이스 크기 <span class="uiz"><button class="btn" data-a="uiz_-10" aria-label="작게">−</button><button class="btn" data-a="uiz_0" title="누르면 처음 크기로">${Math.min(UIZ.v, UIZ.top)}%</button><button class="btn" data-a="uiz_10" aria-label="크게">+</button></span></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">바로가기 <button class="btn" data-a="inst">${INST.label()}</button></div><div class="toggle">게임 파일 저장 <button class="btn" data-a="keep">${(KEEP.size(), KEEP.label())}</button></div><div class="toggle">캐릭터 선택 <button class="btn" data-a="rechar">${gEsc(S.nm || CHR.name)}</button></div><div class="toggle">계정 ${gEsc(S.acc || '')} <button class="btn" data-a="logout">로그아웃</button></div>${ONL ? '<div class="toggle">시험 안내 <button class="btn" data-a="tnote">보기</button></div><div class="toggle">회원 탈퇴 <button class="btn" data-a="tleave">탈퇴하기</button></div>' : ''}<div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">자동 사냥 설정 <button class="btn" data-a="autoset">열기</button></div>${UI.pc ? '<div class="toggle">단축키 설정 <button class="btn" data-a="keyset">열기</button></div>' : ''}<div class="toggle">변신 · 외형 <button class="btn" data-a="look">변신의 서</button></div><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">다른 사람의 스킬 · 소환수 <button class="btn" data-a="osk">${OSK.N[OSK.v]}</button></div><div class="toggle">길잡이 로렌 (${GUI.LV}레벨까지) <button class="btn" data-a="tips">${GUI.off ? '꺼짐' : '켜짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle det"><span>몬스터 선공</span><div class="detl">${DETN.map((t, i) => `<button class="detc${detV() === i ? ' on' : ''}${detOk() ? '' : ' off'}" data-a="det_${i}"><i></i>${t}</button>`).join('')}</div><small>${detOk() ? '' : '캐시 상점에서 「변신의 서」를 산 캐릭터만 고를 수 있습니다. '}우두머리는 이 설정과 상관없이 늘 먼저 공격합니다. 내가 먼저 때린 몬스터는 언제나 반격합니다.</small></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">인터페이스 크기 <span class="uiz"><button class="btn" data-a="uiz_-10" aria-label="작게">−</button><button class="btn" data-a="uiz_0" title="누르면 처음 크기로">${Math.min(UIZ.v, UIZ.top)}%</button><button class="btn" data-a="uiz_10" aria-label="크게">+</button></span></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">바로가기 <button class="btn" data-a="inst">${INST.label()}</button></div><div class="toggle">게임 파일 저장 <button class="btn" data-a="keep">${(KEEP.size(), KEEP.label())}</button></div><div class="toggle">캐릭터 선택 <button class="btn" data-a="rechar">${gEsc(S.nm || CHR.name)}</button></div><div class="toggle">계정 ${gEsc(S.acc || '')} <button class="btn" data-a="logout">로그아웃</button></div>${ONL ? '<div class="toggle">시험 안내 <button class="btn" data-a="tnote">보기</button></div><div class="toggle">회원 탈퇴 <button class="btn" data-a="tleave">탈퇴하기</button></div>' : ''}<div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
   else h = `<h3>${{ event: '이벤트', gems: '캐시 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중입니다.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   // re-rendering the same window keeps every scrolled box (bag grid, item info, shop list…) where it was
   const kk = e => e.tagName + '.' + (e.getAttribute('class') || '').replace(/\b(sel|on)\b/g, '').trim(), same = k => [...d.querySelectorAll(k.split('.')[0])].filter(e => kk(e) === k);   /* counted among its own kind: ui/dragon.js adds rows of its own once a window is drawn */
@@ -8894,7 +8867,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'kb_reset') { S.kb = {}; KBW.i = -1; save(); qPaint(); openDlg('keys'); }
   else if (/^kb_\d+$/.test(k)) { KBW.i = +k.slice(3); openDlg('keys'); }
   else if (k === 'au_reset' || k.startsWith('au_') || k.startsWith('auar_')) auAct(k);
-  else if (k === 'tips') { TIP.off = TIP.off ? 0 : 1; try { localStorage.setItem('draen-tipoff', String(TIP.off)); } catch (err) {} if (TIP.off) tipEnd(); openDlg('settings'); }
+  else if (k === 'tips') { guSet(!GUI.off); openDlg('settings'); }
   else if (k === 'names') { S.names = S.names ? 0 : 1; save(); openDlg('settings'); }
   else if (k === 'osk') { OSK.v = (OSK.v + 1) % 3; try { localStorage.setItem(OSK.key, OSK.v); } catch (e) { } osuPick(); openDlg('settings'); }
   else if (k === 'inst') INST.go();
@@ -9900,7 +9873,7 @@ function frame0(t) {
   if (P.talk && !P.goal) { const n = P.talk; /* a walk to someone that gave up part-way (stuck on a corner) sets off again, a few times, rather than leaving the hero standing short of them */ if (Math.hypot(n.x - P.x, n.z - P.z) < (n.alt ? 3.4 : 2.6)) { P.talk = null; P.talkN = 0; openDlg(n.id); } else if (!P.dead && (P.talkN = (P.talkN || 0) + 1) <= 8) { goTo(n.x + (n.alt ? 0 : 0.2), n.z + (n.alt ? 1.9 : 1.1)); P.repath = 0; } else { P.talk = null; P.talkN = 0; } }
   for (let i = 1; i < sub; i++) { clock += dt; wTick(); zoneTick(); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); }
   if (!NET) for (let i = 1; i < (window.__ts | 0); i++) { clock += dt; wTick(); zoneTick(); updatePlayer(dt); updateMobs(dt); updateFx(dt); }   // automated play-throughs run the world several steps per frame
-  wTick(); zoneTick(); audioTick(dt); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); if (LIV) livTick(raw); tipTick(raw);   /* raw: on a slow device a frame is cut into parts, and the others went by one of them only; and my own blow does not halt them */ stepOthers(); if (tapMark) tapMark.age += dt; { const on = !P.dead && !!nearDrop(9); if (on !== lootOn) { lootOn = on; $('bLoot').classList.toggle('on', on); } }
+  wTick(); zoneTick(); audioTick(dt); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); if (LIV) livTick(raw); guTick(raw);   /* raw: on a slow device a frame is cut into parts, and the others went by one of them only; and my own blow does not halt them */ stepOthers(); if (tapMark) tapMark.age += dt; { const on = !P.dead && !!nearDrop(9); if (on !== lootOn) { lootOn = on; $('bLoot').classList.toggle('on', on); } }
   /* the world map covers the whole screen: the scene behind it is painted twice a second only (that also keeps the pictures it uses from being let go), the camera still follows, since what is on the screen decides whom auto battle goes for */
   if (!WM.on || fno % 30 === 0) draw(); else camSnap(); if ((fno++ & 1) === 0 && !WM.on) drawMini(); if (WM.on && (WM.dr || (fno & 7) === 0)) { WM.dr = 0; wmDraw(); } hud(); trainHud(); if ((fno & 15) === 0) todHud();   // minimap at half rate
 }
