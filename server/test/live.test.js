@@ -115,6 +115,7 @@ test('a great spell begun is shown to those about, and dragged off before it is 
     const a = await B.join(await B.acct('aaaa', 'draen', '가나'), 0, 0), b = await B.join(kb, 1000, 500); await a.wait(m => m.t === 's' && m.a);
     b.send({ t: 'sk', s: 4321, k: K, x: 1400, z: 900, b: 1 }); assert.deepEqual((await a.wait(m => m.t === 's' && m.c)).c, [[b.id, K + 256, 1400, 900, 4321]], 'begun');
     const p = [...B.live.all].find(q => q.id === b.id); assert.equal(B.live.castBreak(p), true); assert.equal((await b.wait(m => m.t === 'cb')).k, K); assert.equal(B.live.castBreak(p), false); assert.equal(await b.wait(m => m.t === 'cb', 300), null);
+    /* three of one beat all come over, in their order; of more the last three */ await new Promise(r => setTimeout(r, 1200)); while (await a.wait(m => m.t === 's' && m.c, 50)); const S = SKNET.indexOf('s2'), t0 = B.live.tick; B.live.tick = () => { }; for (let i = 0; i < 4; i++) b.send({ t: 'sk', s: 5000 + i, k: i % 2 ? K : S, x: 1400, z: 900 }); await new Promise(r => setTimeout(r, 250)); B.live.tick = t0; assert.deepEqual((await a.wait(m => m.t === 's' && m.c)).c.map(c => [c[1], c[4]]), [[K, 5001], [S, 5002], [K, 5003]]);
   } finally { B.stop(); }
 });
 

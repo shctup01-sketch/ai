@@ -67,7 +67,7 @@ const ONE_RATE = 0.3, ONE_BANK = 1.5;   /* on any ONE monster: 0.3 B a second (a
    Looked through only when their number has doubled since the last time (from 64 on), so a crowd costs next to nothing and the list never holds much more than twice those of the last 5 s */
 const ONE_FULL = ONE_BANK / ONE_RATE + 0.01, onePrune = (O, now) => { if (O.size < (O.lim || 64)) return; for (const [c, o] of O) if (now - o[1] > ONE_FULL) O.delete(c); O.lim = Math.max(64, O.size * 2); };
 /* the mage's great spells: how long after the press they leave the staff (s), as the page has it (CSM) */
-const CAST = { m_chain: 0.7, m_tornado: 0.7, s2: 0.7, m_pillar: 0.7, m_tempest: 0.7, m_judge: 1.3, m_meteor: 2.1, m_blizzard: 2.5, m_haste: 0.44, m_shower: 0.44, s3: 0.44, m_prison: 0.44, m_hole: 0.44 };
+const CAST = { m_chain: 0.44, m_tornado: 0.7, s2: 0.7, m_pillar: 0.7, m_tempest: 0.7, m_judge: 1.3, m_meteor: 2.1, m_blizzard: 2.5, m_haste: 0.44, m_shower: 0.44, s3: 0.44, m_prison: 0.44, m_hole: 0.44 };
 const BLINK = (() => { const k = ((E.GD.SKD || {}).mage || []).find(q => q.id === 'm_blink') || {}; return { cd: k.cd || 12, mp: k.mp || 15 }; })();
 const MOVE_MAX = 3.5 * 3, MOVE_BANK = 6;   /* walking: three times the plain pace (every speed buff together is under 2.5 times), six seconds of it saved up for a stalled connection */
 const PET_SK = (() => { const L = []; for (const c in E.GD.SKD || {}) for (const k of E.GD.SKD[c]) if (k.job === 'd' && / 소환$/.test(k.n || '')) L.push(k.id); return L; })(), PET_HP = [70, 26], PET_BACK = 5, PET_CAP = E.GD.PETCAP || [0, 6];   /* the summoning skills; the sturdiest summon's HP (base, per level); seconds a fallen one stays away */
@@ -241,7 +241,7 @@ class Live {
       /* b: only begun (the mage's great spells): those about see the motion; the word itself follows when it leaves the staff, and only that one counts */
       const bg = m.b === 1 && !mg; if (bg && !(CAST[id] && p.clsS === 'mage')) return; if (id === 'm_blink') p.cgS = null; if (!bg) { if (!mg && HOLD[id]) this.holdOn(p, id, now); if (!mg && p.g) this.vt.cast(p, id, now); }
       if (!p.skB) p.skB = new Bucket(3, 6, now); if (!p.skB.take(now)) return; if (Math.abs(x - p.x) > 3000 || Math.abs(z - p.z) > 3000) return;
-      if (bg) { if (!this.castBegin(p, id, now)) return; } else if (!mg) this.cast(p, id, now, x / 100, z / 100); p.cs = [bg ? k + 256 : k, Math.round(x), Math.round(z), tmIn(m.s)]; p.csT = this.tk + 1; return; }
+      if (bg) { if (!this.castBegin(p, id, now)) return; } else if (!mg) this.cast(p, id, now, x / 100, z / 100); if (p.csT !== this.tk + 1) { p.cs = []; p.csT = this.tk + 1; } if (p.cs.length >= 3) p.cs.shift(); p.cs.push([bg ? k + 256 : k, Math.round(x), Math.round(z), tmIn(m.s)]); return; }   /* up to three in one beat, in their order */
     if (m.t === 'df') return this.defs(p, m);
     if (m.t === 'af') return this.afSet(p, m.b | 0, now);
   }
@@ -553,7 +553,7 @@ class Live {
       let SN = p.sn; for (let vi = 0; vi < vis.length; vi++) { const q = vis[vi]; n++; const k = q.sl << 2;
         if (k >= SN.length || SN[k] !== q.id) { if (k >= SN.length) { const o = SN; SN = p.sn = new Int32Array((k + 4) * 2); SN.set(o); } A += (A ? ',' : '') + rowA(q); SN[k] = q.id; SN[k + 1] = q.mv; SN[k + 2] = q.av; SN[k + 3] = now; p.seen.set(q.id, k); }
         else { SN[k + 3] = now; if (SN[k + 2] !== q.av) { A += (A ? ',' : '') + rowA(q); SN[k + 2] = q.av; SN[k + 1] = q.mv; } else if (SN[k + 1] !== q.mv && (((now + q.id) & FAR_MASK) === 0 || Math.abs(q.x - p.x) <= p.vwx && Math.abs(q.z - p.z) <= p.vwz)) { U += (U ? ',' : '') + rowU(q); SN[k + 1] = q.mv; } }
-        if (q.csT === now) C += (C ? ',' : '') + '[' + q.id + ',' + q.cs[0] + ',' + q.cs[1] + ',' + q.cs[2] + ',' + q.cs[3] + ']'; }
+        if (q.csT === now) for (const c of q.cs) C += (C ? ',' : '') + '[' + q.id + ',' + c[0] + ',' + c[1] + ',' + c[2] + ',' + c[3] + ']'; }
       if (p.seen.size > n) for (const [id, k] of p.seen) if (SN[k + 3] !== now) { p.seen.delete(id); SN[k] = 0; R.push(id); }
       let o = ''; if (A) o += ',"a":[' + A + ']'; if (U) o += ',"u":[' + U + ']'; if (R.length) o += ',"r":[' + R.join() + ']'; if (C) o += ',"c":[' + C + ']';
       if (r.wild) { let MA = '', MU = '', k = 0, MN = p.mn; const late = [], MR = [], W = r.wild;
