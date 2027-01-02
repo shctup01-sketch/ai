@@ -46,7 +46,7 @@ window.GU_MAKE = A => {
   // ---- 화면의 두 칸: 말(#gub)과 지금 할 일(#gug)
   const sty = document.createElement('style'); sty.textContent = `
 #gub { position: fixed; z-index: 5; left: 50%; top: 74px; width: max-content; max-width: min(92vw, 600px); transform: translate(-50%, 6px); opacity: 0; transition: opacity .35s, transform .35s; pointer-events: none; display: flex; align-items: center; padding: 25px 48px 27px 116px; min-height: 122px; box-sizing: border-box; border: 0 solid transparent; border-image: url("${AV('ui/guide/paper.webp')}") 152 fill / 76px / 16px stretch; font-family: "Nanum Myeongjo", "Noto Sans KR", serif; color: #1c1007; }
-#gub.gone { display: none; } #gub.on { opacity: 1; transform: translate(-50%, 0); } #gub.on.ask, #gub.on .r { pointer-events: auto; }
+#gub.on { opacity: 1; transform: translate(-50%, 0); } #gub.on.ask, #gub.on .r { pointer-events: auto; }
 #gub.up::after { content: ''; position: absolute; left: 50%; bottom: -31px; width: 72px; height: 54px; margin-left: -36px; background: url("${AV('ui/guide/tail.webp')}") 50% 50% / 100% 100% no-repeat; }
 #gub img { position: absolute; left: 8px; bottom: 12px; width: 112px; height: 112px; }
 #gub b { display: block; font: 800 14px/18px "Nanum Myeongjo", serif; color: #5a1606; } #gub p { margin: 3px 0 0; font-size: 16.5px; font-weight: 800; line-height: 1.5; word-break: keep-all; text-wrap: balance; }
@@ -57,7 +57,7 @@ window.GU_MAKE = A => {
 body:not(.pc) #gug { top: 3px; left: 44.3%; max-width: 39.4vw; min-height: 36px; padding: 5px 21px 6px 46px; gap: 5px; border-image: url("${AV('ui/guide/strap_s.webp')}") 46 78 fill / 23px 39px / 8px stretch; } body:not(.pc) #gug img { left: 15px; bottom: 4px; width: 32px; height: 32px; } body:not(.pc) #gug small { display: none; } body:not(.pc) #gug p { font-size: 12.5px; line-height: 16px; letter-spacing: -.02em; } body:not(.pc) #gug i { font-size: 12px; }
 #gub.on:not(.up) ~ .zban { opacity: 0; } #gub.on:not(.up) ~ .toast { top: calc(24% + 70px); }
 body:not(.pc) #gub { top: 47px; left: 46.5%; max-width: 54vw; min-height: 92px; padding: 15px 32px 17px 84px; border-image: url("${AV('ui/guide/paper_s.webp')}") 95 fill / 48px / 10px stretch; } body:not(.pc) #gub img { left: 4px; bottom: 7px; width: 82px; height: 82px; } body:not(.pc) #gub b { font-size: 12.5px; line-height: 16px; } body:not(.pc) #gub p { margin-top: 1px; font-size: 14.5px; line-height: 1.42; } body:not(.pc) #gub .r { margin-top: 5px; }
-.gu-hi::after { box-shadow: none; } .gu-hi { animation: guHi 1.5s ease-in-out infinite !important; } @keyframes guHi { 0%, 100% { outline: 2px solid rgba(255,190,110,.95); outline-offset: 2px; } 50% { outline: 2px solid rgba(255,150,60,.25); outline-offset: 6px; } }`;
+#gub.gone { display: none; } .gu-hi::after { box-shadow: none; } .gu-hi { animation: guHi 1.5s ease-in-out infinite !important; } @keyframes guHi { 0%, 100% { outline: 2px solid rgba(255,190,110,.95); outline-offset: 2px; } 50% { outline: 2px solid rgba(255,150,60,.25); outline-offset: 6px; } }`;
   document.head.append(sty);
   const mk = (id, h) => { const e = document.createElement('div'); e.id = id; e.innerHTML = h; $('toast').before(e); return e; };
   const bub = mk('gub', `<img src="${AV(FACE)}" alt=""><div><b>시장 안내인 로렌</b><p></p><div class="r"></div></div>`), gl = mk('gug', `<img src="${AV(FACE)}" alt=""><div><small>지금 할 일</small><p></p></div><i></i>`);
