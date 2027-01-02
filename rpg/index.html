@@ -355,7 +355,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
-.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=438) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=439) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: min(42px, 100%); height: min(42px, 100%); object-fit: contain; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
 .cell .pxl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: rgba(0,0,0,.75); border-radius: 2px; overflow: hidden; pointer-events: none; } .cell .pxl u { display: block; height: 100%; background: #8ff0d2; } .cell .pxt { position: absolute; right: 2px; bottom: 6px; font: 700 9px/1 var(--nf); color: #d8fff2; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell .mid u { background: #f2c14e; } .cell .pxt.mid { color: #ffd98a; } .cell .low u { background: #ff5a3c; } .cell .pxt.low { color: #ff9a86; animation: pxlow 1s ease-in-out infinite; } @keyframes pxlow { 50% { opacity: .45; } }
 .bufs i.bi.px { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(143,240,210,.75); } .bufs i.bi.px.low { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff5a3c; animation: pxlow 1s ease-in-out infinite; }
@@ -926,6 +926,8 @@ body.pc #hud .act #qgrid button::after { font-size: 9px; top: -8px; }
 #gVeil { position: absolute; inset: 0; z-index: 0; background: #05070d url(sel3d/veil.webp) 50% 50% / cover no-repeat; opacity: 1; transition: opacity .9s ease; pointer-events: none; } #gVeil.off { opacity: 0; }
 #gVeil i { position: absolute; left: 50%; top: 47%; width: calc(150px * var(--k)); height: calc(150px * var(--k)); margin: calc(-75px * var(--k)) 0 0 calc(-75px * var(--k)); background: url(sel3d/ui/rune.webp) 0 0 / 100% 100%; opacity: .75; animation: gvs 14s linear infinite, gvp 2.6s ease-in-out infinite; } @keyframes gvs { to { transform: rotate(360deg); } } @keyframes gvp { 50% { opacity: .4; } }
 #gVeil b { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); font: 700 calc(15px * var(--k)) "Nanum Myeongjo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: #ecd5a4; letter-spacing: .06em; text-shadow: 0 0 calc(10px * var(--k)) #000, 0 1px 3px #000; } #gVeil i, #gVeil b { transition: opacity .35s; } #gVeil.off i, #gVeil.off b, #gVeil.done i, #gVeil.done b { opacity: 0 !important; animation-play-state: paused; }
+.gyard { position: absolute; z-index: 0; background: 0 0 / 100% 100% no-repeat; pointer-events: none; } .gs:not(.g3no) > .gyard { display: none; } .gs.g3no { overflow: hidden; } .gs.g3no > .ghead, .gs.g3no > .gbody { position: relative; z-index: 1; }
+.gyard i { position: absolute; top: 20%; width: 16%; height: 34%; margin-left: -8%; background: radial-gradient(closest-side, rgba(255,150,60,.3), rgba(255,110,30,.1) 50%, transparent); mix-blend-mode: screen; animation: gyf 1.9s ease-in-out infinite; } .gyard i:nth-child(1) { left: 27.5%; } .gyard i:nth-child(2) { left: 64%; animation-duration: 1.5s; animation-delay: -.6s; } .gyard i:nth-child(3) { left: 71%; animation-duration: 2.3s; animation-delay: -1.1s; } @keyframes gyf { 0%, 100% { opacity: .35; } 22% { opacity: .9; } 41% { opacity: .5; } 63% { opacity: 1; } 82% { opacity: .45; } }
 .gs:not(.g3no) #gStageS > canvas, .gs:not(.g3no) #gStageM > canvas, .gs:not(.g3no) #gStageM .grot { visibility: hidden; }
 #gSel.g3in .gpanel, #gSel.g3in .gbar { opacity: 0; } #gSel .gpanel, #gSel .gbar { transition: opacity .7s ease; } #gate.g3go .ghead, #gate.g3go .gbody { opacity: 0 !important; transition: opacity .45s ease; pointer-events: none; } #gate.g3go #gSel::after { opacity: 0; transition: opacity .5s; } #gate.g3go .gcut { background: #ffe9bd; }
 #gSel.g3on #gStageS > canvas { visibility: hidden; } #gSel.g3on .gpanel { background-color: #0b0a09; } #gSel .gbody { align-items: stretch; }
@@ -1204,7 +1206,7 @@ var DGC = { s: 0, f: [], see: null, put: function (on) { document.documentElemen
   then: function (f) { if (DGC.s === 1) f(); else if (!DGC.s) DGC.f.push(f); }, ok: function () { DGC.s = 1; DGC.f.splice(0).forEach(function (f) { f(); }); },
   no: function (e, n) { var u = e.href; e.remove(); if (!n) DGC.put(false); if (n > 6) { DGC.s = -1; DGC.f = []; return; }
     setTimeout(function () { var k = document.createElement('link'); k.rel = 'stylesheet'; k.onload = DGC.ok; k.onerror = function () { DGC.no(k, n + 1); }; k.href = u; document.head.appendChild(k); }, Math.min(6000, 500 * Math.pow(2, n))); } };
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=438" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=439" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -1343,8 +1345,8 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=438"></script>
-<script src="element.js?v=438"></script>
+<script src="audio.js?v=439"></script>
+<script src="element.js?v=439"></script>
 <script>
 (() => {
 'use strict';
@@ -1353,7 +1355,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 438;
+const CELL = 80, AX = 40, AY = 60, V = 439;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -4340,7 +4342,7 @@ const qkKA = e => e.anim === 'skill' && !e.mor && !e.mo0 && (e === P ? P.swing =
 const qkOld = (ka, f, A = ka.quake) => { const h = A.hit, k = [].concat(ka.skill.hit || 5)[0], n = ka.skill.n || 8; return f < h ? Math.floor(f * k / h) : Math.min(n - 1, k + Math.floor((f - h) * (n - k) / (A.n - h))); };
 /* my own: the files are fetched in the first fight of one who knows the spell, unpacked at the cast, and let go when it has not been used for a minute */
 const QKH = { go: 0, t: 0, f: '' };
-function qkSheet() { const q = KA.quake; QKH.t = clock; if (!q || IMG['h_' + q.r] || QKH.go) return; const n = compN, r = q.r; QKH.go = 1; compPlan(LK, myLayers()).one(r, 1, () => 1).then(im => { QKH.go = 0; if (n !== compN || KA.quake !== q) { shut(im); return; } GHC.clear(); IMG['h_' + r] = im; }, () => { QKH.go = 0; }); }
+function qkSheet() { const q = KA.quake; QKH.t = clock; if (!q || IMG['h_' + q.r] || QKH.go) return; const n = compN, r = q.r; QKH.go = 1; compPlan(LK, myLayers()).one(r, 1, () => 1, MYO.bad ? 0 : myPk(), myNow(r, KA)).then(im => { QKH.go = 0; if (n !== compN || KA.quake !== q) { shut(im); return; } GHC.clear(); IMG['h_' + r] = im; }, () => { QKH.go = 0; }); }
 function qkAhead() { if (!KA.quake || !known('n_quake') || !(P.engage || P.auto)) return; const L = compPlan(LK, myLayers()).files(KA.quake.r), k = L.join(); if (QKH.f === k) return; QKH.f = k; const a = AHEAD; AHEAD = 1; for (const f of L) blobOf(f).catch(() => { QKH.f = ''; }); AHEAD = a; }
 function qkDrop(now) { if (!now && clock >= QKH.t && clock - QKH.t < 60) return; for (const c in CHL) { const q = CHL[c].ka && (now || CHL[c].ka === KA) && CHL[c].ka.quake; if (q && IMG['h_' + q.r]) { const im = IMG['h_' + q.r]; IMG['h_' + q.r] = null; GHC.clear(); shut(im); } } }
 const qkOf = e => 1 + lvFast(e.lv);   /* another's: as fast as their level casts, so that staff, ground and hurt keep together on every screen */
@@ -5576,7 +5578,7 @@ function updateFx(dt) {
   updateShots(dt); atTick(dt);
   for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.t += dt; if (d.t < DPOP) { const u = d.t / DPOP; d.x = d.ox + (d.tx - d.ox) * u; d.z = d.oz + (d.tz - d.oz) * u; d.h = 0.5 * (1 - u) + Math.sin(u * Math.PI) * 0.9; } else { d.x = d.tx; d.z = d.tz; d.h = 0; if (d.t > (d.life || DLIFE)) drops.splice(i, 1); } }
   updatePet(dt); updateSum(dt); osuTick(dt);
-  if ((clock / 5 | 0) !== shFree.k) { shFree.k = clock / 5 | 0; shFree(); quFree(); qkDrop(); qkAhead(); csDrop(); csAhead(); }
+  if (MEMT) myStrips(); if ((clock / 5 | 0) !== shFree.k) { shFree.k = clock / 5 | 0; shFree(); quFree(); qkDrop(); qkAhead(); csDrop(); csAhead(); }
   if (!cdW && clock > 4 && !COVER) cdWarm(); if (clock - FXA.at > 0.3 || clock < FXA.at) fxAhead();
   { let n = 0; for (const k in FXN) FXN[k] = 0; for (let i = fx.length - 1; i >= 0; i--) { const o = fx[i]; if (!o.hold) o.age += dt; if (FXSMALL[o.t] && !o.big) n++; FXN[o.t] = (FXN[o.t] || 0) + 1; if (!o.rm && o.t !== 'rem') remAt(o); } FXS = n > 110 ? 110 / n : 1; FXSN = n; } for (let i = DEC.length - 1; i >= 0; i--) if ((DEC[i].age += dt) > DEC[i].life) { const v = DEC[i].cov; if (v) shut(v.im); DEC.splice(i, 1); } for (let i = fx.length - 1; i >= 0; i--) if (fx[i].age > fx[i].life) fx.splice(i, 1);
   for (let i = embers.length - 1; i >= 0; i--) { const e = embers[i]; e.age += dt; if (e.age > e.life) { embers.splice(i, 1); continue; } const dr = Math.exp(-dt * 3.2); e.vx *= dr; e.vz *= dr; e.vh = e.vh * dr + dt * 0.8; e.x += e.vx * dt; e.z += e.vz * dt; e.h = Math.max(0.02, e.h + e.vh * dt); }
@@ -5919,9 +5921,11 @@ function gqSlow(ms) { if (ms > 1500 || NQ.k) return; /* k: behind the loading pi
 // A page that dies under the player (the device had no memory left, the browser fell over) can tell nobody. So while it is looked at it keeps a short note on the device: when, how many minutes after it was opened,
 // where; closed, left or put away, it writes "over" on it. A note without that, found at the next start, is a game that died: the control room hears of it with the next word about the
 // device (dv), and for three days the game runs there more lightly (MEMT: 0 as always, 1 and 2 with less kept; a phone with little memory begins there).
+/* an iPhone does not tell its memory. Those with 4 GB and less have a screen 568, 667, 736, 812, 844 or 896 points long (up to the 13, and the SE); the longer ones and the 852 have 6 GB and more */
+const iosLow = () => /iPhone|iPod/.test(navigator.userAgent) && typeof screen === 'object' && [568, 667, 736, 812, 844, 896].includes(Math.max(screen.width, screen.height));
 const DIED = { id: Math.random().toString(36).slice(2, 10), L: [], rg: navigator.deviceMemory || 0 }; let MEMT = 0;
 { const K = 'draen-note', KL = 'draen-died', get = (k, v) => { try { return JSON.parse(localStorage.getItem(k)) || v; } catch (e) { return v; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, DAY = 864e5;
-  const o = get(K, null), fresh = L => (Array.isArray(L) ? L : []).filter(d => d && d.t > Date.now() - 3 * DAY && d.t <= Date.now()).slice(-9), tier = () => { const m = DIED.rg, n = DIED.L.length; MEMT = UI.pc ? 0 : Math.max(m > 0 && m <= 2 ? 2 : m > 0 && m <= 4 ? 1 : 0, Math.min(2, n)); };
+  const o = get(K, null), fresh = L => (Array.isArray(L) ? L : []).filter(d => d && d.t > Date.now() - 3 * DAY && d.t <= Date.now()).slice(-9), tier = () => { const m = DIED.rg || (iosLow() ? 4 : 0), n = DIED.L.length; MEMT = UI.pc ? 0 : Math.max(m > 0 && m <= 2 ? 2 : m > 0 && m <= 4 ? 1 : 0, Math.min(2, n)); };
   DIED.L = fresh(get(KL, [])); const open = o && !o.e && o.id && o.t > Date.now() - DAY; if (open) DIED.L.push({ t: o.t, u: o.u | 0, z: String(o.z || '').slice(0, 20) }); tier();
   const note = e => put(K, { id: DIED.id, t: Date.now(), u: Math.round(performance.now() / 60000), z: LIV && LIV.on && ZN && ZN.n || '', e: e ? 1 : 0 });
   const begin = alive => { if (alive) { DIED.L.pop(); tier(); } else if (open) put(KL, DIED.L = fresh(DIED.L)); if (!document.hidden) note(); setInterval(() => { if (!document.hidden) note(); }, 10000); document.addEventListener('visibilitychange', () => note(document.hidden)); addEventListener('pagehide', () => note(1)); addEventListener('pageshow', e => { if (e.persisted) note(); }); };
@@ -6746,14 +6750,14 @@ let GH = null, GA = 0;
 const GHC = new Map(); let GHN = 0, GHW = 0;
 /* the picture of the shape the hero is seen in just now, as drawMob laid it down (sheet, its frame, its place on the screen); null: his own body */
 const shapeBox = () => P._mp && P._mp.bl && (P.mo0 || P.mor && MT[P.mor] && MOB[MT[P.mor].spr]) && P._mp.type === (P.mo0 || P.mor) ? P._mp.bl : null; let GHB = 0;
-function ghostHero(HO) { const sb = shapeBox(), A = anKA(P), r = A.r, im = sb ? sb[0] : IMG['h_' + r]; if (!im || !im.width || !sb && (P.mo0 || P.mor && MT[P.mor] && MOB[MT[P.mor].spr])) return; if (!HO.length) { GA = Math.max(0, GA - camDt * 9); GHW = 0; return; }
+function ghostHero(HO) { const sb = shapeBox(), A = anKA(P), r = A.r, lv = !sb && (IMG['h_' + r] || 0).pk ? P.lp : null /* kept by direction: the strip that is up now */, im = sb ? sb[0] : lv ? lv[3] : IMG['h_' + r]; if (!im || !im.width || !sb && (P.mo0 || P.mor && MT[P.mor] && MOB[MT[P.mor].spr])) return; if (!HO.length) { GA = Math.max(0, GA - camDt * 9); GHW = 0; return; }
   const test = (GHN++ & 3) === 0; if (!test && !GHW && GA < 0.03) return;
-  const W = CELL * HS, ks = (IMG['h_' + r] || 0).ks || A.s || 1, Wk = W * ks, o = (Wk - W) / 2, X = sb ? sb[5] : Math.round((sx(P.x) - AX * HS) * K) / K - o, Y = sb ? sb[6] : Math.round((sy(P.z) - AY * HS) * K) / K - o;
+  const W = CELL * HS, ks = lv ? lv[0].ks || lv[4] || 1 : (IMG['h_' + r] || 0).ks || A.s || 1, Wk = W * ks, o = (Wk - W) / 2, X = sb ? sb[5] : Math.round((sx(P.x) - AX * HS) * K) / K - o, Y = sb ? sb[6] : Math.round((sy(P.z) - AY * HS) * K) / K - o;
   const n = sb ? Math.ceil((Math.max(sb[7], sb[8]) * K + 8) / 64) * 64 : Math.ceil(Wk * K) + 8, ns = Math.max(8, n >> 2); if (!GH) GH = [0, 1].map(() => { const c = document.createElement('canvas'); c.getContext('2d', { willReadFrequently: true }); return c; }); /* CPU canvases: reading the hidden share back never stalls the GPU */ const [b, sm] = GH; if (b.width !== n) b.width = b.height = n; if (sm.width !== ns) { sm.width = sm.height = ns; }
-  const y = b.getContext('2d'), f = Math.min(P.f, (A.n || 8) - 1); y.imageSmoothingEnabled = false;
+  const y = b.getContext('2d'), f = lv ? lv[2] : Math.min(P.f, (A.n || 8) - 1); y.imageSmoothingEnabled = false;
   // the body without its soft ground shadow, kept per animation frame
-  const key = sb ? 's' + (im.sid || (im.sid = ++MSILN)) + '|' + sb[1] + '|' + sb[2] + '|' + sb[7] + '|' + K + '|' + n : r + '|' + f + '|' + P.dir + '|' + n; let E = GHC.get(key);
-  if (!E) { if (GHC.size > 96 || GHB > 24e6) { GHC.clear(); GHB = 0; } GHB += n * n * 4; const t = document.createElement('canvas'); t.width = t.height = n; const x = t.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = true; if (sb) x.drawImage(im, sb[1], sb[2], sb[3], sb[4], 4, 4, sb[7] * K, sb[8] * K); else { const q = im.trim; if (q) { const i = P.dir * 5, u = (n - 8) / HC; x.drawImage(im, f * q[i + 2], q[i + 4], q[i + 2], q[i + 3], 4 + q[i] * u, 4 + q[i + 1] * u, q[i + 2] * u, q[i + 3] * u); } else x.drawImage(im, f * HC, P.dir * HC, HC, HC, 4, 4, n - 8, n - 8); }
+  const key = sb ? 's' + (im.sid || (im.sid = ++MSILN)) + '|' + sb[1] + '|' + sb[2] + '|' + sb[7] + '|' + K + '|' + n : (lv ? im.sid : r) + '|' + f + '|' + P.dir + '|' + n; let E = GHC.get(key);
+  if (!E) { if (GHC.size > 96 || GHB > 24e6) { GHC.clear(); GHB = 0; } GHB += n * n * 4; const t = document.createElement('canvas'); t.width = t.height = n; const x = t.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = true; if (sb) x.drawImage(im, sb[1], sb[2], sb[3], sb[4], 4, 4, sb[7] * K, sb[8] * K); else { const q = lv ? lv[0].trim : im.trim; if (q) { const i = (lv ? lv[1] : P.dir) * 5, u = (n - 8) / HC; x.drawImage(im, f * q[i + 2], q[i + 4], q[i + 2], q[i + 3], 4 + q[i] * u, 4 + q[i + 1] * u, q[i + 2] * u, q[i + 3] * u); } else x.drawImage(im, f * HC, P.dir * HC, HC, HC, 4, 4, n - 8, n - 8); }
     const D = x.getImageData(0, 0, n, n), qd = D.data; let body = 0; for (let i = 3; i < qd.length; i += 4) { if (qd[i] < 180) qd[i] = 0; else body++; } x.putImageData(D, 0, 0);
     E = { cv: t, body: body / 16, s: null, ol: null }; GHC.set(key, E); }
   const sbox = () => { if (E.s) return; E.s = document.createElement('canvas'); E.s.width = E.s.height = ns; E.s.getContext('2d', { willReadFrequently: true }).drawImage(E.cv, 0, 0, ns, ns); };   /* the body at a quarter of its size: all the test below needs */
@@ -8952,7 +8956,7 @@ if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm 
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
   // ui/dragon.js begins when its style sheet is here, and sets the class dg itself. One that fails is asked for again with the waits of loadScript; until it comes the older interface stands whole: never the new sheet without its bars
   let was = document.documentElement.classList.contains('dg'); DGC.see = () => { const on = document.documentElement.classList.contains('dg'); if (on === was) return; was = on; resize(); invFit(); };
-  const go = n => loadScript('ui/dragon.js?v=438', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
+  const go = n => loadScript('ui/dragon.js?v=439', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
   DGC.then(() => setTimeout(go, 0, 0)); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 /* up again in the town: by the button, or by the server when the line had dropped while the hero lay there */
@@ -9808,7 +9812,7 @@ function livStrip(im, d) { if (im.sp[d] || im.off || im.bad) return Promise.reso
 const livOpen = (im, D) => Promise.all([...new Set(D)].map(d => livStrip(im, d)));
 /* the picture of somebody in this sheet, direction and frame: [sheet, direction, frame, strip, the animation's own scale]. Not unpacked yet: the last one he was seen in, or how he stands, or nothing */
 function livSee(e, im, d, f, s) { const b = im.sp[d]; im.use[d] = clock; if (b) { const v = e.lp || (e.lp = []); v[0] = im; v[1] = d; v[2] = f; v[3] = b; v[4] = s; return v; } if (!im.rdy) livStrip(im, d);
-  const v = e.lp; if (v && v[3] && v[3].width) { v[0].use[v[1]] = clock; return v; } for (const q of [im, e.sh[(e.ka || KA).idle.r]]) if (q && q.pk) for (const i of [0, 1, 7, 2, 6, 3, 5, 4]) { const k = (d + i) % 8; if (q.sp[k]) { q.use[k] = clock; return [q, k, 0, q.sp[k], s]; } } return null; }
+  const v = e.lp; if (v && v[3] && v[3].width) { v[0].use[v[1]] = clock; return v; } for (const q of [im, e.sh ? e.sh[(e.ka || KA).idle.r] : IMG['h_' + KA.idle.r]]) if (q && q.pk) for (const i of [0, 1, 7, 2, 6, 3, 5, 4]) { const k = (d + i) % 8; if (q.sp[k]) { q.use[k] = clock; return [q, k, 0, q.sp[k], s]; } } return null; }
 /* in a safe place (a town, the market) people stand and walk about: their blows and spells are fetched, but unpacked only when somebody is seen at it, a tenth of a second later */
 const livRows = s => { const L = s.L.rows; let o = L; for (let r = 7; r < s.im.length; r++) if (s.im[r]) o = o === L ? L.concat(r) : (o.push(r), o); return o; };   /* with the druid's blow and the mage's great castings, which nothing makes ahead */
 const livBase = (s, r) => r === s.ka.idle.r || !!s.ka.walk && r === s.ka.walk.r;
@@ -9961,7 +9965,7 @@ function compPlan(id, items) { const c = CHL[id], ns = c.ns && WPN && !items.som
   const iO = items.findIndex(it => (WPN.items[it] || {}).slot === 'off'), iM = items.findIndex(it => (WPN.items[it] || {}).slot === 'main');
   return { rows: [0, 1, 2, 3, 4, 5, 6].filter(r => Object.values(c.ka).some(a => a.r === r)),   /* only sheets some animation uses: a ranger's skill is the shooting sheet (chars.json), so that one is not made twice */ files: r => [bodyF(r), ...items.map(it => layF(it, r, ns))], one: (r, sc, hot, pk, now) => { let ks = 0; if (moR(r)) { const k = typeof mk === 'object' ? mk[r] : mk; if (k && k !== 1) ks = k; }
     return Promise.all([blobOf(bodyF(r)), ...items.map(it => blobOf(layF(it, r, ns)).catch(() => ns ? blobOf(layF(it, r, '')).catch(() => null) : null))]).then(B => compJob(B, { C: HC, iO, iM, U: !ns && !moR(r) && iO >= 0 && iM >= 0 && ((WPN.chars[id] || {}).under || {})[r] || null, sc: sc < 1 ? sc : 1, pk, now: pk && now }, hot)).then(bm => { if (ks) bm.ks = ks; if (sc < 1) bm.qs = sc; return bm; }); } }; }
-function compSheets(id, items) { const L = compPlan(id, items); return Promise.all(L.rows.map(r => L.one(r))).then(a => { const o = []; a.forEach((im, i) => { o[L.rows[i]] = im; }); return o; }); }
+function compSheets(id, items, pk) { const L = compPlan(id, items); return Promise.all(L.rows.map(r => L.one(r, 1, null, pk, pk && myNow(r, CHL[id].ka)))).then(a => { const o = []; a.forEach((im, i) => { o[L.rows[i]] = im; }); return o; }); }
 /* one sheet put together (body, then what is worn) and trimmed. It reads every pixel of a sheet (up to 4.7 million), which used to stop the game each time a hero in new gear came
    into view; it now runs in a worker, one sheet after another, and only the finished picture comes back. b: the body, ls: the layers (null: none), mk: makes a canvas.
    It is handed to the worker as text, so it may use nothing from outside itself */
@@ -9999,12 +10003,19 @@ function compHere(B, o) { return Promise.all(B.map((b, i) => b ? createImageBitm
   /* handed over as a bitmap: a sheet kept as a canvas was sent to the graphics chip again each time the animation changed (walk to attack and back), a hitch on every swing */
   return createImageBitmap(out).then(bm => { bm.trim = T; out.width = out.height = 1; return bm; }, () => out); }); }
 let compN = 0;
+/* A phone with little memory (MEMT) keeps its own hero as the others are kept (livPack): each sheet packed, a strip for each direction, and only the strips he is likely to show next are unpacked: standing and walking
+   (with MEMT 1 every way, so that he turns at once; with 2 the way he looks and the two beside it), in a fight his blow, his spell and being struck as well (45 MB of sheets before, about a third of that now). What is not unpacked yet is not waited for: the last picture stays up for the
+   thousandths of a second a strip takes (livSee) */
+const myPk = () => MEMT && livPk() ? 1 : 0, myNow = (r, k) => r === k.idle.r || k.walk && r === k.walk.r ? () => [0, 1, 2, 3, 4, 5, 6, 7] : () => [P.dir, (P.dir + 1) % 8, (P.dir + 7) % 8], MYO = { t: 0, d: -1, f: 0, bad: 0 };
+function myStrips() { const fight = !!(P.engage || P.auto || P.target), d = P.dir; if (!MEMT || d === MYO.d && fight === MYO.f && clock - MYO.t < 0.5 && clock >= MYO.t) return; MYO.d = d; MYO.f = fight; MYO.t = clock; const near = [d, (d + 1) % 8, (d + 7) % 8], all = [0, 1, 2, 3, 4, 5, 6, 7], k = KA;
+  for (const a of ['idle', 'walk', 'atk', 'skill', 'hit']) { const im = k[a] && IMG['h_' + k[a].r]; if (!im || !im.pk || im.rdy || !(fight || a === 'idle' || a === 'walk')) continue; for (const q of a === 'skill' || a === 'hit' ? [d] : MEMT < 2 && (a === 'idle' || a === 'walk') ? all : near) { if (im.sp[q]) im.use[q] = clock; else livStrip(im, q); } }
+  for (let r = 0; r < 12; r++) { const im = IMG['h_' + r]; if (!im || !im.pk) continue; if (im.bad && !MYO.bad) { MYO.bad = 1; heroComp(); return; } if (!im.rdy) livFold(im, 2); } }
 // 착용 외형: 장착한 무기·방패의 아이템 id와 같은 이름의 레이어가 그 캐릭터에 있으면 그것을, 없으면 그 칸의 기본 레이어를 그린다
 function myLayers() { const w = WPN && WPN.chars && WPN.chars[LK]; if (!w) return []; const d = w.default || {}; return (WPN.order || ['off', 'main']).map(sl => { const e = eqOf(SLOT_EQ[sl]); const id = e && (LOOK[e.id] || e.id); return !e ? null : (w.items || []).indexOf(id) >= 0 ? id : d[sl]; }).filter(Boolean); }
 /* first: coming into the game. The standing and walking sheets open it; the others follow within a moment (until then drawHero shows the body standing) */
-function heroComp(first) { const n = ++compN; qkDrop(1); csDrop(1); CSH.go = {}; CSH.ah = 0; CSH.w = ''; if (first) { const L = compPlan(LK, myLayers()), k = CHL[LK].ka, one = r => { AHEAD = r === k.idle.r || r === k.walk.r ? 0 : 1; const q = L.one(r); AHEAD = 0; return q; }, q = L.rows.map(r => one(r).then(im => { if (n !== compN) { shut(im); return; } GHC.clear(); IMG['h_' + r] = im; const s = SHEETS[LK]; if (s && s.own) s.im[r] = im; }));
+function heroComp(first) { const n = ++compN; qkDrop(1); csDrop(1); CSH.go = {}; CSH.ah = 0; CSH.w = ''; if (first) { const L = compPlan(LK, myLayers()), k = CHL[LK].ka, one = r => { AHEAD = r === k.idle.r || r === k.walk.r ? 0 : 1; const q = L.one(r, 1, null, MYO.bad ? 0 : myPk(), myNow(r, k)); AHEAD = 0; return q; }, q = L.rows.map(r => one(r).then(im => { if (n !== compN) { shut(im); return; } GHC.clear(); IMG['h_' + r] = im; const s = SHEETS[LK]; if (s && s.own) s.im[r] = im; }));
     Promise.all(q).catch(() => { if (n === compN) setTimeout(() => { if (n === compN) heroComp(); }, 2000); }); return Promise.all([q[k.idle.r], q[k.walk.r]]); }
-  return compSheets(LK, myLayers()).then(a => { if (n !== compN) return; GHC.clear(); a.forEach((im, r) => { const o = IMG['h_' + r]; IMG['h_' + r] = im; if (o && o.close) o.close(); }); const s = SHEETS[LK]; if (s && s.own) s.im = a.slice(); }); }
+  return compSheets(LK, myLayers(), MYO.bad ? 0 : myPk()).then(a => { if (n !== compN) { a.forEach(shut); return; } GHC.clear(); a.forEach((im, r) => { const o = IMG['h_' + r]; IMG['h_' + r] = im; if (o && o.close) o.close(); }); const s = SHEETS[LK]; if (s && s.own) s.im = a.slice(); }); }
 // ---- the browser took the memory of its canvases back and gave them new, empty ones ('contextrestored': the graphics process ended, a phone came back from another app).
 // Everything painted at run time is put away here and is made again when it is next drawn, from the packed files and the numbers that are still at hand. A new store of painted pictures belongs in this list
 const GPR = { t: 0, n: 0 };
@@ -10084,10 +10095,10 @@ function gHDKeys(id, j, top) { const m = GSEL[id], w = (WPN && WPN.chars && WPN.
   const r = [n, ...[n ? null : off, main].filter(Boolean).map(i => n + i + '_')]; r.pair = !n && !!(off && main); r.n = n; return r; }
 const gHDOrd = (ks, mu, d, f) => ks.pair && mu && mu[d] && mu[d][f] === '1' ? [0, 2, 1] : ks.map((_, i) => i);   /* sel.json mu[dir][frame] = 1: the shield is nearer than the weapon */
 const gOk = i => i && i.complete && i.naturalWidth > 0;
-function gStageSet(k, id, j, top) { const S2 = GSTG[k], tok = ++S2.tok; GWARM.lo = []; S2.id = id; S2.dir = 1; S2.hd = null; S2.hi = null;
+function gStageSet(k, id, j, top) { const S2 = GSTG[k], tok = ++S2.tok; GWARM.lo = []; S2.id = id; S2.dir = 0; S2.hd = null; S2.hi = null;
   if (!id) { S2.sh = null; return; }
-  const hd = gHD(id); if (hd) { hd.hot = 1; const keys = gHDKeys(id, j, top), first = keys.map(q => hd.get(q, 1)); hd.hot = 0; let left = first.length, bad = false;
-    const on = () => { if (tok !== S2.tok) return; S2.sh = null; S2.hd = hd; S2.keys = keys; S2.t0 = S2.sw = performance.now(); GWARM.lo = [0, 2, 7, 3, 6, 4, 5].map(d => [hd, keys, d]); gWarmGo(); };
+  const hd = gHD(id); if (hd) { hd.hot = 1; const keys = gHDKeys(id, j, top), first = keys.map(q => hd.get(q, 0)); hd.hot = 0; let left = first.length, bad = false;
+    const on = () => { if (tok !== S2.tok) return; S2.sh = null; S2.hd = hd; S2.keys = keys; S2.t0 = S2.sw = performance.now(); GWARM.lo = [1, 7, 2, 6, 3, 5, 4].map(d => [hd, keys, d]); gWarmGo(); };
     const one = ok => { if (!ok) bad = true; if (--left) return; if (!bad || gOk(first[0])) on(); else if (tok === S2.tok) gStagePix(S2, tok, id, j); };
     for (const i of first) { if (i.complete) one(gOk(i)); else { i.addEventListener('load', () => one(true), { once: true }); i.addEventListener('error', () => one(false), { once: true }); } } return; }
   gStagePix(S2, tok, id, j); }
@@ -10097,7 +10108,7 @@ function gStageSet(k, id, j, top) { const S2 = GSTG[k], tok = ++S2.tok; GWARM.lo
 // those, one facing at a time (nearest turns first), and are dropped the moment another figure is called up.
 const GWARM = { q: [], lo: [], on: 0, seen: new Set() };
 function gWarm(id, j, top) { if (G3.st >= 0 && G3M) return; const hd = gHD(id); if (!hd) return; const k = id + '|' + gHDKeys(id, j, top).join(','); if (GWARM.seen.has(k)) return; GWARM.seen.add(k); GWARM.q.push([hd, gHDKeys(id, j, top)]); gWarmGo(); }
-function gWarmGo() { if (GWARM.on || !(GWARM.q.length || GWARM.lo.length)) return; GWARM.on = 1; const [hd, keys, d] = GWARM.q.length ? GWARM.q.shift() : GWARM.lo.shift(), im = keys.map(q => hd.get(q, d == null ? 1 : d)); let left = im.length;
+function gWarmGo() { if (GWARM.on || !(GWARM.q.length || GWARM.lo.length)) return; GWARM.on = 1; const [hd, keys, d] = GWARM.q.length ? GWARM.q.shift() : GWARM.lo.shift(), im = keys.map(q => hd.get(q, d == null ? 0 : d)); let left = im.length;
   const done = () => { if (--left > 0) return; GWARM.on = 0; gWarmGo(); }; for (const i of im) { if (i.complete) done(); else { i.addEventListener('load', done, { once: true }); i.addEventListener('error', done, { once: true }); } } }
 // the characters of the account that is signed in (the last server first), or the default new character when there are none
 function gWarmAcc() { try { const u = GATE.s && ACC.db().u[GATE.s.id], c = (u && u.c) || {}, ks = Object.keys(c).sort((p, q) => (q === (GATE.s.srv || u.srv)) - (p === (GATE.s.srv || u.srv))); let n = 0;
@@ -10176,16 +10187,24 @@ function gStageBg(W, H, dpr, cx, fy, rx, ry, TH) { const c = document.createElem
   // no hard edge anywhere: the picture melts into the page on every side
   x.globalCompositeOperation = 'destination-out'; for (const [x0, y0e, x1, y1e] of [[0, 0, W * 0.1, 0], [W, 0, W * 0.9, 0], [0, 0, 0, H * 0.08], [0, H, 0, H * 0.93]]) { g = x.createLinearGradient(x0, y0e, x1, y1e); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); } x.globalCompositeOperation = 'source-over';
   c.geo = { wy: ys + ww * 0.2, ww, bx, by, br, fb }; return c; }
+/* Without 3D the yard is a photograph of itself (sel3d/yard.webp, taken by its own camera with nobody in it), laid over the whole window so that its dais comes under the figure: the feet and the height of the 3D window.
+   Gives 0 until it is there, null without it (then the sanctum below is painted) */
+const YARD = { im: null, k: '', fy: 0.6725, h: 0.523, r: 2000 / 780 };
+function gYard(S2) { const Y = YARD; if (!Y.im) { Y.im = new Image(); Y.im.onerror = () => { Y.bad = 1; }; Y.im.src = AV('sel3d/yard.webp'); } if (Y.bad) return null; if (!gOk(Y.im)) return 0;
+  const gs = S2.el.closest('.gs'), a = gs.getBoundingClientRect(), b = S2.el.getBoundingClientRect(), k = [gs.id, a.width, a.height, b.left, b.top, b.width].join(); if (!Y.el) { Y.el = document.createElement('div'); Y.el.className = 'gyard'; Y.el.innerHTML = '<i></i><i></i><i></i>'; }
+  if (Y.k !== k) { Y.k = k; if (Y.el.parentNode !== gs) gs.insertBefore(Y.el, gs.firstChild); const mk = gs.id === 'gMake' /* the name stands over the head there: lower, and not so tall */, cx = b.left + b.width / 2 - a.left, h = Math.max(a.height * (mk ? 1.12 : 1), Math.max(cx, a.width - cx) * 2 / Y.r), w = h * Y.r, t = mk ? 0 : (a.height - h) * Y.fy; Y.el.style.cssText = `left:${cx - w / 2}px;top:${t}px;width:${w}px;height:${h}px;background-image:url(${Y.im.src})`; Y.at = [t + h * Y.fy + a.top - b.top, h * (mk ? 0.43 : Y.h)]; }
+  return Y.at; }
 function gStageDraw(S2, now, dt) { const cv = S2.cv, el = S2.el, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(el.clientWidth * dpr), H = Math.round(el.clientHeight * dpr);
   if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  const x = cv.getContext('2d'), t = now / 1000, cx = W / 2, fy = H * 0.83, rx = Math.min(W * 0.36, H * 0.44), ry = rx * 0.27; x.clearRect(0, 0, W, H);
+  const x = cv.getContext('2d'), t = now / 1000, cx = W / 2, yd = gYard(S2), fy = yd ? yd[0] * dpr : H * 0.83, rx = Math.min(W * 0.36, H * 0.44), ry = rx * 0.27; x.clearRect(0, 0, W, H); if (yd === 0) return;
   const go = S2.go ? Math.min(1, (now - S2.go) / 900) : 0, TH = GTH[(GATE.L[S2.id] || {}).cls] || GTH.none, tc = (a, k) => `rgba(${TH.map(v => Math.min(255, v * (k || 1)) | 0).join(',')},${a})`;
+  let g; x.save(); x.globalCompositeOperation = 'lighter'; if (!yd) {
   // the sanctum (painted once per size and class): arch window, pillars and banners, paved floor, the stone dais
   const bk = W + '|' + H + '|' + TH.join(); if (S2.bgk !== bk) { S2.bgk = bk; S2.bg = gStageBg(W, H, dpr, cx, fy, rx, ry, TH); }
-  x.drawImage(S2.bg, 0, 0); const G = S2.bg.geo, fl = 0.8 + 0.2 * Math.sin(t * 2.3) * Math.sin(t * 3.7 + 1);
-  x.save(); x.globalCompositeOperation = 'lighter';
+  x.globalCompositeOperation = 'source-over'; x.drawImage(S2.bg, 0, 0); const G = S2.bg.geo, fl = 0.8 + 0.2 * Math.sin(t * 2.3) * Math.sin(t * 3.7 + 1);
+  x.globalCompositeOperation = 'lighter';
   // light through the window: a breathing glow and slow shafts fanning down to the dais
-  let g = x.createRadialGradient(cx, G.wy, 0, cx, G.wy, G.ww * 1.5); g.addColorStop(0, tc(0.16 + 0.05 * Math.sin(t * 0.7) + go * 0.4)); g.addColorStop(1, tc(0)); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  g = x.createRadialGradient(cx, G.wy, 0, cx, G.wy, G.ww * 1.5); g.addColorStop(0, tc(0.16 + 0.05 * Math.sin(t * 0.7) + go * 0.4)); g.addColorStop(1, tc(0)); x.fillStyle = g; x.fillRect(0, 0, W, H);
   for (let i = 0; i < 5; i++) { const sw = Math.sin(t * 0.23 + i * 1.9) * 0.05, a0 = (i - 2) * 0.16 + sw, w0 = G.ww * 0.1, w1 = rx * (0.2 + 0.05 * Math.sin(t * 0.4 + i)), xb = cx + Math.sin(a0) * rx * 2.1, al = (0.05 + 0.03 * Math.sin(t * 0.5 + i * 2.3)) * (1 - Math.abs(i - 2) * 0.22) + go * 0.2;
     g = x.createLinearGradient(cx, G.wy, xb, fy); g.addColorStop(0, tc(al * 1.6, 1.15)); g.addColorStop(1, tc(0)); x.fillStyle = g; x.beginPath(); x.moveTo(cx + (i - 2) * w0 - w0 / 2, G.wy); x.lineTo(cx + (i - 2) * w0 + w0 / 2, G.wy); x.lineTo(xb + w1, fy + ry); x.lineTo(xb - w1, fy + ry); x.closePath(); x.fill(); }
   // braziers: flame tongues, their glow on the pillars and the floor
@@ -10204,6 +10223,7 @@ function gStageDraw(S2, now, dt) { const cv = S2.cv, el = S2.el, dpr = Math.min(
   x.save(); x.rotate(t * 0.1); x.lineWidth = 1.3 * dpr; x.strokeStyle = tc(0.5); for (let k = 0; k < 2; k++) { x.beginPath(); for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + k * Math.PI / 3 - Math.PI / 2; x[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rx * 0.72, Math.sin(a) * rx * 0.72); } x.closePath(); x.stroke(); } x.restore();
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, pz = Math.max(0, Math.sin(t * 1.2 - i * 0.52)), r = rx * 0.825, s2 = rx * 0.03; x.fillStyle = tc(0.25 + 0.75 * pz, 1.2); x.save(); x.translate(Math.cos(a) * r, Math.sin(a) * r); x.rotate(a + Math.PI / 4); x.fillRect(-s2 / 2, -s2 / 2, s2, s2); x.restore(); }
   x.restore();
+  }
   // motes rising off the dais
   // three depths: far pinpoints, embers that leave a short tail, and a few soft glows close to the eye. Each one sways more the higher it climbs,
   // slows as it cools, twinkles, and burns from a white core out to the class colour.
@@ -10220,17 +10240,17 @@ function gStageDraw(S2, now, dt) { const cv = S2.cv, el = S2.el, dpr = Math.min(
     x.globalAlpha = 1; }
   x.restore();
   // ground mist drifting across the floor
-  x.save(); for (let i = 0; i < 4; i++) { const mx = cx + Math.sin(t * 0.07 * (i + 1) + i * 2.4) * rx * 1.3, my = fy + ry * (0.5 + i * 0.35), mw = rx * (0.9 + 0.3 * i), mh = ry * 0.55; x.save(); x.translate(mx, my); x.scale(1, mh / mw); g = x.createRadialGradient(0, 0, 0, 0, 0, mw); g.addColorStop(0, 'rgba(170,160,150,.1)'); g.addColorStop(1, 'rgba(170,160,150,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, mw, 0, 7); x.fill(); x.restore(); } x.restore();
+  x.save(); if (!yd) for (let i = 0; i < 4; i++) { const mx = cx + Math.sin(t * 0.07 * (i + 1) + i * 2.4) * rx * 1.3, my = fy + ry * (0.5 + i * 0.35), mw = rx * (0.9 + 0.3 * i), mh = ry * 0.55; x.save(); x.translate(mx, my); x.scale(1, mh / mw); g = x.createRadialGradient(0, 0, 0, 0, 0, mw); g.addColorStop(0, 'rgba(170,160,150,.1)'); g.addColorStop(1, 'rgba(170,160,150,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, mw, 0, 7); x.fill(); x.restore(); } x.restore();
   // the character: idle loop on the altar's centre, fading in on each change
   const hd = S2.hd; if (hd) { hd.hot = 1; const m = hd.m, L = S2.keys.map(q => hd.get(q, S2.dir)); hd.hot = 0; if (L.every(i => gOk(i) || i.complete)) S2.hi = L.filter(gOk).length ? L : S2.hi; const I = S2.hi; if (I) {
-    const f = Math.floor((now - S2.t0) / ((S2.keys.n ? m.nms : m.ms) || 70)) % m.n, fX = f % m.cols * m.w, fY = (f / m.cols | 0) * m.h, s = H * 0.64 / m.hh, fade = Math.min(1, (now - S2.sw) / 380), ch = m.hh * s;
+    const f = Math.floor((now - S2.t0) / ((S2.keys.n ? m.nms : m.ms) || 70)) % m.n, fX = f % m.cols * m.w, fY = (f / m.cols | 0) * m.h, s = (yd ? yd[1] * dpr : H * 0.64) / m.hh, fade = Math.min(1, (now - S2.sw) / 380), ch = m.hh * s;
     x.save(); x.globalAlpha = fade; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-    g = x.createRadialGradient(cx, fy - ch * 0.5, 0, cx, fy - ch * 0.5, ch * 0.75); g.addColorStop(0, tc(0.14 + go * 0.4)); g.addColorStop(1, tc(0)); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    g = x.createRadialGradient(cx, fy - ch * 0.5, 0, cx, fy - ch * 0.5, ch * 0.75); g.addColorStop(0, tc((yd ? 0 : 0.14) + go * 0.4)); g.addColorStop(1, tc(0)); x.fillStyle = g; x.fillRect(0, 0, W, H);
     if (go && 'filter' in x) x.filter = `brightness(${1 + go * 2.2})`;
     g = x.createRadialGradient(cx, fy, 0, cx, fy, ch * 0.3); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.save(); x.translate(cx, fy); x.scale(1, 0.3); x.translate(-cx, -fy); x.fillStyle = g; x.beginPath(); x.arc(cx, fy, ch * 0.3, 0, 7); x.fill(); x.restore();
     const X = cx - m.ax * s, Y = fy - m.ay * s + (1 - fade) * 10 * dpr, ord = gHDOrd(S2.keys, m.mu, S2.dir, f);
     // a faint reflection on the polished stone, then the figure
-    x.save(); x.globalAlpha = fade * 0.13; x.translate(0, fy * 2 + ch * 0.02); x.scale(1, -1); ord.forEach(i => { const im = I[i]; if (gOk(im)) x.drawImage(im, fX, fY + m.h * 0.45, m.w, m.h * 0.55, X, fy - m.ay * s + m.h * 0.45 * s, m.w * s, m.h * 0.55 * s); }); x.restore();
+    x.save(); x.globalAlpha = fade * 0.13; x.translate(0, fy * 2 + ch * 0.02); x.scale(1, -1); if (!yd) ord.forEach(i => { const im = I[i]; if (gOk(im)) x.drawImage(im, fX, fY + m.h * 0.45, m.w, m.h * 0.55, X, fy - m.ay * s + m.h * 0.45 * s, m.w * s, m.h * 0.55 * s); }); x.restore();
     ord.forEach(i => { const im = I[i]; if (gOk(im)) x.drawImage(im, fX, fY, m.w, m.h, X, Y, m.w * s, m.h * s); }); x.restore(); } }
   const sh = !hd && S2.sh; if (sh) { const c = GATE.L[S2.id], A = (c.ka && c.ka.idle) || { ms: 140, n: 12 }, n = Math.min(A.n || 12, sh.n), f = Math.floor((now - S2.t0) / (A.ms || 140)) % n, an = sh.anc[S2.dir];
     let s = H * 0.54 / Math.max(60, an[2]); if (s >= 2) s = Math.min(3, Math.floor(s)); const fade = Math.min(1, (now - S2.sw) / 380);
@@ -10348,7 +10368,7 @@ ${eq.length ? `<div class="geq">${eq.map(e => `<span title="${KNAME[e[0]]} · ${
 async function gGo() { if (!ONL || !GATE.list[GATE.slot]) return gStart(); if (GATE.ask) return; GATE.ask = 1; const v = await TRI.ask().catch(() => null); GATE.ask = 0; if (ONL.mt) return gToast(TRI.err.maint); if (v && v.over) return gToast(TRI.err.test_over); if (v && v.busy) return gToast('지금은 접속한 사람이 가득 찼습니다. 잠시 뒤 다시 눌러 주세요.'); gStart(); }
 function gStart() { const a = GATE.list[GATE.slot]; if (!a) return gMake(); if (GSTG.sel.go) return; if (gWait(a[0])) return gToast('삭제를 기다리는 캐릭터입니다. 「삭제 취소」를 누르면 다시 들어갈 수 있습니다');
   const d = ACC.db(); d.u[GATE.s.id].last = a[0]; ACC.put(d); if (ONL) ONL.meta(d.u[GATE.s.id], 1); GATE.s.cid = a[0]; ACC.setSess(GATE.s); SND.ui('open');
-  g3Say(); GSTG.sel.go = performance.now(); let T = 700; if (G3.st === 2 && gq('gSel').classList.contains('g3on')) { T = G3.api.depart() * 1000; gq('gate').classList.add('g3go'); } let left = 0; const go = () => { if (left) return; left = 1; gq('gate').classList.add('out'); setTimeout(() => location.reload(), 750); }; setTimeout(go, T); setTimeout(() => gq('gate').addEventListener('pointerdown', go, { once: true }), 350); }   /* a touch goes in at once */
+  g3Say(); GSTG.sel.go = performance.now(); let T = 700; if (G3.st === 2 && gq('gSel').classList.contains('g3on')) { T = G3.api.depart() * 1000; gq('gate').classList.add('g3go'); } let left = 0; const go = () => { if (left) return; left = 1; gq('gate').classList.add('out'); setTimeout(() => { g3Away(); location.reload(); }, 750); }; setTimeout(go, T); setTimeout(() => gq('gate').addEventListener('pointerdown', go, { once: true }), 350); }   /* a touch goes in at once */
 /* the 3D yard, one for both screens (select and create). It is fetched and set up while the title and the log-in are on show; whoever is faster sees its veil (the yard's own first moment) until it is there.
    The old drawn stage is only for devices without WebGL (st -1). G3M: where the living figures are - the game server hands them to who is logged in (its answer to the log-in names the set, server/src/hero3d.js); null: pictures of them stand in (docs/assets-sel3d.md) */
 const G3S = {}, G3M = (() => { const q = new URLSearchParams(location.search).get('h3'); const t = q && /^(localhost|127\.)/.test(location.hostname) ? { base: new URL(q, location.href).href } : null; return () => { if (t) return t; let g = ''; try { g = ONL && ONL.tok() ? localStorage.getItem('draen-h3' + ONL.sfx) || '' : ''; } catch (e) {} if (!/^[0-9a-f]{12}$/.test(g)) return null; const base = ONL.api + '/h3/' + g + '/'; if (G3S[base]) return G3S[base]; let to = base, asked = null; const one = (f, o) => fetch(to + f, Object.assign({ headers: { authorization: 'Bearer ' + ONL.tok() } }, o)); /* 404: a newer set has taken its place since the log-in; the server is asked for its name, nobody has to log in again */ return G3S[base] = { base, ask: async (f, o) => { const r = await one(f, o); if (r.status !== 404) return r; await (asked = asked || ONL.call('GET', '/me').then(q => { if (q.s === 200 && /^[0-9a-f]{12}$/.test(q.j.h3) && q.j.h3 !== g) to = ONL.api + '/h3/' + q.j.h3 + '/'; })); return to === base ? r : one(f, o); } }; }; })();
@@ -10358,10 +10378,12 @@ const G3 = { st: 0, api: null, seen: 0 };
 function g3Can() { try { const c = document.createElement('canvas'), x = c.getContext('webgl2') || c.getContext('webgl'); if (!x) return false; const l = x.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); return true; } catch (e) { return false; } }
 function g3Back() { clearTimeout(G3.bt); if (G3.st !== -1 || G3.off || G3.n3 > 2 || GSTG.sel.go) return; const on = GATE.scr === 'gSel' || GATE.scr === 'gMake'; if (!on || document.hidden || !g3Can()) { G3.bt = setTimeout(g3Back, on && !document.hidden ? 15000 : 3000); return; }
   G3.n3 = (G3.n3 || 0) + 1; G3.st = 0; G3.cb = null; gq('gVeil').classList.remove('done', 'off'); for (const k of ['gSel', 'gMake']) gq(k).classList.remove('g3no', 'g3on', 'g3in'); if (GATE.scr === 'gSel') g3Sel(); else g3Sync(); }
+/* into the game: the page is loaded anew, but the yard's pictures and figures would stay with the browser well into the game: given back first */
+function g3Away() { const a = G3.api; G3.api = null; G3.off = 1; if (G3.st === 2) G3.st = -1; if (a) try { a.dispose(); } catch (e) {} }
 function g3Say() { try { const C = G3.api && G3.api.chosen; localStorage.setItem('draen-sel3d', G3.st === 2 && C && C.X ? '3D' : G3.st === 2 && !G3M() ? '그림(서버에 파일 빠짐)' : G3.st === 2 ? '그림(다 받기 전)' : '그림(' + (G3.why || '여는 중') + ')'); } catch (e) {} }
 function g3None(e, off) { G3.st = -1; G3.off = off; G3.why = e ? '오류' : '그래픽 꺼짐'; if (e) console.warn('3D stage', e); clearTimeout(G3.bt); G3.bt = setTimeout(g3Back, 5000);
   if (!e && !off && UI.pc && !G3.told) { G3.told = 1; setTimeout(() => { if (G3.st === -1) gToast('브라우저의 그래픽 기능이 꺼져 있어 3D 대신 그림으로 보여 드려요. 브라우저를 완전히 껐다 켜면 돌아와요.', 8000); }, 2500); } gq('gVeil').classList.add('off'); for (const k of ['gSel', 'gMake']) gq(k).classList.add('g3no'); if (GATE.scr === 'gSel') gSelPick(GATE.slot); if (GATE.scr === 'gMake') gMakeUpd(); }
-function g3Load(cb) { if (cb) G3.cb = cb; if (G3.st === 2) { if (cb) Promise.resolve().then(cb); return; } if (G3.st !== 0) return; const q3 = new URLSearchParams(location.search); if (q3.get('no3d')) return g3None(null, 1); if (!g3Can()) return g3None(); G3.st = 1; const g3q = q3.get('g3q'), pc = gq('gVeil').querySelector('b'); let top = 0;
+function g3Load(cb) { if (cb) G3.cb = cb; if (G3.st === 2) { if (cb) Promise.resolve().then(cb); return; } if (G3.st !== 0) return; const q3 = new URLSearchParams(location.search); if (q3.get('no3d')) return g3None(null, 1); if (MEMT) { g3None(null, 1); G3.why = '작은 기기'; return; }   /* little memory: the yard in 3D holds 250 MB and more, its photograph (gYard) next to nothing */ if (!g3Can()) return g3None(); G3.st = 1; const g3q = q3.get('g3q'), pc = gq('gVeil').querySelector('b'); let top = 0;
   import('./sel3d/scene.js?v=' + V).then(M => M.mount(gq('g3d'), { sel: 1, quality: g3q || (UI.pc ? 'high' : 'mid'), fixed: !!g3q, figure: g3New, models: G3M, covered: () => !gq('gVeil').classList.contains('done') && !gq('gSel').classList.contains('g3on') && !gq('gMake').classList.contains('g3on'), cover: g3Cover, snd: SND.yard, progress: p => { top = Math.max(top, Math.min(99, p * (G3M() ? 70 : 100) | 0)); pc.textContent = top + '%'; } })).then(a => { G3.api = a; G3.st = 2; window.__g3 = a; a.onFrame = g3Tags; pc.textContent = ''; a.intro.prep(); a.step(0.016); a.render(); if (GATE.scr !== 'gSel' && GATE.scr !== 'gMake') a.pause(); a.start(); if (G3.cb) G3.cb(); }).catch(e => g3None(e)); }
 /* the yard's memory was taken as well: it is set up anew behind its veil. What three.js brings back by itself is not all of it (the pictures laid together at run time, the light of the sky) */
 function g3Again() { clearTimeout(G3.rt); if (G3.st === 1) { G3.rt = setTimeout(g3Again, 1000); return; } if (G3.st !== 2 || GSTG.sel.go) return; const a = G3.api, v = gq('gVeil'); G3.api = null; G3.st = 0; G3.cb = null; try { a.dispose(); } catch (e) {}
@@ -10448,7 +10470,7 @@ function gHide() { document.querySelectorAll('#gate [data-eye]').forEach(b => { 
 const FILM = { st: 0, url: '', end: null };
 /* The yard of the character select is set up in some seconds of heavy work, and a film that plays at the same time stands still in it. So while the title is up its larger files are only fetched, and it is built when the film has ended, or when no one has touched the title for a while */
 const G3W = 'e/modular_fort_01.glb e/large_castle_door.glb e/gothic_statue.glb e/wooden_barrels_01.glb e/grass_medium_01.glb e/periwinkle_plant.glb e/rock_moss_set_02.glb e/treasure_chest.glb e/shrub_02.glb e/boulder_01.glb e/tree_stump_01.glb e/nettle_plant.glb e/dry_branches_medium_01.glb e/rock_moss_set_01.glb e/root_cluster_01.glb e/kite_shield.glb e/wooden_lantern_01.glb e/dead_tree_trunk.glb t/soil_n.webp t/soil_d.webp t/cob_n.webp t/cob_d.webp t/sky.webp t/soil_arm.webp t/cob_arm.webp t/far_clouds.webp'.split(' ');
-function g3Warm() { if (G3.wm || G3.st !== 0 || (navigator.connection || {}).saveData) return; G3.wm = 1; let i = 0; const next = () => { if (i < G3W.length && G3.st === 0) fetch('sel3d/' + G3W[i++], { priority: 'low' }).then(r => r.blob()).catch(() => {}).then(next); }; next(); next(); next(); }
+function g3Warm() { if (MEMT || G3.wm || G3.st !== 0 || (navigator.connection || {}).saveData) return; G3.wm = 1; let i = 0; const next = () => { if (i < G3W.length && G3.st === 0) fetch('sel3d/' + G3W[i++], { priority: 'low' }).then(r => r.blob()).catch(() => {}).then(next); }; next(); next(); next(); }
 function g3Soon(ms) { clearTimeout(G3.tq); G3.tq = setTimeout(() => { if (FILM.st !== 3) g3Load(); }, ms); }
 function filmGet() { const c = navigator.connection || {}; if (FILM.st || c.saveData || /2g|3g/.test(c.effectiveType || '') || window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return; FILM.st = 1; const v = gq('gFilm'); FILM.im = new Image(); FILM.im.src = 'login.webp?v=1';
   if (!v.canPlayType || !v.canPlayType('video/mp4; codecs="avc1.640028"')) { FILM.st = 4; g3Warm(); return; }
