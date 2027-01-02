@@ -181,7 +181,7 @@ class Live {
   conn(ws, ip) {
     const now = Date.now() / 1000, c = this.cfg;
     const p = { ws, ip, id: 0, acc: null, cid: null, nm: '', realm: null, x: 0, z: 0, d: 0, a: 0, ap: null, vwx: 1e9, vwz: 1e9, sx: 0, sn: new Int32Array(256), sl: 0, mv: 0, av: 0, cell: null, seen: new Map(),
-      last: now, alive: true, bucket: new Bucket(c.MSG_RATE || 30, c.MSG_BURST || 60, now), chat: new Bucket(1, 4, now), shout: new Bucket(0.2, 2, now), lastChat: '', drops: 0, mseen: new Map(), mn: new Int32Array(384), hits: new Bucket(c.HIT_RATE || 40, c.HIT_BURST || 120, now), def: { ac: 10, ev: 0, dr: 0, mr: 0, lv: 1 }, cap: 0, dead: false, safe: false, mvT: 0, fillT: 0 };
+      last: now, alive: true, bucket: new Bucket(c.MSG_RATE || 30, c.MSG_BURST || 60, now), chat: new Bucket(1, 4, now), shout: new Bucket(0.2, 2, now), lastChat: '', drops: 0, dropT: 0, mseen: new Map(), mn: new Int32Array(384), hits: new Bucket(c.HIT_RATE || 40, c.HIT_BURST || 120, now), def: { ac: 10, ev: 0, dr: 0, mr: 0, lv: 1 }, cap: 0, dead: false, safe: false, mvT: 0, fillT: 0 };
     this.all.add(p);
     p.helloT = setTimeout(() => { if (!p.id) ws.close(4001, 'hello timeout'); }, (c.HELLO_TIMEOUT_S || 10) * 1000);
     ws.on('pong', () => { p.alive = true; });
@@ -197,7 +197,7 @@ class Live {
 
   onMsg(p, data, bin) {
     const now = Date.now() / 1000; p.last = now; this.stats.msgs++;
-    if (!p.bucket.take(now)) { if (++p.drops > 200) p.ws.close(4008, 'rate'); return; }
+    if (!p.bucket.take(now)) { if (now - p.dropT > 10) p.drops = 0; p.dropT = now; if (++p.drops > 200) p.ws.close(4008, 'rate'); return; }   /* a phone that stood still says a second of words at once: that is forgotten again, a flood is not */
     const m = bin ? null : decode(data); if (!m) return this.err(p, 'bad_msg');
     if (m.t === 'ping') return this.send(p, { t: 'pong', c: m.c });
     if (!p.id) { if (m.t === 'hi' && !p.joining) this.hello(p, m); else this.err(p, 'hello_first'); return; }
