@@ -4,7 +4,7 @@ const test = require('node:test'), assert = require('node:assert'), fs = require
 const s = fs.readFileSync(path.join(__dirname, '../../rpg/index.html'), 'utf8'), cut = (a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); assert.ok(i > 0 && j > i, a); return s.slice(i, j); };
 const world = () => { const W = { t: 0, steps: 0, most: 0, drawn: [], ready: false, made: 0 };
   const canvas = () => ({ width: 0, height: 0, id: ++W.made, getContext: () => ({ setTransform() {}, drawImage() {} }) });
-  const box = vm.createContext({ Math, Infinity, Object, W, performance: { now: () => W.t }, document: { createElement: canvas }, camDt: 0.03, clock: 1, UI: { pc: 0 }, COVER: false, INSIDE: -1, chunkIn: -1, chunkK: 1, K: 1, CS: 256, PAD: 8, VW: 500, VH: 250, cam: { x: 0, y: 0 }, ARR: 0, BMR: 0, AHEAD: 0, BMWAIT: 0, MAP: { blds: [] }, CHUNKS: new Map(), CWAIT: new Map(), GPUC: {}, WORLD: {},
+  const box = vm.createContext({ Math, Infinity, Object, W, performance: { now: () => W.t }, document: { createElement: canvas }, camDt: 0.03, clock: 1, UI: { pc: 0 }, COVER: false, NQ: { k: 0 }, vkOk: c => c.vk, INSIDE: -1, chunkIn: -1, chunkK: 1, K: 1, CS: 256, PAD: 8, VW: 500, VH: 250, cam: { x: 0, y: 0 }, ARR: 0, BMR: 0, AHEAD: 0, BMWAIT: 0, MAP: { blds: [] }, CHUNKS: new Map(), CWAIT: new Map(), GPUC: {}, WORLD: {},
     g: { setTransform() {}, drawImage(c) { W.drawn.push(c); if (!(c.width > 0)) W.gone = 1; } }, wBlksIn: () => W.ready, chunkArt: () => W.ready });
   vm.runInContext(`function* chunkGen(i, j, c) { const ok = W.ready, seq = ARR + BMR; c.nb = !ok; c.gd = ok; for (let n = 0; n < 20; n++) { W.t += 2; W.steps++; yield; } c.ok = ok; c.at = clock; c.seq = seq; c.whole = 1; }
 ${cut('function buildChunk(', '// a look-ahead chunk')}${cut('let CJOB = null', '// moving water and lava.')}${cut('let chunkF = 0', 'const TILES = {}')}
@@ -33,3 +33,7 @@ test('another picture quality: behind a whole picture of the ground the pieces t
   const run = hole => { const { W, box } = world(); W.ready = true; for (let i = 0; i < 400; i++) box.frame(); if (hole) hole(box); box.K = 1.25; let n = 0; do { box.frame(); n++; } while (n < 200 && ['0,0', '1,0', '2,0', '0,1', '1,1', '2,1'].some(k => !box.CHUNKS.has(k))); return [n, !!box.gkp.ok]; };
   const [whole, a] = run(), [gone, b] = run(x => x.CHUNKS.delete('1,0')), [bare, c] = run(x => { x.CHUNKS.get('0,0').gd = false; }); assert.ok(a && whole > 10, 'whole: ' + whole); assert.ok(!b && gone <= 4, 'a piece missing: ' + gone); assert.ok(!c && bare <= 4, 'a piece without its ground: ' + bare);
 });
+
+test('behind the loading picture nobody sees a frame: what its art has come for is painted whole at once, and what the screen shows whole already is left for later', () => {
+  const { W, box } = world(); for (let i = 0; i < 60; i++) box.frame(); box.NQ.k = 1; const V = ['0,0', '1,0'].map(k => box.CHUNKS.get(k)); assert.ok(V.every(c => c && !c.ok)); V[1].vk = true; const at = V[1].at; W.ready = true; box.ARR++; for (let i = 0; i < 3; i++) box.frame();
+  assert.ok(V[0].ok); assert.ok(!V[1].ok); assert.equal(V[1].at, at); box.NQ.k = 0; for (let i = 0; i < 300; i++) box.frame(); assert.ok(['0,0', '1,0'].every(k => box.CHUNKS.get(k).ok)); });
