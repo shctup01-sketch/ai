@@ -4575,9 +4575,10 @@ function roamStep(dt) { const LEASH = au('rng') || ROAM_LEASH;   /* the hunting 
   P.rh = Math.random() * 6.283; P.roamT = 0.5;   // boxed in: try another way next time
 }
 // a hero standing inside a wall can take no step at all, because every small step still ends in the wall. Three doors set him down like that, a hand's
-// breadth from open floor (the crypt's first floor, the mist tower's sixth, the dungeon under the castle coming back up): the first step puts him on the nearest open floor
+// breadth from open floor (the crypt's first floor, the mist tower's sixth, the dungeon under the castle coming back up): the first step puts him on the nearest open floor.
+// So it is for whoever left where a tower or a wagon has been put since: its middle lies up to 4.4 m from open ground, and no step, no merchant and no scroll would free them
 function offWall() { if (!WORLD || inOld(P.x, P.z, 7) || wCell(P.x, P.z) < 0 || !blocked(P.x, P.z, P.r)) return;
-  for (let d = 0.1; d < 2.05; d += 0.1) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, sx = Math.sin(a), sz = Math.cos(a), x = P.x + sx * d, z = P.z + sz * d;
+  for (let d = 0.1; d < 6.05; d += 0.1) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, sx = Math.sin(a), sz = Math.cos(a), x = P.x + sx * d, z = P.z + sz * d;
     if (!blocked(x, z, P.r) && !blocked(x + sx * 0.6, z + sz * 0.6, P.r)) { P.x = x; P.z = z; P.cp = null; P.cpT = 0; return; } } }
 // going for a monster or something on the ground: straight while the line is clear, otherwise along a route found ahead of time (looked at
 // again a few times a second and when the target has moved), so the hero walks round a rock instead of running into it and wriggling along it
