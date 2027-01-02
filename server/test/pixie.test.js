@@ -19,7 +19,7 @@ const n = (d, id) => E.have(d, id), is = (a, b, why) => assert.equal(a, b, why);
 
 test('the rules: price, life, what may change hands', () => {
   assert.ok(E.IT.pixie.life > 0 && E.IT.pixie.pr > 0 && E.SHOP_USE.includes('pixie') && !E.SHOP_USE.includes('pixie1')); assert.equal(E.IT.pixie1.sv, 0); assert.equal(E.IT.pixie1.pr, 0);
-  assert.ok(E.IT.pixie.sv < E.IT.pixie.pr);
+  assert.equal(E.IT.pixie.pr, 1000); assert.ok(E.IT.pixie.sv <= 60, 'every new hero is given one: not worth selling');
 });
 
 test('a new character has one, not yet let out; without the shop\'s money nothing more', async () => {
@@ -29,7 +29,7 @@ test('a new character has one, not yet let out; without the shop\'s money nothin
 test('let out, called back: E and life are the server\'s; the last one keeps its place, a new one is begun only when there is none; lives never mix', async () => {
   const B = await boot(); try { const a = await B.user('aaaa', '가나'); assert.equal((await B.op(a, 'pixie', { on: 1 })).err, 'net', 'only while in the world'); const c = await B.join(a);
     let r = await B.op(a, 'pixie', { on: 1 }); assert.deepEqual(r.r, { on: 1, l: LIFE }); assert.equal(n(r.g, 'pixie'), 0); assert.equal(n(r.g, 'pixie1'), 1); assert.equal(r.g.pixie.on, 1); assert.equal(B.P(a).ap.px, 1);
-    B.pass(a, 300e3); r = await B.op(a, 'buy', { id: 'pixie', n: 2 }); assert.equal(r.err, undefined); assert.equal(r.g.gold, 300 - 2 * E.IT.pixie.pr); assert.equal(n(r.g, 'pixie'), 2); assert.equal(n(r.g, 'pixie1'), 1); is(r.g.pixie.l, LIFE - 300e3, 'a purchase counts what has shone');
+    { const d = B.row(a); d.gold = 3000; B.db.saveChar('aaaa', a.cid, d); } B.pass(a, 300e3); r = await B.op(a, 'buy', { id: 'pixie', n: 2 }); assert.equal(r.err, undefined); assert.equal(r.g.gold, 3000 - 2 * E.IT.pixie.pr); assert.equal(n(r.g, 'pixie'), 2); assert.equal(n(r.g, 'pixie1'), 1); is(r.g.pixie.l, LIFE - 300e3, 'a purchase counts what has shone');
     r = await B.op(a, 'pixie', { on: 0 }); is(r.r.l, LIFE - 300e3, 'back in the bag'); assert.equal(r.g.pixie.on, 0); assert.equal(B.P(a).px, null); assert.equal(B.P(a).ap.px, undefined);
     r = await B.op(a, 'pixie', { on: 1 }); assert.equal(n(r.g, 'pixie'), 2, 'the one begun goes first'); is(r.r.l, LIFE - 300e3, 'with the life it had');
     c.ws.close(); } finally { B.stop(); } });

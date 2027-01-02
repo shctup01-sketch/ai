@@ -139,6 +139,10 @@ test('the chain drags a person to just before the knight and binds them three se
   b.bucket = new Bucket(99, 99, 0); const real = Date.now, mv = (t, x) => { Date.now = () => t * 1000; try { W.live.onMsg(b, JSON.stringify({ t: 'mv', x, z: b.z, d: 0, a: 1, f: 0, h: 470, hm: 500 }), false); } finally { Date.now = real; } }, at = b.x;
   mv(100 + o.f / 1000 + 2.9, at + 100); assert.equal(b.x, at, 'bound'); mv(100 + o.f / 1000 + 3.1, at + 100); assert.equal(b.x, at + 100, 'and loose again');
 });
+test('a mage dragged off begins no spell; bound after that, the mage may', () => {
+  const W = world(), a = W.add('가', 30), b = W.add('나', 30); W.live.R = () => 0.99; a.x = FIELD[0]; a.z = b.z = FIELD[1]; b.x = a.x + 800; const o = chain(W, a, b, 100), f = o.f / 1000; b.clsS = 'mage'; b.skl = new Set(['m_judge']);
+  assert.equal(W.live.castBegin(b, 'm_judge', 100 + f - 0.05), false); assert.equal(W.live.castBegin(b, 'm_judge', 100 + f + 0.05), true); assert.ok(b.pullT > 102.9);
+});
 test('no cast, a dodge, a fall, or too far: nobody is dragged', () => {
   const W = world(), a = W.add('가', 30), b = W.add('나', 30); W.live.R = () => 0.99; a.x = FIELD[0]; a.z = b.z = FIELD[1]; b.x = a.x + 800; const at = b.x;
   W.live.pvpHit(a, { L: [[b.id, 30, 'atk', 1]] }, 100); assert.ok(!last(b, 'bd'), 'no cast'); assert.equal(last(b, 'ph').v, 30);

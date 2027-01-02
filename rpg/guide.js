@@ -28,6 +28,13 @@ window.GU_MAKE = A => {
     buy: '루엔이 제법 모였구려. 마을 상인에게 그대가 입을 만한 것이 있소.',
     ench: '강화 주문서가 있구려. 무기는 +6, 방어구는 대개 +4까지 깨지지 않소. 거기까지만 바르시오.',
     heavy: '짐이 너무 무겁소. 더 무거우면 칼도 못 드오. 필요 없는 것은 마을 상인에게 파시오.',
+    swbuy: '신속 물약을 하나 사 두시오. 마시면 5분 동안 몸이 빨라진다오. 마을 상인이 파오.',
+    swift: '신속 물약을 마셔 보시오. 5분 동안 손도 발도 빨라진다오. 가방에서 물약을 누르고 마시면 되오.', swiftM: '신속 물약을 마셔 보시오. 5분 동안 걸음이 빨라진다오. 가방에서 물약을 누르고 마시면 되오.',
+    swift2: '몸이 한결 가볍지 않소? 단축 칸에 끌어다 놓으면 싸우다가도 바로 마실 수 있소.',
+    pxbuy: '밤에는 들판이 캄캄하오. 마을 상인에게서 빛나는 픽시요정을 하나 데려가시오.',
+    pixie: '많이 어둡구려. 가방을 열어 픽시요정을 불러내시오. 곁을 날며 앞을 환히 비춰 준다오.',
+    pixie2: '수명은 모두 두 시간이오. 쉬는 동안에는 줄지 않으니, 날이 밝거든 가방에서 다시 눌러 쉬게 하시오.',
+    pxrest: '날이 밝았구려. 픽시는 이제 쉬게 하시오. 그래야 다음 밤에 또 쓸 수 있소.',
     early: '거기 몬스터는 아직 이르오. 지금은 이쪽이 그대에게 맞소.',
     dead: '괜찮소. 15레벨까지는 쓰러져도 잃는 것이 없소. 다시 일어나시오.',
     pvp: '하나 일러두겠소. 16레벨부터는 다른 사람도 그대에게 칼을 겨눌 수 있소.', pvp2: '이제부터는 다른 사람이 덤빌 수 있소. 쓰러지면 지닌 물건을 떨어뜨릴 수도 있으니 조심하시오.',
@@ -53,7 +60,7 @@ window.GU_MAKE = A => {
 #gub .r { display: flex; gap: 6px; margin: 8px 0 0 -4px; } #gub .r:empty { display: none; } #gub .r button, #gub .r button.p { min-height: 40px; padding: 9px 20px 10px; font: 800 15px/20px "Nanum Myeongjo", "Noto Sans KR", serif; color: #e9d8b8; text-shadow: 0 1px 1px #120a05, 0 0 3px #120a05; background: none; border: 0 solid transparent; border-image: url("${AV('ui/guide/tag.webp')}") 44 fill / 16px / 4px stretch; cursor: pointer; } #gub .r button.p { color: #f6dfb4; border-image-source: url("${AV('ui/guide/tagr.webp')}"); } #gub .r button:hover { filter: brightness(1.18); } #gub .r button:active { transform: translateY(1px); filter: brightness(.86); }
 #gug { position: fixed; z-index: 4; left: 50%; top: 10px; transform: translateX(-50%); display: none; align-items: center; gap: 8px; max-width: min(62vw, 560px); min-height: 54px; padding: 8px 40px 9px 78px; box-sizing: border-box; border: 0 solid transparent; border-image: url("${AV('ui/guide/strap.webp')}") 74 124 fill / 37px 62px / 12px stretch; font-family: "Nanum Myeongjo", "Noto Sans KR", serif; cursor: pointer; text-align: left; transform-origin: 50% 0; }
 #gug.on { display: flex; } #gug img { position: absolute; left: 30px; bottom: 7px; width: 48px; height: 48px; } #gug small { display: block; font-size: 11.5px; line-height: 14px; color: #c08a52; } #gug p { margin: 0; font-size: 15px; font-weight: 800; line-height: 19px; color: #ead9b9; word-break: keep-all; } #gug small, #gug p, #gug i { text-shadow: 0 1px 1px #120a05, 0 0 3px #120a05; } #gug i { font: 800 13px/16px "Nanum Myeongjo", serif; color: #e39a55; white-space: nowrap; margin-left: 4px; } #gug i:empty { display: none; }
-#gug.new { animation: guNew 1.5s ease-out; } @keyframes guNew { 0% { transform: translateX(-50%) rotate(-1.6deg); filter: brightness(1.7); } 30% { transform: translateX(-50%) rotate(1deg); } 60% { transform: translateX(-50%) rotate(-.5deg); filter: brightness(1.15); } 100% { transform: translateX(-50%); filter: none; } }
+#gub.gone { display: none; } #gug.new { animation: guNew 1.5s ease-out; } @keyframes guNew { 0% { transform: translateX(-50%) rotate(-1.6deg); filter: brightness(1.7); } 30% { transform: translateX(-50%) rotate(1deg); } 60% { transform: translateX(-50%) rotate(-.5deg); filter: brightness(1.15); } 100% { transform: translateX(-50%); filter: none; } }
 body:not(.pc) #gug { top: 3px; left: 44.3%; max-width: 39.4vw; min-height: 36px; padding: 5px 21px 6px 46px; gap: 5px; border-image: url("${AV('ui/guide/strap_s.webp')}") 46 78 fill / 23px 39px / 8px stretch; } body:not(.pc) #gug img { left: 15px; bottom: 4px; width: 32px; height: 32px; } body:not(.pc) #gug small { display: none; } body:not(.pc) #gug p { font-size: 12.5px; line-height: 16px; letter-spacing: -.02em; } body:not(.pc) #gug i { font-size: 12px; }
 #gub.on:not(.up) ~ .zban { opacity: 0; } #gub.on:not(.up) ~ .toast { top: calc(24% + 70px); }
 body:not(.pc) #gub { top: 47px; left: 46.5%; max-width: 54vw; min-height: 92px; padding: 15px 32px 17px 84px; border-image: url("${AV('ui/guide/paper_s.webp')}") 95 fill / 48px / 10px stretch; } body:not(.pc) #gub img { left: 4px; bottom: 7px; width: 82px; height: 82px; } body:not(.pc) #gub.up::after { bottom: -24px; width: 94px; height: 58px; margin-left: -47px; } body:not(.pc) #gub b { font-size: 12.5px; line-height: 16px; } body:not(.pc) #gub p { margin-top: 1px; font-size: 14.5px; line-height: 1.42; } body:not(.pc) #gub .r { margin-top: 5px; }
@@ -61,18 +68,18 @@ body:not(.pc) #gub { top: 47px; left: 46.5%; max-width: 54vw; min-height: 92px; 
   document.head.append(sty);
   const mk = (id, h) => { const e = document.createElement('div'); e.id = id; e.innerHTML = h; $('toast').before(e); return e; };
   const bub = mk('gub', `<img src="${AV(FACE)}" alt=""><div><b>시장 안내인 로렌</b><p></p><div class="r"></div></div>`), gl = mk('gug', `<img src="${AV(FACE)}" alt=""><div><small>지금 할 일</small><p></p></div><i></i>`);
-  const Q = []; let talk = null, hiEl = null, G = null, tk = 0;
+  bub.classList.add('gone'); const Q = []; let talk = null, hiEl = null, G = null, tk = 0;
   const loren = () => A.npcs.find(n => n.id === 'mkguide');
   const tell = (k, o) => { const t = line(k); if (!t) return; if (!(o && o.again)) { if (mem().s[k]) return; M.s[k] = 1; keep(); } Q.push({ k, t, b: o && o.b, on: o && o.on }); if (Q.length > 3) Q.splice(0, Q.length - 3); };
-  function show(q) { talk = q; q.x = P.x; q.z = P.z; talk.end = A.clock + (q.b ? 18 : 0) + 2.4 + q.t.length * 0.085; bub.querySelector('p').textContent = q.t; const r = bub.querySelector('.r'); r.textContent = ''; for (const [t, fn, p] of q.b || []) { const e = document.createElement('button'); e.textContent = t; if (p) e.className = 'p'; e.addEventListener('pointerdown', ev => { ev.stopPropagation(); ev.preventDefault(); talk.end = 0; fn(); }); r.append(e); } bub.classList.toggle('ask', !!q.b); bub.classList.add('on'); fitW(); place(); const n = loren(); if (n && n.tk == null) n.tk = n.t; }   /* 곁에 있으면 몸짓도 한다 */
+  function show(q) { talk = q; q.x = P.x; q.z = P.z; talk.end = A.clock + (q.b ? 18 : 0) + 2.4 + q.t.length * 0.085; bub.querySelector('p').textContent = q.t; const r = bub.querySelector('.r'); r.textContent = ''; for (const [t, fn, p] of q.b || []) { const e = document.createElement('button'); e.textContent = t; if (p) e.className = 'p'; e.addEventListener('pointerdown', ev => { ev.stopPropagation(); ev.preventDefault(); talk.end = 0; fn(); }); r.append(e); } bub.classList.toggle('ask', !!q.b); bub.classList.remove('gone'); void bub.offsetWidth; bub.classList.add('on'); fitW(); place(); const n = loren(); if (n && n.tk == null) n.tk = n.t; }   /* 곁에 있으면 몸짓도 한다 */
   /* 칸을 글줄의 폭에 맞춘다: 줄이 바뀐 글 오른쪽에 빈자리가 남지 않게 */
   function fitW() { const p = bub.querySelector('p'), g = document.createRange(); p.style.width = ''; g.selectNodeContents(p); const R = g.getClientRects ? [...g.getClientRects()] : []; if (R.length > 1) p.style.width = Math.ceil(Math.max(...R.map(r => r.right)) - Math.min(...R.map(r => r.left)) + 2) + 'px'; }
-  const hush = () => { if (talk) { talk = null; bub.classList.remove('on', 'ask'); } };
+  const hush = () => { if (talk) { talk = null; bub.classList.remove('on', 'ask'); setTimeout(() => { if (!talk) bub.classList.add('gone'); }, 400); } };   /* 사라진 뒤에는 화면에서 아주 뺀다: 투명하기만 하면 양피지 그림이 풀린 채 남는다 */
   /* 로렌이 화면에 서 있으면 그 머리 위에, 아니면 위쪽 할 일 칸 아래에 (캐릭터와 땅을 가리지 않게) */
   function place() { if (!talk) return; const n = loren(); let up = 0; if (n && hyp(n.x - P.x, n.z - P.z) < 13) { const r = A.scr(n.x, n.z, 2.15), w = bub.offsetWidth / 2 + 10, h = bub.offsetHeight + (document.body.classList.contains('pc') ? 62 : 48); if (r[0] > w && r[0] < innerWidth - w && r[1] > h + 24 && r[1] < innerHeight * 0.72) { up = 1; bub.style.left = r[0].toFixed(0) + 'px'; bub.style.top = (r[1] - h).toFixed(0) + 'px'; } }
     if (!up) { bub.style.left = bub.style.top = ''; } bub.classList.toggle('up', !!up); }
   const light = el => { if (el === hiEl) return; if (hiEl) hiEl.classList.remove('gu-hi'); hiEl = el || null; if (hiEl) hiEl.classList.add('gu-hi'); };
-  gl.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); if (!G) return; Q.length = 0; if (G.say) tell(G.say, { again: 1 }); else Q.push({ t: G.t + '.' }); hush(); L.at = -9; });
+  gl.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); if (!G) return; Q.length = 0; if (G.k && line(G.k)) tell(G.k, { again: 1 }); else Q.push({ t: G.t + '.' }); hush(); L.at = -9; });
 
   // ---- 지금 할 일
   const lvOf = m => MT[m.type] ? MT[m.type].lv : 99, want = () => { let w = null; for (const z of A.tpFields()) if (z.lv <= A.S.lv) w = z; return w; };
@@ -94,6 +101,10 @@ body:not(.pc) #gub { top: 47px; left: 46.5%; max-width: 54vw; min-height: 92px; 
   const bagEl = () => document.querySelector('#hud [data-open="bag"]');
   const inDlg = () => $('modal').classList.contains('on'), btn = q => inDlg() ? document.querySelector('#dlg ' + q) : null;
   const pct = () => { const n = A.need(A.S.lv); return n > 0 ? Math.floor(cl(A.S.exp / n, 0, 0.99) * 100) : 0; };
+  /* 한 번 권하고, 하지 않으면 잠시 뒤 물러난다: 다음 할 일을 막지 않게 */
+  const OFD = {}, offer = (k, sec) => { const q = MC + k; if (OFD[q] == null) OFD[q] = A.clock; return A.clock - OFD[q] < sec; }, on = k => !!G && G.k === k; let dayAt = -1;
+  /* 가방 속 물건 하나를 쓰기까지: 가방 단추 → 그 물건 → 쓰는 단추 */
+  const useEl = id => { const i = A.S.bag.findIndex(b => b && b.id === id); return btn(`[data-a="use_${id}"]`) || btn(`[data-a="sel_${i < 0 ? 'c_' + id : 'b' + i}"]`) || (inDlg() ? null : bagEl()); };
   /* 돌려주는 것: k 말, t 적어 둘 글, to 길 끝(x, z, h 높이, m 몬스터), el 빛낼 단추, q 조용히(길 없이) */
   function goal() { const S = A.S, D = mem().d, Z = A.ZN, safe = !!(Z && Z.safe), lv = S.lv, pots = A.potN(), fight = A.fighting(), caster = A.NOATK();
     if (P.dead) return lv < 16 ? { k: 'dead', t: '마을에서 다시 일어나기' } : null;
@@ -107,6 +118,17 @@ body:not(.pc) #gub { top: 47px; left: 46.5%; max-width: 54vw; min-height: 92px; 
     if (pots < 15 && S.gold >= 600) return { k: 'pot', t: `마을 상인에게서 체력 물약 사기${home}`, ...shop('[data-a="sb_hp1_10"]') };
     { const g = wear(); if (g) return g; }
     if (safe) { const id = D.fight || lv > 2 ? buyId() : null; if (id) { const m = npc('merchant'); return { k: 'buy', t: `마을 상인에게서 ${josa2(`‘${IT[id].n}’`, '을')} 사기 (${fmt(IT[id].pr)} 루엔)`, to: m, el: btn(`[data-a="sb_${id}_1"]`) || btn(`[data-a="st_${IT[id].k === 'wpn' ? 'wpn' : 'arm'}"]`) }; } }
+    /* 밤의 픽시: 부르는 법, 쉬게 하는 법 */
+    const pxo = !!(S.pixie && S.pixie.on && have('pixie1') > 0), px = have('pixie1') > 0 ? 'pixie1' : have('pixie') > 0 ? 'pixie' : '', dark = A.NL > 0.6; dayAt = A.NL >= 0.04 ? -1 : dayAt < 0 ? A.clock : dayAt;
+    if (pxo && !D.pixie) { done('pixie'); tell('pixie2'); } else if (!pxo && D.pixie) done('pxrest');
+    if (!D.pixie && dark && px && !safe && (!fight || on('pixie')) && offer('pixie', 60)) return { k: 'pixie', t: `가방을 열어 ${josa2(`‘${IT.pixie.n}’`, '을')} 불러내기`, el: useEl(px), q: 1 };
+    if (pxo && !D.pxrest && dayAt >= 0 && A.clock - dayAt > 3 && offer('pxrest', 60)) return { k: 'pxrest', t: '가방을 열어 픽시 쉬게 하기', el: useEl('pixie1'), q: 1 };
+    if (!D.pixie && dark && !px && safe && lv >= 3 && S.gold >= IT.pixie.pr * 1.25 + 600 && offer('pxbuy', 90)) return { k: 'pxbuy', t: `마을 상인에게서 ${josa2(`‘${IT.pixie.n}’`, '을')} 사기 (${fmt(IT.pixie.pr)} 루엔)`, to: npc('merchant'), el: btn('[data-a="sb_pixie_1"]') || btn('[data-a="st_use"]') };
+    /* 신속 물약: 사는 법, 마시는 법 */
+    if (!D.swift && S.bf && S.bf.s > 0) { done('swift'); tell('swift2'); }
+    if (!D.swift && D.fight && lv >= 3) { const k = caster ? 'swiftM' : 'swift', n = IT.ps.n;
+      if (have('ps') > 0) { if (D.auto && !safe && (!fight || on(k)) && offer('swift', 60)) return { k, t: `가방을 열어 ${josa2(`‘${n}’`, '을')} 마시기`, el: useEl('ps'), q: 1 }; }
+      else if (safe && S.gold >= IT.ps.pr * 1.25 + 600 && offer('swbuy', 90)) return { k: 'swbuy', t: `마을 상인에게서 ${josa2(`‘${n}’`, '을')} 사기 (${fmt(IT.ps.pr)} 루엔)`, to: npc('merchant'), el: btn('[data-a="sb_ps_1"]') || btn('[data-a="st_use"]') }; }
     if (!D.ench && lv >= 3 && !fight && (have('scrW') > 0 || S.scrW > 0)) { if (S.eq && S.eq.wpn && (S.eq.wpn.en || 0) > 0) done('ench'); else return { k: 'ench', t: '무기에 강화 주문서 바르기', el: inDlg() ? null : bagEl(), q: 1 }; }
     // 어느 땅으로
     const at = here && here.n, okHere = here && (here.n === w.n || here.lv <= lv && lv <= (here.hi || here.lv + 4) && w.lv > lv);
@@ -122,38 +144,51 @@ body:not(.pc) #gub { top: 47px; left: 46.5%; max-width: 54vw; min-height: 92px; 
 
   // ---- 길: 가까우면 게임의 길 찾기, 멀면 온 땅의 길 그물(world/ways.bin, tools/world/ways.py)을 따라 다음 마디까지
   const W = { b: null, st: 0, key: '', d: null, nx: null }, D8 = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]];
-  function wSet(a) { const h = new Int16Array(a, 0, 6); W.ox = h[0]; W.oz = h[1]; W.nx_ = h[2]; W.nz = h[3]; W.T = h[4]; W.b = new Uint8Array(a, 12); W.key = ''; W.st = 2; L.at = -9; }
+  function wSet(a) { const h = new Int16Array(a, 0, 6); W.ox = h[0]; W.oz = h[1]; W.nx_ = h[2]; W.nz = h[3]; W.T = h[4]; W.b = new Uint8Array(a, 12); W.key = ''; W.st = 2; L.at = -9; L.no = 0; }
   function wLoad() { if (W.st) return; W.st = 1; fetch(AV('world/ways.bin')).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(wSet).catch(() => { W.st = 3; }); }
   const wi = (x, z) => { const a = Math.floor((x - W.ox) / W.T), b = Math.floor((z - W.oz) / W.T); return a < 0 || b < 0 || a >= W.nx_ || b >= W.nz ? -1 : b * W.nx_ + a; };
   const wAt = i => { const v = W.b[i * 3]; return [W.ox + i % W.nx_ * W.T + (v & 15) + 0.5, W.oz + Math.floor(i / W.nx_) * W.T + (v >> 4) + 0.5]; }, wOn = i => i >= 0 && W.b[i * 3 + 1] > 0;
   const wNear = (x, z, by) => { let b = -1, d = 1e9; const c = wi(x, z); if (c < 0) return -1; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = c + j * W.nx_ + i; if (k < 0 || k >= W.nx_ * W.nz || !wOn(k)) continue; const q = wAt(k), e = hyp(q[0] - x, q[1] - z) + (by ? by[k] : 0); if (e < d) { d = e; b = k; } } return b; };
   /* 끝에서 온 땅으로 거꾸로 잰 거리 (한 끝에 한 번). 아직 이른 땅을 지나는 길은 더 멀게 친다 */
-  function wFrom(tx, tz) { const e = wNear(tx, tz); if (e < 0) return 0; const lv = A.S.lv, key = e + ':' + lv; if (W.key === key) return 1; const n = W.nx_ * W.nz, D = new Float64Array(n).fill(1e9), N = new Int32Array(n).fill(-1), Z = A.WORLD.zones, hard = Z.map(z => z.k === 0 && z.lv > lv + 2 ? 2.2 : 1), H = [[0, e]]; D[e] = 0;
+  const wKey = (tx, tz) => { const e = wNear(tx, tz); return e < 0 ? '' : e + ':' + A.S.lv; };
+  function* wFrom(tx, tz) { const key = wKey(tx, tz); if (!key) return 0; const e = parseInt(key), lv = A.S.lv; if (W.key === key) return 1; const n = W.nx_ * W.nz, D = new Float64Array(n).fill(1e9), N = new Int32Array(n).fill(-1), Z = A.WORLD.zones, hard = Z.map(z => z.k === 0 && z.lv > lv + 2 ? 2.2 : 1), H = [[0, e]]; D[e] = 0;
     const up = v => { H.push(v); let i = H.length - 1; while (i) { const p = i - 1 >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } }, pop = () => { const r = H[0], l = H.pop(); if (H.length) { H[0] = l; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[i][0] <= H[c][0]) break; [H[c], H[i]] = [H[i], H[c]]; i = c; } } return r; };
-    while (H.length) { const [c, i] = pop(); if (c > D[i]) continue; const a = wAt(i), m = W.b[i * 3 + 1]; for (let k = 0; k < 8; k++) if (m >> k & 1) { const j = i + D8[k][1] * W.nx_ + D8[k][0], b = wAt(j), q = c + hyp(a[0] - b[0], a[1] - b[1]) * (hard[W.b[j * 3 + 2] - 1] || 1); if (q < D[j]) { D[j] = q; N[j] = i; up([q, j]); } } }
+    let it = 0; while (H.length) { if (!(++it & 31)) yield; const [c, i] = pop(); if (c > D[i]) continue; const a = wAt(i), m = W.b[i * 3 + 1]; for (let k = 0; k < 8; k++) if (m >> k & 1) { const j = i + D8[k][1] * W.nx_ + D8[k][0], b = wAt(j), q = c + hyp(a[0] - b[0], a[1] - b[1]) * (hard[W.b[j * 3 + 2] - 1] || 1); if (q < D[j]) { D[j] = q; N[j] = i; up([q, j]); } } }
     W.key = key; W.d = D; W.nx = N; return 1; }
-  /* 여기서 끝까지: [점들, 끝까지 닿았나] */
-  function way(to) { const d = hyp(to.x - P.x, to.z - P.z); if (d < 44) { if (A.clearLine(P.x, P.z, to.x, to.z)) return [[[to.x, to.z]], 1]; const p = A.findPath(P.x, P.z, to.x, to.z); if (p && p.length) return [p, 1]; }
-    if (W.st < 2) { wLoad(); return null; } if (W.st === 3 || !wFrom(to.x, to.z)) return null; let i = wNear(P.x, P.z, W.d); if (i < 0 || W.d[i] > 1e8) return null; const O = []; let x = P.x, z = P.z, s = 0, end = 0;
+  /* 여기서 끝까지: [점들, 끝까지 닿았나]. 길 찾기는 느린 폰에서 수십 ms가 걸려 그동안 화면이 멈칫했다. 그래서 조금씩 나누어 찾는다 (yield 한 번에 한 조각) */
+  const NG = {}; let till = Infinity; function* find(x, z) { const go = A.pathJob(P.x, P.z, x, z, NG); if (!go) return null; for (let p; ;) { p = go(till); if (p !== undefined) return p; yield; } }
+  function* seek(to) { const d = hyp(to.x - P.x, to.z - P.z); if (d < 44) { if (A.clearLine(P.x, P.z, to.x, to.z)) return [[[to.x, to.z]], 1]; const p = yield* find(to.x, to.z); if (p && p.length) return [p, 1]; yield; }
+    if (W.st < 2) { wLoad(); return null; } if (W.st === 3 || !(yield* wFrom(to.x, to.z))) return null; let i = wNear(P.x, P.z, W.d); if (i < 0 || W.d[i] > 1e8) return null; const O = []; let x = P.x, z = P.z, s = 0, end = 0;
     for (let n = 0; n < 9; n++) { const q = wAt(i); s += hyp(q[0] - x, q[1] - z); [x, z] = q; O.push(i); if (W.nx[i] < 0) { end = 1; break; } if (s > 34) break; i = W.nx[i]; }
-    for (let n = O.length - 1; n >= 0; n--) { const q = wAt(O[n]), p = A.clearLine(P.x, P.z, q[0], q[1]) ? [q] : A.findPath(P.x, P.z, q[0], q[1]); if (p && p.length) return [end && n === O.length - 1 && hyp(q[0] - to.x, q[1] - to.z) < 24 ? [...p, [to.x, to.z]] : p, 0]; } return null; }
-  /* 떨어진 거리: 길 그물이 있으면 걸어야 하는 거리 */
-  const farOf = to => { const d = hyp(to.x - P.x, to.z - P.z); if (d > 44 && W.st === 2 && wFrom(to.x, to.z)) { const i = wNear(P.x, P.z, W.d); if (i >= 0 && W.d[i] < 1e8) { const q = wAt(i); return W.len ? d : Math.max(d, W.d[i] + hyp(q[0] - P.x, q[1] - P.z)); } } return d; };
+    for (let n = O.length - 1; n >= 0; n--) { yield; const q = wAt(O[n]), p = A.clearLine(P.x, P.z, q[0], q[1]) ? [q] : yield* find(q[0], q[1]); if (p && p.length) return [end && n === O.length - 1 && hyp(q[0] - to.x, q[1] - to.z) < 24 ? [...p, [to.x, to.z]] : p, 0]; } return null; }
+  const way = to => { till = Infinity; for (const g = seek(to); ;) { const r = g.next(); if (r.done) return r.value; } };   /* 한 번에 끝까지 (시험) */
+  /* 찾는 중인 것 하나 (J). 한 장에 SLICE ms까지만. 아직이면 undefined */
+  const SLICE = 4; let J = null, jg = null; const job = (g, key) => { if (!J || J.key !== key) J = { g, key }; };
+  function step() { const t0 = performance.now(); till = t0 + SLICE; do { const r = J.g.next(); if (r.done) { const v = r.value; J = null; return v || null; } } while (performance.now() < till); return undefined; }
+  /* 떨어진 거리: 길 그물이 있으면 걸어야 하는 거리. 그물의 셈이 아직이면 곧게 잰 거리를 적고, 쉬는 사이에 셈한다 (jg) */
+  const farOf = to => { const d = hyp(to.x - P.x, to.z - P.z); if (d > 44 && W.st === 2) { const k = wKey(to.x, to.z); if (k && W.key !== k) jg = to; else if (k) { const i = wNear(P.x, P.z, W.d); if (i >= 0 && W.d[i] < 1e8) { const q = wAt(i); return Math.max(d, W.d[i] + hyp(q[0] - P.x, q[1] - P.z)); } } } return d; };
 
   // ---- 땅에 놓이는 불빛. 선 하나는 {p: [[x, z, s] …], n 길이, h 지금 어디까지 왔나, a 밝기, off 사라지는 중}
-  const L = { on: [], at: -9, k: 0 }, GAP = 1.15, FAR = () => UI.pc ? 15 : 11;
+  let jt = null; const L = { on: [], at: -9, k: 0, no: 0 }, GAP = 1.15, FAR = () => UI.pc ? 15 : 11;
   function round(pts) { let p = [[P.x, P.z], ...pts]; for (let n = 0; n < 2; n++) { if (p.length < 3) break; const o = [p[0]]; for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], d = hyp(a[0] - b[0], a[1] - b[1]), c = Math.min(0.25, 0.9 / (d || 1)); if (i) o.push([a[0] + (b[0] - a[0]) * c, a[1] + (b[1] - a[1]) * c]); if (i < p.length - 2) o.push([b[0] + (a[0] - b[0]) * c, b[1] + (a[1] - b[1]) * c]); } o.push(p[p.length - 1]); p = o; }
     let s = 0; return p.map((q, i) => { if (i) s += hyp(q[0] - p[i - 1][0], q[1] - p[i - 1][1]); return [q[0], q[1], s]; }); }
   const along = (l, s) => { const p = l.p; let i = l.i || 0; if (i >= p.length || p[i][2] > s) i = 0; while (i < p.length - 2 && p[i + 1][2] < s) i++; l.i = i; const a = p[i], b = p[Math.min(i + 1, p.length - 1)], k = b[2] > a[2] ? cl((s - a[2]) / (b[2] - a[2]), 0, 1) : 0; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
   const wisp = { x: 0, z: 0, h: 1, a: 0, tr: [], on: 0, t: 0 };
-  function draft(to) { const w = way(to); if (!w) return; const p = round(w[0]), n = p[p.length - 1][2]; for (const l of L.on) l.off = 1; if (n > 0.5) L.on.push({ p, n, h: 0, a: 0, e: w[1], to: [to.x, to.z] }); L.at = A.clock; }
+  /* 찾는 일을 잇는다. 다 찾을 때까지 앞의 점선은 그대로 둔다. 길이 없으면 잠시 뒤에 다시 */
+  function draft(to) { const w = step(); if (w === undefined) return; L.at = A.clock; if (!w) { L.no = W.st < 2 ? 0 : A.clock + 3; return; } const p = round(w[0]), n = p[p.length - 1][2]; for (const l of L.on) l.off = 1; if (n > 0.5) L.on.push({ p, n, h: 0, a: 0, e: w[1], to: [to.x, to.z] }); }
+  /* 잡을 것이 조금 비켜섰으면 길을 새로 찾지 않고 점선의 끝만 옮긴다 */
+  function bend(l, to) { const p = l.p, a = p[p.length - 2], e = p[p.length - 1]; if (!l.e || !a || hyp(e[0] - to.x, e[1] - to.z) > 8 || l.h > a[2] && hyp(a[0] - P.x, a[1] - P.z) > 8 || !A.clearLine(a[0], a[1], to.x, to.z)) return 0; l.n = a[2] + hyp(to.x - a[0], to.z - a[1]); p[p.length - 1] = [to.x, to.z, l.n]; l.to = [to.x, to.z]; if (l.h > l.n) l.h = l.n; if (l.cv) l.cv.clear(); return 1; }
   const quiet = () => { for (const l of L.on) l.off = 1; };
   function follow(dt) { const c = A.clock, to = G && !G.q ? G.to : null, far = to ? hyp(to.x - P.x, to.z - P.z) : 0, hide = !to || A.fighting() && !(G.k === 'tele') || P.auto || far < (to.m ? 2.6 : 2.2) || hid();
-    let l = L.on.find(l => !l.off); if (hide) { quiet(); l = null; } else {
+    let l = L.on.find(l => !l.off); if (hide) { quiet(); l = null; J = null; } else {
       if (l) { /* 온 만큼 지운다 */ let b = l.h, d = 1e9; for (let s = Math.max(0, l.h - 1); s < Math.min(l.n, l.h + 5); s += 0.25) { const q = along(l, s), e = hyp(q[0] - P.x, q[1] - P.z); if (e < d - 0.01) { d = e; b = s; } } l.h = b; l.d = d; }
-      const mv = l ? hyp(l.to[0] - to.x, l.to[1] - to.z) : 0; if (c - L.at > (l ? 0.7 : 0.35) && (!l || l.d > 2.4 || mv > (to.m ? 2.5 : 1) || !l.e && l.n - l.h < FAR() + 2 || l.n - l.h < 0.6)) { draft(to); if (L.at < c) L.at = c; l = L.on.find(l => !l.off); } }
+      let mv = l ? hyp(l.to[0] - to.x, l.to[1] - to.z) : 0; if (to.m && mv > 1.2 && l.d < 6 && !J && c - L.at > 0.35) { L.at = c; if (bend(l, to)) mv = 0; }
+      /* 새로 찾는 때: 갈 곳이 바뀌었거나, 점선에서 6m 넘게 벗어났거나, 점선이 다 되어 갈 때만 */
+      if (!J && c - L.at > (l ? 0.7 : 0.35) && (c > L.no || !jt || hyp(jt.x - to.x, jt.z - to.z) > 4) && (!l || l.d > 6 || mv > (to.m ? 2.5 : 1) || !l.e && l.n - l.h < FAR() + 2 || l.n - l.h < 0.6)) { L.at = c; jt = to; job(seek(to), 'way'); }
+      if (J) { if (J.key === 'way' && hyp(jt.x - to.x, jt.z - to.z) > 4) J = null; else if (J.key === 'way') draft(jt); } l = L.on.find(l => !l.off); }
     for (const q of L.on) q.a = q.off ? q.a - dt * 2.4 : Math.min(1, q.a + dt * 1.8); for (let i = L.on.length; i--;) if (L.on[i].off && L.on[i].a <= 0) L.on.splice(i, 1);
     /* 앞서 나는 불씨: 일곱 걸음 앞에서 기다리고, 다 오면 그 위에서 맴돈다 */
+    if (!J && jg) { job(wFrom(jg.x, jg.z), 'net'); jg = null; } if (J && J.key === 'net') step();
     const w = wisp, on = l && !hide; w.a = cl(w.a + (on ? dt * 1.6 : -dt * 2.2), 0, 1); if (on) { const left = l.n - l.h, s = Math.min(l.n, l.h + 6.5), q = along(l, s), over = l.e && left < 6.5, o = c * 1.7, r = over ? 0.45 : 0.22, tx = (over ? to.x : q[0]) + Math.cos(o) * r, tz = (over ? to.z : q[1]) + Math.sin(o) * r, th = (over ? to.h || 1.6 : 1.15) + 0.13 * Math.sin(c * 2.3); if (!w.on || hyp(w.x - tx, w.z - tz) > 26) { const g = loren(); const near = g && hyp(g.x - P.x, g.z - P.z) < 14; w.x = near ? g.x : P.x; w.z = near ? g.z : P.z; w.h = 1.5; w.tr.length = 0; w.on = 1; }
       const k = 1 - Math.exp(-dt * 2.6); w.x += (tx - w.x) * k; w.z += (tz - w.z) * k; w.h += (th - w.h) * k; } else if (!w.a) w.on = 0;
     if ((w.t += dt) > 0.045) { w.t = 0; if (w.a) w.tr.unshift([w.x, w.z, w.h]); if (w.tr.length > 12 || !w.a) w.tr.length = Math.min(w.tr.length, w.a ? 12 : 0); } }

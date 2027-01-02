@@ -25,10 +25,10 @@ test('a new one: to the teleporter, then three monsters, pick up, the auto butto
   g = get(`at(1, ${f}, () => { S.kills = (S.kills || 0) + 2; ${mob('h_thief', 7)}; })`); assert.match(g.t, /2\/3/); g = get(`at(1, ${f}, () => { S.kills += 1; drops.push({ t: 9, id: 'hp1', tx: P.x + 2, tz: P.z }); })`); assert.equal(g.k, 'loot');
   ev('GU.mem().d.loot = 1'); assert.equal(get(`at(2, ${f})`).k, 'auto'); get(`at(2, ${f}, () => { P.auto = true; })`); g = get(`at(2, ${f}, () => { S.exp = need(2) / 2; })`); assert.equal(g.k, 'hunt'); assert.match(g.t, /하르벤 앞들에서 3레벨까지 사냥/); assert.match(g.s, /지금 2레벨 50%/); });
 test('a caster is told of the spell, an archer of the bow', () => { const M = make('mage_f'), A = make('archer_m'), f = F('하르벤 앞들').tp; assert.equal(M.ev(`fresh(); at(1, ${f}).k`), 'fightM'); assert.equal(A.ev(`fresh(); at(1, ${f}).k`), 'fightR'); });
-test('each level its ground; one who stands on ground too hard for them is called back', () => { ev("fresh('fight', 'loot', 'auto', 'ench')");
+test('each level its ground; one who stands on ground too hard for them is called back', () => { ev("fresh('fight', 'loot', 'auto', 'ench', 'swift')");
   for (const [lv, n] of [[3, '해안 모래밭'], [5, '바람결 초원'], [11, '언덕 목초지'], [16, '풍차 들판']]) { const g = get(`at(${lv}, ${V})`); assert.equal(g.k, 'go:' + n, lv + ''); assert.ok(own(g.t)); const h = get(`at(${lv}, ${F(n).tp})`); assert.equal(h.k, 'hunt', lv + ' ' + n); }
   assert.equal(get(`at(4, ${F('풍차 들판').tp})`).k, 'early'); });
-test('potions, weight, gear: told when it is needed, with the merchant as the place', () => { ev("fresh('fight', 'loot', 'auto', 'ench')"); const f = F('바람결 초원').tp, m = W.towns[0].npcs.find(n => n[0] === 'merchant');
+test('potions, weight, gear: told when it is needed, with the merchant as the place', () => { ev("fresh('fight', 'loot', 'auto', 'ench', 'swift')"); const f = F('바람결 초원').tp, m = W.towns[0].npcs.find(n => n[0] === 'merchant');
   let g = get(`at(7, ${f}, () => { S.gold = 5000; globalThis.p0 = [S.pot, S.bag]; for (const i of ['hp1', 'hp2', 'hp3']) while (have(i) > 0) take(i, have(i)); })`); assert.equal(g.k, 'pot'); assert.ok(Math.hypot(g.x - m[1], g.z - m[2]) < 1); ev("give('hp1', 50)");
   assert.equal(get(`at(7, ${f}, () => { WT.r = 0.8; })`).k, 'heavy'); assert.equal(get(`at(7, ${f}, () => { P.hp = 1; })`).k, 'hurt'); assert.equal(get(`at(7, ${f}, () => { P.dead = true; })`).k, 'dead'); ev('P.dead = false');
   g = get(`at(7, ${f}, () => { S.bag.push({ id: 'sw_miner', en: 0, n: 1 }); })`); assert.equal(g.k, 'wear'); assert.match(g.t, /광부의 넓은 검/); assert.equal(get(`at(7, ${f}, () => { S.bag.push({ id: 'bw_harpy', en: 0, n: 1 }); })`).k, 'hunt', 'a bow is nothing to a knight');
@@ -49,3 +49,19 @@ test('one who does all he says is never sent to sell what he was just told to bu
     const look = s => JSON.parse(Q.ev(`JSON.stringify(${s})`)); for (const lv of [3, 7, 11, 16, 19]) for (const pots of [20, 100, 300]) { const a = look(`obey(${lv}, ${pots}, 200000)`), b = a.out.filter(o => o[0] === 'buy').map(o => o[1]), id = [ch, lv, pots, JSON.stringify(a.out)].join(' ');
       assert.ok(!a.out.some(o => o[0] === 'heavy'), id); assert.equal(new Set(b).size, b.length, id); if (b.length) assert.ok(a.r <= 0.501, id + ' ' + a.r); bought += b.length; } }
   assert.ok(bought > 30, '' + bought); });
+test('the quick potion and the pixie: how to buy them, how to use them, and when to let her rest', () => { const Q = make('knight_m'), C = make('mage_f'), f = F('바람결 초원').tp, m = W.towns[0].npcs.find(n => n[0] === 'merchant'), S = JSON.parse(Q.ev('JSON.stringify(GU.SAY)'));
+  /* what he says of them is so */
+  const B = JSON.parse(Q.ev('JSON.stringify(BP.s)')); assert.equal(B.dur, 300); assert.ok(B.as > 0 && B.mv > 0); assert.match(S.swift, /5분/); assert.match(S.swiftM, /걸음/); assert.match(B.d, /마법사와 드루이드는 이동 속도만/); assert.equal(IT.pixie.life, 7200); assert.match(S.pixie2, /두 시간/); assert.equal(IT.pixie.pr, 1000); assert.ok(IT.pixie.sv <= 60, 'a pixie given to every new hero is not worth selling');
+  for (const k of ['swbuy', 'pxbuy']) assert.ok(S[k].includes(NP.merchant.name), k);
+  for (const X of [Q, C]) X.ev(`globalThis.go = (x, z, n, f) => { NL = n; return at(7, x, z, () => { for (const i of ['ps', 'pixie', 'pixie1']) while (have(i) > 0) take(i, have(i)); S.pixie = null; S.bf.s = 0; f && f(); }); }; fresh('fight', 'loot', 'auto', 'ench'); 0`);
+  const look = (X, s) => JSON.parse(X.ev(`JSON.stringify(${s})`)), said = X => JSON.parse(X.ev('JSON.stringify(Object.keys(GU.mem().s))'));
+  /* the potion: with the money for it bought in the village, drunk in the field, and never again */
+  let g = look(Q, `go(${V}, 0, () => { S.gold = 2000; })`); assert.equal(g.k, 'swbuy'); assert.match(g.t, /200 루엔/); assert.ok(Math.hypot(g.x - m[1], g.z - m[2]) < 1); assert.equal(look(Q, `go(${V}, 0, () => { S.gold = 700; })`).k, 'go:바람결 초원');
+  g = look(Q, `go(${f}, 0, () => give('ps', 2))`); assert.equal(g.k, 'swift'); assert.match(g.t, /신속 물약/); assert.equal(look(C, `go(${f}, 0, () => give('ps', 2))`).k, 'swiftM');
+  assert.equal(look(Q, `go(${f}, 0, () => { give('ps', 2); S.bf.s = 300; })`).k, 'hunt'); assert.ok(said(Q).includes('swift2')); assert.equal(look(Q, `go(${f}, 0, () => give('ps', 2))`).k, 'hunt');
+  /* the pixie: at night, outside; by day she is sent to rest */
+  assert.equal(look(Q, `go(${f}, 0, () => give('pixie', 1))`).k, 'hunt', 'not by day'); g = look(Q, `go(${f}, 1, () => give('pixie', 1))`); assert.equal(g.k, 'pixie'); assert.equal(look(Q, `go(${V}, 1, () => { S.gold = 2000; })`).k, 'pxbuy');
+  const out = "S.bag.push({ id: 'pixie1', n: 1 }); S.pixie = { on: 1, l: 7e6 };"; assert.equal(look(Q, `go(${f}, 1, () => { ${out} })`).k, 'hunt'); assert.ok(said(Q).includes('pixie2')); look(Q, `go(${f}, 0, () => { ${out} })`); Q.ev('clock += 5'); assert.equal(look(Q, `go(${f}, 0, () => { ${out} })`).k, 'pxrest');
+  assert.equal(look(Q, `go(${f}, 0, () => { S.bag.push({ id: 'pixie1', n: 1 }); S.pixie = { on: 0, l: 7e6 }; })`).k, 'hunt'); Q.ev('clock += 5'); assert.equal(look(Q, `go(${f}, 0, () => { ${out} })`).k, 'hunt', 'who has done it once knows it');
+  /* not done for a minute: he lets it be and goes on with the hunt */
+  C.ev("fresh('fight', 'loot', 'auto', 'ench', 'swift')"); assert.equal(look(C, `go(${f}, 1, () => give('pixie', 1))`).k, 'pixie'); C.ev('clock += 61'); assert.equal(look(C, `go(${f}, 1, () => give('pixie', 1))`).k, 'hunt'); });
