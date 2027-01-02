@@ -1,4 +1,4 @@
-# 시안 2, 3의 칸들을 한 장씩으로: rpg/fx/slash2_m|f.webp, slash2_m|fd.webp(미는 지도), slash2.json · slash3_m|f.webp, slash3.json
+# 칸들을 한 장씩으로: slash2.py → rpg/fx/slash_m|f.webp, slash_map_m|f.webp(미는 지도), slash.json · slash3.py → slash3_m|f.webp, slash3.json (게임에는 없음)
 import pickle,json,sys,math,os
 import numpy as np
 from PIL import Image
@@ -22,17 +22,17 @@ def go(v):
     O={}
     if v==2: from slash2 import ring; rg=ring(); R2=46
     for ch,k in(('knight_m','m'),('knight_f','f')):
-        f='cells%d_%s.pkl'%(v,ch)
+        f='cells%d_%s.pkl'%(v,ch); nm='slash' if v==2 else 'slash3'
         if not os.path.exists(f): print('없음',f); continue
         r=pickle.load(open(f,'rb')); C=r[0]; a,b,tB,step=r[-4:]; n=max(q[1] for q in C)-a+1
-        S,pos=sheet(C,4); Image.fromarray(S,'RGBA').save(R+'fx/slash%d_%s.webp'%(v,k),quality=86,alpha_quality=90,method=6,exact=False); q=[0]*(8*n*2*6)
+        S,pos=sheet(C,4); Image.fromarray(S,'RGBA').save(R+'fx/%s_%s.webp'%(nm,k),quality=86,alpha_quality=90,method=6,exact=False); q=[0]*(8*n*2*6)
         for (d,c,l),p in pos.items(): i=((d*n+c-a)*2+l)*6; q[i:i+6]=nz(p)
-        P,T=swing(ch,a,b); O[k]={'a':a,'b':b,'n':n,'t':round(tB,1),'s':round(float(step),1),'q':q,'p':P,'T':T}; print(v,ch,S.shape,n,os.path.getsize(R+'fx/slash%d_%s.webp'%(v,k)))
+        P,T=swing(ch,a,b); O[k]={'a':a,'b':b,'n':n,'t':round(tB,1),'s':round(float(step),1),'q':q,'p':P,'T':T}; print(v,ch,S.shape,n,os.path.getsize(R+'fx/%s_%s.webp'%(nm,k)))
         if v==2:
-            D=r[1]; D={q:p for q,p in D.items() if q[1]<a+n}; S,pos=sheet(D,3,rg,1); Image.fromarray(S,'RGB').save(R+'fx/slash2_%sd.webp'%k,lossless=True,quality=90,method=6); d=[0]*(8*n*6)
+            D=r[1]; D={q:p for q,p in D.items() if q[1]<a+n}; S,pos=sheet(D,3,rg,1); Image.fromarray(S,'RGB').save(R+'fx/slash_map_%s.webp'%k,lossless=True,quality=90,method=6); d=[0]*(8*n*6)
             for key,p in pos.items():
                 if key[0]=='r': continue
                 i=(key[0]*n+key[1]-a)*6; d[i:i+6]=nz(p)
-            O[k]['d']=d; O['r']=sum([nz((*pos[('r',i)][:4],-R2,-R2)) for i in range(len(rg))],[]); print('  지도',S.shape,os.path.getsize(R+'fx/slash2_%sd.webp'%k))
-    json.dump(O,open(R+'fx/slash%d.json'%v,'w'),separators=(',',':'))
+            O[k]['d']=d; O['r']=sum([nz((*pos[('r',i)][:4],-R2,-R2)) for i in range(len(rg))],[]); print('  지도',S.shape,os.path.getsize(R+'fx/slash_map_%s.webp'%k))
+    json.dump(O,open(R+'fx/%s.json'%('slash' if v==2 else 'slash3'),'w'),separators=(',',':'))
 for v in(sys.argv[1] if len(sys.argv)>1 else '23'): go(int(v))

@@ -22,7 +22,7 @@ def path(F,ms,t):
 SS=3; OUT=float(sys.argv[2]) if len(sys.argv)>2 else 1.25; X0,Y0,W,H=-112,-42,224,240
 def bake(ch,seed=5):
     B=BJ[ch]; A=CH[ch]['ka']['atk']; ms=A['ms']; F=np.array(B['f']); T=np.r_[0,np.cumsum(ms)]; h=A['hit']; s0=max(0,h-3); s1=h+2; tA=T[s0]-5; tB=T[s1]; L=(tB-tA)*1.0; sp,cp=math.sin(B['p']),math.cos(B['p'])
-    tt=np.linspace(tA,tB,900); V=path(F,ms,tt); d=V[:,3:]-V[:,:3]; V[:,3:]=V[:,:3]+d/np.linalg.norm(d,axis=1)[:,None]*55.5
+    tt=np.linspace(tA,tB,900); V=path(F,ms,tt); d=V[:,3:]-V[:,:3]; V[:,3:]=V[:,:3]+d/np.linalg.norm(d,axis=1)[:,None]*B.get("len",55.5)
     v=np.r_[0,np.linalg.norm(np.diff(V[:,3:],axis=0),axis=1)]; v=np.convolve(np.pad(v,45,'edge'),np.ones(91)/91,'valid'); v=np.clip(v/np.percentile(v,80),0,1)**.8
     qn=150; q=np.linspace(.16,1.012,qn); S=np.r_[0,np.cumsum(np.linalg.norm(np.diff(V[:,3:],axis=0),axis=1))]   # 칼끝이 간 길이
     Q,I=np.meshgrid(q,np.arange(len(tt))); Lw=S[I]

@@ -23,7 +23,7 @@ def lay_(X,Y,a0,c0,soft,SS):   # the points of the sheet laid on the picture (co
     w=acc[0]; a=np.where(w>1e-6,acc[1]/np.maximum(w,1e-9),0)*np.clip(w/(.10 if soft==1 else .22),0,1); rgb=acc[2:]/np.maximum(acc[1],1e-9); return np.dstack([np.clip(rgb.transpose(1,2,0),0,255)*a[...,None],a*255]).astype(np.float32)
 def bake(ch,seed=11,SS=3,OUT=1.25):
     B=BJ[ch]; A=CH[ch]['ka']['atk']; ms=A['ms']; F=np.array(B['f']); T=np.r_[0,np.cumsum(ms)]; h=A['hit']; s0=max(0,h-3); s1=h+2; tA=T[s0]-5; tB=T[s1]; L=tB-tA; LF=L*1.75; step=(LF*.94)/TAIL
-    sp,cp=math.sin(B['p']),math.cos(B['p']); NT=1000; tt=np.linspace(tA,tB,NT); V=path(F,ms,tt); d=V[:,3:]-V[:,:3]; V[:,3:]=V[:,:3]+d/np.linalg.norm(d,axis=1)[:,None]*55.5
+    sp,cp=math.sin(B['p']),math.cos(B['p']); NT=1000; tt=np.linspace(tA,tB,NT); V=path(F,ms,tt); d=V[:,3:]-V[:,:3]; V[:,3:]=V[:,:3]+d/np.linalg.norm(d,axis=1)[:,None]*B.get("len",55.5)
     v=np.r_[0,np.linalg.norm(np.diff(V[:,3:],axis=0),axis=1)]; v=np.convolve(np.pad(v,60,'edge'),np.ones(121)/121,'valid'); v=np.clip(v/np.percentile(v,80),0,1)**.8
     q=np.linspace(.06,1.05,190); S=np.r_[0,np.cumsum(np.linalg.norm(np.diff(V[:,3:],axis=0),axis=1))]; Q,I=np.meshgrid(q,np.arange(NT)); Lw=S[I]; vi=v[I]
     wr=noise2(Lw*.018,Q*2.4,seed+9,3); st=.55*noise1(Q*23+5.5*wr,seed,2)+.45*noise1(Q*74+9*wr,seed+6,2); st=.5+(st-.5)*1.25; wide=noise2(Q*9+Lw*.015,Lw*.030,seed+1,4); fine=noise2(Q*70,Lw*.20,seed+2,3); flake=noise2(Q*38,Lw*.34,seed+3,2); pl=noise2(Lw*.055+1.5*wr,Q*10.5+2*wr,seed+12,2); pl2=noise2(Lw*.13+2*wr,Q*19,seed+13,2); seam=np.maximum(1-ss(0,.085,np.abs(pl-.5)),.75*(1-ss(0,.07,np.abs(pl2-.5)))); big=ss(.30,.62,noise2(Lw*.035,Q*5,seed+14,2))

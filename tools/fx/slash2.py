@@ -23,7 +23,7 @@ def crop(o,thr):
     ys,xs=np.nonzero(thr); return None if len(xs)<20 else (max(0,xs.min()-2),min(o.shape[1],xs.max()+3),max(0,ys.min()-2),min(o.shape[0],ys.max()+3))
 def bake(ch,seed=23,OD=.75,OL=1.25):
     B=BJ[ch]; A=CH[ch]['ka']['atk']; ms=A['ms']; F=np.array(B['f']); T=np.r_[0,np.cumsum(ms)]; h=A['hit']; s0=max(0,h-3); s1=h+2; tA=T[s0]-5; tB=T[s1]; L=tB-tA; LF=L*1.7; step=LF*.96/TAIL
-    sp,cp=math.sin(B['p']),math.cos(B['p']); NT=900; tt=np.linspace(tA,tB,NT); V=path(F,ms,tt); d=V[:,3:]-V[:,:3]; V[:,3:]=V[:,:3]+d/np.linalg.norm(d,axis=1)[:,None]*55.5
+    sp,cp=math.sin(B['p']),math.cos(B['p']); NT=900; tt=np.linspace(tA,tB,NT); V=path(F,ms,tt); d=V[:,3:]-V[:,:3]; V[:,3:]=V[:,:3]+d/np.linalg.norm(d,axis=1)[:,None]*B.get("len",55.5)
     v=np.r_[0,np.linalg.norm(np.diff(V[:,3:],axis=0),axis=1)]; v=np.convolve(np.pad(v,60,'edge'),np.ones(121)/121,'valid'); v=np.clip(v/np.percentile(v,80),0,1)**.8
     q=np.linspace(.10,1.24,170); S=np.r_[0,np.cumsum(np.linalg.norm(np.diff(V[:,3:],axis=0),axis=1))]; Q,I=np.meshgrid(q,np.arange(NT)); Lw=S[I]; vi=v[I]
     wide=noise2(Lw*.022,Q*1.5,seed,3); rip=noise2(Lw*.017+1.2*wide,Q*6.5,seed+1,2)-.5; hn=noise2(Lw*.05,Q*.8,seed+2,3); wob=(noise1(S*.045,seed+3,3)-.5)[I]; brk0=ss(.44,.60,hn)*(.35+.65*ss(.3,.6,noise2(Lw*.12,Q*.5,seed+6,2)))
