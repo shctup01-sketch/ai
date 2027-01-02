@@ -19,6 +19,8 @@ Two things a returning player pays for on every update, and a first visit on eve
 3. The page itself: comments are taken out (strip.js), and the game's main script becomes a file of its own, app.js. A phone reads the page twice (the frame that keeps the
    game lying down, and the game inside it: two addresses), which was 450 KB twice; now the small page is read twice and the script once, and kept on the device.
 4. A file whose bytes are those of another one is published once (chars, the select screen's pictures too, kn, mobs).
+5. The sheets and voices of monsters that nothing open today can show are left out of the site (openmobs.js says which; they stay in the repo and come back by themselves
+   when their land opens). Their portraits stay, and mobs.json loses their lines, so that the game never asks for a sheet that is not there.
 pak.json: { p: {pack: [hash, [[file, length], ...]]}, d: {folder: hash}, l: {file: its own hash}, a: {file: the same file kept elsewhere} } (a file's offset = the lengths before it).  Without pak.json (a local checkout) the game loads the
 loose files as before."""
 import hashlib, json, os, re, subprocess, sys, collections
@@ -31,6 +33,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # the page and its scripts without their comments; if this cannot run, they are published as they are
 try: subprocess.run(['node', '--expose-internals', os.path.join(HERE, 'strip.js')] + [os.path.join(ROOT, f) for f in ('index.html', 'audio.js', 'element.js', 'codex.js', 'region.js', 'sw.js', 'ui/dragon.js', 'ui/dragon.css') if os.path.exists(os.path.join(ROOT, f))], check=True, timeout=120)
 except Exception as e: print('::warning::comments stay in: %s' % e)
+
+# the monsters of closed land go before anything else is looked at: a picture two of them share must be kept under the name of one that stays. If the list cannot be made, all of them are published
+try: print(subprocess.run(['node', os.path.join(HERE, 'openmobs.js'), ROOT, 'close'], check=True, timeout=120, capture_output=True, encoding='utf-8').stdout.strip())
+except Exception as e: print('::warning::every monster stays in: %s %s' % (e, (getattr(e, 'stderr', '') or '')[-400:]))
 
 W = os.path.join(ROOT, 'world'); WATERS = sorted(f for f in os.listdir(W) if re.match(r'w[ts]_-?\d+_-?\d+_.*\.webp$', f))
 for f in sorted(os.listdir(W)):
