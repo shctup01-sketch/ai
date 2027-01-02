@@ -69,3 +69,5 @@ Used by the mage's two wind spells (`m_gale`, `m_tempest`; their names are writt
 
 ## 어스퀘이크 (rpg/fx/quake.webp)
 Used by the druid's spell `n_quake` (its name is written once, in SKD). Self-made: `tools/fx/quake.py` (Blender, Cycles) breaks a piece of ground into plates that heave up and sink back askew, and models blocks of bedrock and stones, from scanned CC0 rock and mud (Poly Haven `rocks_ground_02`, `brown_mud`); `tools/fx/quake_pack.py` draws the cracks and lays all on one sheet. The old top of the ground is left thin in the picture, so the grass, earth or paving that lies there shows on the lifted plates; what broke open and the blocks take the colour of the ground (`quTint`). The dust is the gusts of `wind.webp`. Another's quake is drawn with fewer pieces, a phone keeps the sheet at half size.
+
+길잡이의 창(`rpg/ui/guide/`): 양피지, 가죽, 못은 ambientCG의 CC0 사진 Paper005, Leather014, Metal049A, SurfaceImperfections003으로 모양과 빛깔을 지어 Blender에서 구웠다.
