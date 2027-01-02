@@ -9419,7 +9419,7 @@ function livMsg(m) {
     case 'pl': return pvLost(m);
     case 'ice': return iceAns(m);
     case 'nb': return svmNo(m);
-    case 'pos': if (!SVM.on) return; if (m.up && P.dead) getUp(); if (m.j) teleport(m.x / 100, m.z / 100, ''); else if (Math.hypot(m.x / 100 - P.x, m.z / 100 - P.z) < 30) { P.x = m.x / 100; P.z = m.z / 100; P.goal = null; } LIV.mv[0] = NaN; return;   /* the server put the hero back: a walk through a wall, a jump it did not allow, or where it last saw them at login */
+    case 'pos': if (!SVM.on) return; if (m.up && (P.dead || m.up === 2)) { if (!P.dead) { P.auto = false; syncAuto(); log('연결이 끊긴 사이 쓰러졌습니다.'); } getUp(); } if (m.j) teleport(m.x / 100, m.z / 100, ''); else if (Math.hypot(m.x / 100 - P.x, m.z / 100 - P.z) < 30) { P.x = m.x / 100; P.z = m.z / 100; P.goal = null; } LIV.mv[0] = NaN; return;   /* the server put the hero back: a walk through a wall, a jump it did not allow, or where it last saw them at login */
     case 'kill': return svmKill(m);
     case 'lg': return lgSay(m);
     case 'bw': return bwSay(m);

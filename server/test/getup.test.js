@@ -25,11 +25,18 @@ test('the window closed while lying dead: up in the town, whatever place the pag
     a = await B.join(A, HOME); assert.equal(await a.wait(q => q.t === 'pos', 200), null, 'a page that knows is left alone'); a.ws.close();
   } finally { B.stop(); db.close(); } });
 
-test('the line drops while lying there: the same page is stood up; one that goes on lying pays nothing more, however late it is back', async () => {
+test('the line drops while lying there: the same page is stood up; one that goes on lying pays nothing more', async () => {
   const db = new Db(':memory:'), B = await boot(db); try { const A = await acct(db, 'aaaa', '가나'), L = falls(B); B.live.lastPos.set(A.cid, FAR);
-    let a = await B.join(A, FAR); await a.say(0, 300); await a.say(1, 0); await a.out(); B.live.lay.set(A.cid, Date.now() / 1000 - 5000);
+    let a = await B.join(A, FAR); await a.say(0, 300); await a.say(1, 0); await a.out(); assert.equal(B.live.lay.get(A.cid), 1);
     a = await B.join(A, FAR, 1); const m = await a.wait(q => q.t === 'pos' && q.j === 1); assert.equal(m.up, 1); await a.say(1, 0); assert.equal(L.length, 1, 'a page of before this version lies on, in the town'); await a.say(0, 300); assert.equal(a.me().dead, false);
     await nap(20); a.me().fellT = -1e9; await a.say(1, 0); assert.equal(L.length, 2, 'a new fall is a new fall'); a.ws.close();
+  } finally { B.stop(); db.close(); } });
+
+test('fallen by the count of the server while the phone slept: in the town, paid for once, and the page is told that it fell', async () => {
+  const db = new Db(':memory:'), B = await boot(db); try { const A = await acct(db, 'aaaa', '가나'), L = falls(B); B.live.lastPos.set(A.cid, FAR);
+    let a = await B.join(A, FAR); await a.say(0, 300); B.live.down(a.me()); assert.equal(L.length, 1); await a.out(); assert.equal(B.live.lay.get(A.cid), 2);
+    a = await B.join(A, FAR, 1); const m = await a.wait(q => q.t === 'pos' && q.j === 1); assert.equal(m.up, 2); assert.ok(near(a.me(), HOME)); await a.say(0, 300); assert.equal(L.length, 1); await a.out(); assert.equal(B.live.lay.has(A.cid), false);
+    a = await B.join(A, FAR); await a.say(0, 300); B.live.down(a.me()); await a.say(1, 0); await a.out(); assert.equal(B.live.lay.get(A.cid), 1, 'its screen had shown it');
   } finally { B.stop(); db.close(); } });
 
 test('a restart of the server while lying dead: the same, from the kept table', async () => {
@@ -51,5 +58,7 @@ test('the page: saved in the town while lying dead, and stood up when the server
   ev('P.dead = true; P.hp = 0; P.anim = "death"; save0(); 0'); assert.deepEqual(JSON.parse(ev('JSON.stringify([S.px, S.pz])')), s); assert.equal(ev('S.zn'), ev('WORLD.towns[0].n'));
   ev('DU.dead = clock + 9; P.x = -20; P.z = -60; S.px = 1; save0(); DU.dead = 0; 0'); assert.equal(ev('S.px'), 1, 'not one who lies in a duel');
   ev('SVM.on = true; P.x = 41129; P.z = 8444; 0'); ev(`livMsg({ t: 'pos', x: ${HOME[0]}, z: ${HOME[1]}, j: 1, up: 1 }); 0`);
-  assert.equal(ev('P.dead'), false); assert.equal(ev('P.hp === ST.maxHp && P.mp === ST.maxMp && P.anim === "idle"'), true); assert.ok(Math.hypot(ev('P.x') - HOME[0] / 100, ev('P.z') - HOME[1] / 100) < 0.1);
+  const S0 = () => { assert.equal(ev('P.dead'), false); assert.equal(ev('P.hp === ST.maxHp && P.mp === ST.maxMp && P.anim === "idle"'), true); assert.ok(Math.hypot(ev('P.x') - HOME[0] / 100, ev('P.z') - HOME[1] / 100) < 0.1); }; S0();
+  const pos = up => ev(`globalThis.__n = LOG.length; P.x = 41129; P.z = 8444; P.hp = 7; P.auto = true; livMsg({ t: 'pos', x: ${HOME[0]}, z: ${HOME[1]}, j: 1${up} }); 0`);
+  pos(', up: 2'); S0(); assert.equal(ev('P.auto'), false, 'fallen while the line was down'); pos(', up: 1'); assert.equal(ev('P.hp === 7 && P.auto'), true, 'up again before the line was back: nothing more'); pos(''); assert.equal(ev('P.hp === 7 && P.auto'), true);
 });
