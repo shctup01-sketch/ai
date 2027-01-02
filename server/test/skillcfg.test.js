@@ -22,10 +22,10 @@ test('first values: what the game shipped with, nothing sent to the game, no aut
   assert.deepStrictEqual([by('knight:s1').lock, by('knight:s1').base], [1, 1]);
   assert.deepStrictEqual([by('knight:k_taunt').shop, by('knight:k_taunt').price, by('knight:k_taunt').grade], [1, 100000, gradeOf(20)]);
   assert.deepStrictEqual([by('mage:s3').base, by('mage:s3').shop, by('mage:s3').grade], [0, 0, 2]);
-  assert.ok(by('mage:s3').places.length && by('archer:a_rain').places.some(p => p.boss) && !by('archer:a_rain').places.some(p => p.wk) && by('archer:n_bear').places.some(p => p.wk));   /* 애로우 레인 moved to a Lv63 monster: no weekly mark there; the bear book still has one */
+  assert.ok(by('mage:s3').places.length && by('archer:a_rain').places.some(p => p.boss) && by('archer:a_rain').places.some(p => p.wk && p.one === 1400) && !by('archer:a_wind').places.some(p => p.wk));   /* a book of the field has a share of the week and its own chance, the others go by their grade */
   assert.strictEqual(by('knight:s3').places.length, 0);
   assert.strictEqual(skc.chance('bk_mage_s3', 0), 1 / 200000);   /* 희귀 = the table's old 1/200,000 */
-  assert.strictEqual(skc.chance('bk_archer_a_rain', 1), 1 / 40);   /* 영웅 */ assert.strictEqual(skc.weekMul('bk_archer_a_rain'), 0.25);
+  assert.strictEqual(skc.chance('bk_archer_a_rain', 1), 1 / 40);   /* 영웅 */ assert.strictEqual(skc.weekMul('bk_archer_a_wind'), GRADES[by('archer:a_wind').grade].week / 2); assert.strictEqual(skc.weekMul('bk_archer_a_rain'), 1);
   assert.strictEqual(skc.chance('hp1', 0), -1);
 });
 
@@ -68,8 +68,8 @@ test('the grade sets how often a book comes: lower grades far more often, at mon
   const boss = 'boss_heart', b = []; assert.ok(E.GD.BOSSDROP[boss].some(r => r[0] === 'bk_archer_a_rain'));
   for (const g of [0, 4]) { skc.set('archer:a_rain', { grade: g }, 'o'); b.push(count(skc, boss, 'bk_archer_a_rain', 3000, 9)); }
   assert.ok(Math.abs(b[0] - 750) < 80 && Math.abs(b[1] - 25) < 16, b.join(' '));
-  skc.set('archer:a_rain', { grade: 0 }, 'o'); assert.strictEqual(skc.weekMul('bk_archer_a_rain'), 2); skc.set('archer:a_rain', { grade: 4 }, 'o'); assert.strictEqual(skc.weekMul('bk_archer_a_rain'), 0.1);
-  for (const k of ['mage:s3', 'archer:a_rain']) skc.reset(k, 'o');
+  skc.set('archer:a_wind', { grade: 0 }, 'o'); assert.strictEqual(skc.weekMul('bk_archer_a_wind'), 2); skc.set('archer:a_wind', { grade: 4 }, 'o'); assert.strictEqual(skc.weekMul('bk_archer_a_wind'), 0.1);
+  for (const k of ['mage:s3', 'archer:a_rain', 'archer:a_wind']) skc.reset(k, 'o');
 });
 
 test('a shop book turned drop-only gets automatic places: the monsters and bosses of the grounds that fit its grade', () => {

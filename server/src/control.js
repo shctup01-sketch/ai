@@ -23,7 +23,7 @@ const LINES = [
   { key: 'day_mob', get name() { return IT.scrW.n + ' (일반 몬스터)'; }, wk: 'D', cap: 1 }, { key: 'zel_mob', get name() { return IT.scrA.n + ' (일반 몬스터)'; }, wk: 'Z', cap: 1 },
   { key: 'day_boss', get name() { return IT.scrW.n + ' (보스 확정)'; }, goal: SCRB, fixed: 1 }, { key: 'zel_boss', get name() { return IT.scrA.n + ' (보스 확정)'; }, goal: SCRB, fixed: 1 },
   { key: 'lux_boss', name: '명품 (보스)', goal: LUX.size * Q.L }, { key: 'lux_mob', name: '명품 (일반 몬스터)', goal: LUX.size * Q.L },
-  { key: 'book_boss', name: '스킬북 (보스)', goal: BOOKS.size * Q.B }, { key: 'book_mob', name: '스킬북 (일반 몬스터)', goal: BOOKS.size * Q.B },
+  { key: 'book_boss', name: '스킬북 (보스)', goal: BOOKS.size * Q.B || null }, { key: 'book_mob', name: '스킬북 (일반 몬스터)', wk: 'K', cap: 1 },
   { key: 'mr', name: 'MR 방어구', goal: null } ];
 const REOPEN_MS = 3600e3;
 const HOURLY = [14300, 26100, 27200, 33000, 33000];   // 그 레벨대 자동사냥 한 시간 루엔 (구성안의 가정값): 큰 거래를 가리는 기준
