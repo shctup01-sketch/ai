@@ -43,7 +43,7 @@ class Duel {
   held(p, m, now) { const D = p.du; if (!D.up || (m.f | 0) & 1 || m.f == null || !(Math.hypot(m.x - D.x, m.z - D.z) <= 300)) return true;
     p.du = null; p.down = 0; p.sawDead = 0; p.dead = false; p.hpE = p.hm; p.hb = (p.hm || 1) * 1.5; p.hbT = p.hpT = now; if (p.g) this.live.vt.whole(p, now); return false; }
   tick(ps, now) { for (const p of ps) { const D = p.du; if (!D || now < D.t) continue; D.t = now + 2;   /* said again every 2 s until the client is seen standing there */
-      if (!D.up) { D.up = 1; p.x = D.x; p.z = D.z; p.a = 0; p.mv++; p.realm.place(p); } this.live.send(p, { t: 'du', k: 'up', x: D.x, z: D.z }); } }
+      if (!D.up) { D.up = 1; p.x = D.x; p.z = D.z; p.a = 0; this.live.stir(p); p.realm.place(p); } this.live.send(p, { t: 'du', k: 'up', x: D.x, z: D.z }); } }
   // gone while lying there: the place kept is the one outside
   gone(p) { if (p.du) { p.x = p.du.x; p.z = p.du.z; p.du = null; } }
 }

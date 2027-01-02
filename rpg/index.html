@@ -358,7 +358,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
-.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=435) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=436) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: min(42px, 100%); height: min(42px, 100%); object-fit: contain; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
 .cell .pxl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: rgba(0,0,0,.75); border-radius: 2px; overflow: hidden; pointer-events: none; } .cell .pxl u { display: block; height: 100%; background: #8ff0d2; } .cell .pxt { position: absolute; right: 2px; bottom: 6px; font: 700 9px/1 var(--nf); color: #d8fff2; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell .mid u { background: #f2c14e; } .cell .pxt.mid { color: #ffd98a; } .cell .low u { background: #ff5a3c; } .cell .pxt.low { color: #ff9a86; animation: pxlow 1s ease-in-out infinite; } @keyframes pxlow { 50% { opacity: .45; } }
 .bufs i.bi.px { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(143,240,210,.75); } .bufs i.bi.px.low { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff5a3c; animation: pxlow 1s ease-in-out infinite; }
@@ -1207,7 +1207,7 @@ var DGC = { s: 0, f: [], see: null, put: function (on) { document.documentElemen
   then: function (f) { if (DGC.s === 1) f(); else if (!DGC.s) DGC.f.push(f); }, ok: function () { DGC.s = 1; DGC.f.splice(0).forEach(function (f) { f(); }); },
   no: function (e, n) { var u = e.href; e.remove(); if (!n) DGC.put(false); if (n > 6) { DGC.s = -1; DGC.f = []; return; }
     setTimeout(function () { var k = document.createElement('link'); k.rel = 'stylesheet'; k.onload = DGC.ok; k.onerror = function () { DGC.no(k, n + 1); }; k.href = u; document.head.appendChild(k); }, Math.min(6000, 500 * Math.pow(2, n))); } };
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=435" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=436" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -1346,8 +1346,8 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=435"></script>
-<script src="element.js?v=435"></script>
+<script src="audio.js?v=436"></script>
+<script src="element.js?v=436"></script>
 <script>
 (() => {
 'use strict';
@@ -1356,7 +1356,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 435;
+const CELL = 80, AX = 40, AY = 60, V = 436;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1589,7 +1589,7 @@ const FS = { app: HW.__SH ? HW.__SH.own : !!(matchMedia('(display-mode: standalo
 for (const ev of ['click', 'touchend']) addEventListener(ev, e => { if (UI.pc) return; if (FS.on() || FS.app) { if (FS.tall()) FS.lock(); return; } if (FS.busy || FSM.left || !FS.want() || (e.target.closest && e.target.closest('.winb, #inst'))) return; FS.toggle(true); }, { capture: true, passive: true });
 addEventListener('click', e => FS.pc(e), { capture: true, passive: true });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (e.isTrusted && UI.pc) FSM.win = FS.win() ? Date.now() : 0; return; }
-  if (e.repeat || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.altKey || e.metaKey || !(e.key && e.key.length === 1 || /^(Enter|Arrow)/.test(e.key))) return; FS.pc(e); }, { capture: true, passive: true });   /* not in the middle of a Korean letter, not the browser's own keys */
+  if (e.repeat || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.altKey || e.metaKey || !(e.key && e.key.length === 1 || /^(Enter|Arrow)/.test(e.key)) || typing(e)) return; FS.pc(e); }, { capture: true, passive: true });   /* not in the middle of a Korean letter, not the browser's own keys */
 addEventListener('load', () => FS.lock()); try { onHost(HW.screen.orientation, 'change', () => FS.lock()); } catch (e) { }
 onHost(HD, 'visibilitychange', () => { const t = Date.now(); if (HD.hidden) { if (t - FSM.left < 1500 || FSM.low) FSM.left = FSM.low = 0; } else FSM.vis = t; });
 for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) onHost(HD, ev, () => { if (FS.on()) FSM.left = 0; else if (UI.pc && (FS.win() || Date.now() - (FSM.win || 0) < 800)) { FSM.win = 0; if (FS.win()) (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); }   /* that Esc was meant for the open window: it closes, and the next click or key fills the screen again */
@@ -4181,7 +4181,7 @@ function chainCast() { const s = SKI.s2, st = SK.s2; if (st.t > 0 || P.dead || s
   if (d0 > CHN.R + (T.r || 0.3)) { log('사슬이 닿지 않습니다. (10m 안)'); return false; } if (!clearLine(P.x, P.z, T.x, T.z)) { log('사이가 가로막혀 사슬을 던질 수 없습니다.'); return false; }
   P.mp -= mp; st.t = s.cd; P.cool = Math.max(P.cool, 0.6); P.target = T; P.goal = null; P.path = null; P.wantSkill = null; P.engage = false; P.dir = dirOf(T.x - P.x, T.z - P.z); P.anim = 'atk'; P.t = 0; P.done = { 2: 1, 4: 1, 5: 1 }; P.swing = 'k_chain'; P.atkT = clock + 1.6;
   const th = 0.1 + d0 * 0.016, F = { t: 'kchain', src: P, m: T, x: P.x, z: P.z, life: th + 1.3, th, st: 0 }; addFx(F); SND.play('chainthrow', P.x, P.z); skAfter(th, () => chainLatch(F));
-  if (LIV && LIV.ws) { const k = SKNET.indexOf('s2'); if (k >= 0) livSend({ t: 'sk', k, x: Math.round(T.x * 100), z: Math.round(T.z * 100) }); } return true; }
+  if (LIV && LIV.ws) { const k = SKNET.indexOf('s2'); if (k >= 0) livSend({ t: 'sk', s: lvNow(), k, x: Math.round(T.x * 100), z: Math.round(T.z * 100) }); } return true; }
 function chainLatch(F) { const T = F.m, back = () => { F.st = 3; F.ht = F.age; F.life = F.age + 0.22; }; if (!T || T.dead || P.dead) return back();
   const r = wRoll(T); r.v += dice(1, 10);
   if (T.kind === 'pc') { F.st = 1; F.lt = F.age; F.life = F.age + 1.1; pvSkill(T, r, 'atk', 1); PVS.t = -9; SND.play('chainhit', T.x, T.z); HIT.stop = Math.max(HIT.stop, 0.07); shake = Math.max(shake, 5); skAfter(0.75, () => { if (!F.bd) { F.st = 3; F.ht = F.age; } }); return; }   /* a person: whether it holds, and where to, the server says (chainPc) */
@@ -4212,7 +4212,7 @@ function castSk(id, inR) { if (ARSK.has(id) && !arReady()) return false; const s
   if (ok && LIV && LIV.ws && st && st.t > 0 && !(t0 > 0) && !(CSM[id] && P.cst && P.cst.id === id)) { let x = P.x, z = P.z; const o = SOBJ.length > s0 ? SOBJ[SOBJ.length - 1] : null, T = P.target && !P.target.dead ? P.target : null, f = fx.length > f0 ? fx.slice(f0).find(q => isFinite(q.x) && isFinite(q.z) && Math.hypot(q.x - P.x, q.z - P.z) > 0.5) : null;
     if (o && isFinite(o.x)) { x = o.x + (o.dx || 0) * 6; z = o.z + (o.dz || 0) * 6; } else if (T && Math.hypot(T.x - P.x, T.z - P.z) < 20) { x = T.x; z = T.z; } else if (f) { x = f.x; z = f.z; }
     if (SKAT) { x = SKAT[0]; z = SKAT[1]; }
-    const k = SKNET.indexOf(id); if (k >= 0) livSend({ t: 'sk', k, x: Math.round(x * 100), z: Math.round(z * 100) }); }
+    const k = SKNET.indexOf(id); if (k >= 0) livSend({ t: 'sk', s: lvNow(), k, x: Math.round(x * 100), z: Math.round(z * 100) }); }
   return ok; }
 const OSK = { key: 'rpg_osk', v: 1, N: ['전부', '가볍게', '끄기'] }; try { const v = localStorage.getItem(OSK.key); if (v === '0' || v === '2') OSK.v = +v; } catch (e) { }
 const SKI_AT = new Set(['n_thorn', 'n_root', 'n_quake']);   /* what a druid casts at a monster: their summons go for it too */
@@ -4364,7 +4364,7 @@ function csAt(A, all, t) { const L = csSeq(A, all); for (let i = 0; i < L.length
 function csF(e, C) { const ka = e.ka || KA, A = ka[C.m]; if (!A) return frameOf({ ms: C.all * 1000 / (ka.skill.n || 8), n: ka.skill.n || 8 }, C.t * 1000)[0]; const f = csAt(A, C.all, C.t * 1000); return csKA(e) ? f : qkOld(ka, f, A); }
 function csGo(id, pay, fn) { const M = CSM[id], k = cspd(), A = KA[M[0]], m0 = P.mp; if (pay) pay(); P.cool = Math.max(P.cool, M[1] / k); P.anim = 'skill'; P.t = 0; P.done = { 4: 1, 2: 1, 5: 1 }; P.swing = id; P.csQ = null;
   P.csB = null; P.cst = { id, mp: pay ? m0 - P.mp : skMp(SKI[id]), m: M[0], all: M[1], at: M[2], k, t: 0, go: 0, nw: A && IMG['h_' + A.r] ? 1 : 0, fn }; csSheet(M[0]); SND.play('cast', P.x, P.z, true); csTell(id, P.x, P.z, 1); }
-function csTell(id, x, z, b) { const k = SKNET.indexOf(id); if (k < 0 || !LIV || !LIV.ws) return; const o = { t: 'sk', k, x: Math.round(x * 100), z: Math.round(z * 100) }; if (b) o.b = 1; livSend(o); }
+function csTell(id, x, z, b) { const k = SKNET.indexOf(id); if (k < 0 || !LIV || !LIV.ws) return; const o = { t: 'sk', s: lvNow(), k, x: Math.round(x * 100), z: Math.round(z * 100) }; if (b) o.b = 1; livSend(o); }
 /* mine, each frame. fn lets the spell go and says where it went (0: nowhere) */
 function csTick(dt) { const C = P.cst; if (!C) return; if (P.dead || P.dash || !csOn(P)) { const q = C.t >= C.all && !P.dead && !P.dash ? P.csQ : null; P.cst = P.csQ = null; if (!C.go && !P.dead && P.dash) { P.cool = 0; P.csB = { id: C.id, mp: C.mp, t: clock }; if (!LIV || !LIV.on) csBack(C.id); } if (q && known(q)) useSkill(q); return; }
   C.t += dt * C.k; if (!C.go && C.t >= C.at) { C.go = 1; const q = C.fn(); if (q) csTell(C.id, q.x, q.z); } P.t = C.t * 1000; }
@@ -4383,10 +4383,10 @@ function csAim(T, r, x, z) { const Q = T && csT(T, r); if (!Q) return [x, z]; co
 function chainSpot(Q) { const ho = shotOrg(P, LK); SND.play('chain', P.x, P.z); addFx({ t: 'chain', pts: [[ho.x, ho.z, ho.h], [Q.x, Q.z, 0.15]], life: 0.64 }); skAfter(0.05, () => { SND.play('zap', Q.x, Q.z); if (DEC.length < 24) DEC.push({ x: Q.x, z: Q.z, r: 1.5, age: 0, life: 2.6, hot: 0.9, rot: Math.random() * 6, el: 1 }); }); }
 /* another's: begun (their word), then drawn here at the pace of their level */
 function csSee(r) { const e = LIV.ents.get(r[0]), id = SKNET[r[1] - CSB], M = CSM[id]; if (!e || !M || e.dead) return; const ka = e.ka || KA, A = ka[M[0]]; if (A && e.so && e.sh) { if (e.sh[A.r]) e.so.use[A.r] = clock; else livRow(e.so, A.r); } e.anim = 'skill'; e.t = 0; e.qkC = 0;
-  e.csM = { id, m: M[0], all: M[1], at: M[2], k: qkOf(e) * ((e.afs | 0) & AF.slow ? 0.7 : 1), t: 0, nw: A && e.sh && e.sh[A.r] ? 1 : 0 }; }
-/* CSL: the word that they stood or walked just before may come after the word that it is begun; later than this it means broken off */
+  e.csM = { id, m: M[0], all: M[1], at: M[2], k: e.sp || 1, t: 0, s: r[4] == null || !e.cq ? null : lvTime(e, r[4], performance.now()), nw: A && e.sh && e.sh[A.r] ? 1 : 0 }; }
+/* CSL: by then their own word of what they do has come as well; if it is of anything else, the casting was broken off */
 const CSL = 0.8;
-function csSeen(o, dt) { const C = csOn(o); if (!C) return false; C.t += dt * C.k; if (C.t >= CSL && LIV_AN[o.code & 7] !== 'skill') { o.csM = null; o.anim = (o.code & 7) === 1 ? 'walk' : 'idle'; o.t = 0; return false; } o.t = C.t * 1000; if (C.t >= C.all) { o.csM = null; o.anim = (o.code & 7) === 1 ? 'walk' : 'idle'; o.t = 0; return false; } o.f = csF(o, C); return true; }
+function csSeen(o, dt) { const C = csOn(o); if (!C) return false; const u = C.s == null ? -9 : (o.rt - C.s) / 1000 * C.k; C.t = Math.abs(u - C.t) < 0.6 ? Math.max(C.t, u) : C.t + dt * C.k;   /* along the same line as all else about them (livGo), so that the spell comes at its own picture */ if (C.t >= CSL && LIV_AN[o.code & 7] !== 'skill') { o.csM = null; o.anim = (o.code & 7) === 1 ? 'walk' : 'idle'; o.t = 0; return false; } o.t = C.t * 1000; if (C.t >= C.all) { o.csM = null; o.anim = (o.code & 7) === 1 ? 'walk' : 'idle'; o.t = 0; return false; } o.f = csF(o, C); return true; }
 /* my own sheets of them: the files are fetched in a fight, and unpacked, for the spells that lie on the quick bar; a minute unused, they are let go */
 const CSH = { go: {}, t: {} };
 function csSheet(m) { const A = KA[m]; if (!A) return; const r = A.r, n = compN; CSH.t[r] = clock; if (IMG['h_' + r] || CSH.go[r]) return; CSH.go[r] = 1; compPlan(LK, myLayers()).one(r, 1, () => 1).then(im => { CSH.go[r] = 0; if (n !== compN || KA[m] !== A) { shut(im); return; } GHC.clear(); IMG['h_' + r] = im; }, () => { CSH.go[r] = 0; }); }
@@ -4839,7 +4839,10 @@ function updatePlayer(dt) {
   if (end && P.anim !== 'death') { const was = P.anim; P.anim = 'idle'; P.t = 0; if (was === 'pick' && P.auto && P.target && !P.target.dead) P.engage = true; }
 }
 const keys = {};
-addEventListener('keydown', e => { keys[e.code] = 1; const qk = UI.pc && !e.ctrlKey && !e.altKey && !e.metaKey ? kbOf((e.shiftKey ? 'S+' : '') + e.code) : -1; if (qk >= 0) e.preventDefault();   /* a slot's key never reaches the browser (F5 would reload the game) */
+/* somebody is writing in a field (a name, a number, a search): no letter of it is a key of the game. In Hangul the vowels ㅏ, ㅐ, ㅑ and ㅠ lie on K, O, I and B, which open and shut the windows: the second letter of a name closed the one it was written in */
+const typing = e => { const t = e.target; return !!t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit|file|color)$/.test(t.type) || t.isContentEditable === true); };
+addEventListener('keydown', e => { if (typing(e)) { if (e.isComposing || e.keyCode === 229) return; if (e.code === 'Escape') { if ($('modal').classList.contains('on')) closeDlg(); } else if (/^(Numpad)?Enter$/.test(e.code) && e.target.id === 'ptName' && !e.repeat) ptAct('py_inv'); return; }
+  keys[e.code] = 1; const qk = UI.pc && !e.ctrlKey && !e.altKey && !e.metaKey ? kbOf((e.shiftKey ? 'S+' : '') + e.code) : -1; if (qk >= 0) e.preventDefault();   /* a slot's key never reaches the browser (F5 would reload the game) */
   if (e.repeat) return; if (e.code === 'Space' || e.code === 'KeyJ') attackBtn(); if (qk >= 0 && !P.dead) qUse(qk); if (e.code === 'KeyQ') hqUse();
   if (e.code === 'KeyF') autoBtn(); if (e.code === 'KeyZ') lootBtn(); if (e.code === 'KeyP' && qk < 0 && !e.ctrlKey && !e.altKey && !e.metaKey) pvMode(); const md = $('modal').classList.contains('on'); if (e.code === 'Escape' && md) closeDlg(); else if (e.code === 'KeyI' || e.code === 'KeyB') md ? closeDlg() : openDlg('bag'); else if (e.code === 'KeyO') md ? closeDlg() : openDlg('settings'); else if (e.code === 'KeyK') md ? closeDlg() : openDlg('skills'); });
 addEventListener('keyup', e => keys[e.code] = 0);
@@ -6596,7 +6599,7 @@ let WALK_D = [[0.1, -54.9], [-72.6, -38.4], [-102.6, 1.3], [-72.5, 41], [-0.1, 5
 const WSPD = 3.5; // move speed
 // The feet keep step with the ground. (They ran 9% behind it, which showed most on the way up and down the screen: half the distance there, and the feet seen end on.) A shade quicker
 // still, 3% across and 7% up and down, as the foot rolls from heel to toe while it stands and so goes back less than the ground does
-function walkMs(mx, mz) { const D = WALK_D[dirOf(mx, mz)], a = Math.hypot(D[0], D[1]) * CELL * HS / 256, b = Math.hypot(PPM * mx, PPM * SP * mz) * WSPD * (1.03 + 0.04 * Math.abs(mz)); return a / b * 1000 / KA.walk.n; }
+function walkMs(mx, mz, W, n) { const D = (W || WALK_D)[dirOf(mx, mz)], a = Math.hypot(D[0], D[1]) * CELL * HS / 256, b = Math.hypot(PPM * mx, PPM * SP * mz) * WSPD * (1.03 + 0.04 * Math.abs(mz)); return a / b * 1000 / (n || KA.walk.n); }   /* W, n: of somebody else than the hero */
 // e: the local hero (default) or another player online, who carries his own sheet (e.sh) and animation table (e.ka) once loaded
 // an item on the ground: the thing in the bag, worn and laid down. Its picture loses the dark line drawn round it and the shine of a shop window, is turned and pressed flat on the slope the ground has here,
 // gets a dark side (so it has some thickness) and a shadow of its own shape where it touches the grass. Made once per thing and way it lies (three ways)
@@ -8352,7 +8355,7 @@ function wmZoom(mul, cx, cy) { const c = $('wmapC'), W = c.width, H = c.height; 
     if (WM.ptr.size === 1) { WM.ox -= dx * FD / WM.k; WM.oz -= dy * FD / (WM.k * SP); wmClamp(); WM.dr = 1; } else if (WM.ptr.size === 2) { const d = dist(), a = [...WM.ptr.values()], r = el.getBoundingClientRect(); if (WM.pd > 0) wmZoom(d / WM.pd, ((a[0][0] + a[1][0]) / 2 - r.left) * FD, ((a[0][1] + a[1][1]) / 2 - r.top) * FD); WM.pd = d; } });
   const up = e => { WM.ptr.delete(e.pointerId); const p = WM.tp; WM.tp = null; if (p && e.type === 'pointerup' && Math.hypot(e.clientX - p[0], e.clientY - p[1]) < 9) { const r = el.getBoundingClientRect(); wmTap((e.clientX - r.left) * FD, (e.clientY - r.top) * FD); } }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('wheel', e => { e.preventDefault(); const r = el.getBoundingClientRect(); wmZoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, (e.clientX - r.left) * FD, (e.clientY - r.top) * FD); }, { passive: false });
-  addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') WM.on ? wmClose() : wmOpen(); else if (e.key === 'Escape' && WM.on) wmClose(); }); addEventListener('resize', () => { if (WM.on) wmOpen(); }); })();
+  addEventListener('keydown', e => { if (typing(e)) return; if (e.key === 'm' || e.key === 'M') WM.on ? wmClose() : wmOpen(); else if (e.key === 'Escape' && WM.on) wmClose(); }); addEventListener('resize', () => { if (WM.on) wmOpen(); }); })();
 // ================= minimap =================
 // A small copy of the real scene, one and a half screens wide: the ground, then every tree, rock and house with its own sprite.
 // It is painted into a cache twice the minimap's size, and painted again only when the hero nears the cache's edge or new ground or art arrives.
@@ -8923,7 +8926,7 @@ if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm 
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
   // ui/dragon.js begins when its style sheet is here, and sets the class dg itself. One that fails is asked for again with the waits of loadScript; until it comes the older interface stands whole: never the new sheet without its bars
   let was = document.documentElement.classList.contains('dg'); DGC.see = () => { const on = document.documentElement.classList.contains('dg'); if (on === was) return; was = on; resize(); invFit(); };
-  const go = n => loadScript('ui/dragon.js?v=435', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
+  const go = n => loadScript('ui/dragon.js?v=436', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
   DGC.then(() => setTimeout(go, 0, 0)); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 /* up again in the town: by the button, or by the server when the line had dropped while the hero lay there */
@@ -9427,7 +9430,7 @@ const LIV = ONL ? { ws: null, id: 0, up: false, on: false, stop: false, tries: 0
   n: 0, off: null, hist: [], mode: 0, reply: '', swing: 0, lastAt: 0, chip: null, inp: null } : null;
 const LIV_AN = ['idle', 'walk', 'atk', 'skill', 'hit', 'death', 'pick'], LIV_MODE = [['일반', '주변 사람에게 · /전체 /귓 이름 /답'], ['전체', '이 서버 전체에게 (5초에 한 번)'], ['귓속말', '받는 사람 이름, 한 칸 띄우고 메시지'], ['파티', '파티원에게 · /파티 할 말']];
 const livSend = o => { const w = LIV.ws; if (w && w.readyState === 1) w.send(JSON.stringify(o)); };
-const livAp = () => ({ mo: morOf(), lk: LK, ly: myLayers(), lv: S.lv, ttl: S.ttl || '', gd: S.gd && S.gd.n || '', ...(DRU && SUM.length ? { su: SUM.filter(p => !p.dead).map(p => OSUK[p.sum] + p.stg).sort().join('') } : {}) });
+const livAp = () => ({ sp: Math.round(swSp() * 100), mo: morOf(), lk: LK, ly: myLayers(), lv: S.lv, ttl: S.ttl || '', gd: S.gd && S.gd.n || '', ...(DRU && SUM.length ? { su: SUM.filter(p => !p.dead).map(p => OSUK[p.sum] + p.stg).sort().join('') } : {}) });
 function livStart() { livUI(); livConnect(); }
 // the server goes down for a new version and says so with the seconds left (server/src/farewell.js): a box with the time, the same in the log, and afterwards that all goes on from the same place
 const DN = { on: 0, t: 0, el: null, tm: 0, sv: 0 };
@@ -9440,7 +9443,7 @@ function livConnect() {
   clearTimeout(LIV.timer); if (LIV.stop) return; const old = LIV.ws; LIV.ws = null; if (old) { old.onclose = old.onmessage = null; try { old.close(); } catch (e) {} }
   let ws; try { ws = new WebSocket(ONL.api.replace(/^http/i, 'ws').replace(/\/api$/, '/live')); } catch (e) { return livRetry(); }
   LIV.ws = ws; livChip('서버 연결 중…');
-  ws.onopen = () => { LIV.up = true; const a = livAp(); LIV.apK = JSON.stringify(a); LIV.vwK = ''; livSend({ t: 'hi', v: 1, hv: 1, tok: ONL.tok(), cid: S.cid, x: Math.round(P.x * 100), z: Math.round(P.z * 100), d: P.dir, ap: a, det: detV(), sid: ONL.sid, from: ONL.from, re: LIV.joined ? 1 : 0 }); };
+  ws.onopen = () => { LIV.up = true; const a = livAp(); LIV.apK = JSON.stringify(a); LIV.vwK = ''; livSend({ t: 'hi', s: lvNow(), v: 1, hv: 1, tok: ONL.tok(), cid: S.cid, x: Math.round(P.x * 100), z: Math.round(P.z * 100), d: P.dir, ap: a, det: detV(), sid: ONL.sid, from: ONL.from, re: LIV.joined ? 1 : 0 }); };
   ws.onmessage = e => { LIV.rx = performance.now(); let m; try { m = JSON.parse(e.data); } catch (er) { return; } livMsg(m); };
   ws.onerror = () => {};
   ws.onclose = () => { if (LIV.ws !== ws) return; const was = LIV.on; LIV.ws = null; LIV.up = LIV.on = false; livClear(); if (was) { if (DN.on) dnGone(); else log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); } livRetry(); };
@@ -9461,7 +9464,7 @@ function pvAl(m) { const was = PV.pk; PV.al = m.v | 0; PV.pk = m.pk | 0; PV.lw =
   if (PV.pk !== was) log(PV.pk === 1 ? '먼저 공격해 이름이 보라색이 되었습니다. 그동안은 누가 반격해도 죄가 되지 않습니다.' : PV.pk === 2 ? '성향이 카오틱이 되었습니다. 누가 공격해도 죄가 되지 않습니다. 쓰러지면 경험치를 더 잃고, 물건도 반드시 떨어뜨립니다.' : was === 2 ? '성향이 회복되어 카오틱에서 벗어났습니다.' : '보라색 이름이 풀렸습니다.'); }
 function pvBlow(m, mult, kind) { if (m.dead || m.gone || !LIV || !LIV.on || kind === 'skill' && !pvFoe(m)) return; const sk = mult >= 2 ? 's1' : mult > 1 ? 's2' : '', r = dmgRoll(m, sk); m.hitT = 0.35; m.pvK = r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'; if (kind === 'skill') PVS.sent = clock; livSend({ t: 'ph', L: [(ST.pr || []).some(p => p[1] === 'spell') ? [m.id, r.v, sk || 'atk', 2] : [m.id, r.v, sk || 'atk']] }); }
 /* a blow of the sword landed on a person (the server says so): the spell written on it may burst, as often and as strong as on a monster. Those who stand by are shown it, at most once a second */
-function pvProc(e) { if (P.dead || e.dead) return; for (const p of ST.pr || []) if (p[1] === 'spell' && Math.random() < p[0]) { spellProc(e, p[2]); const k = SKNET.indexOf(p[2]); if (k >= 0 && !(clock - (P.mgT || -9) < 1)) { P.mgT = clock; livSend({ t: 'sk', k, x: Math.round(e.x * 100), z: Math.round(e.z * 100) }); } } }
+function pvProc(e) { if (P.dead || e.dead) return; for (const p of ST.pr || []) if (p[1] === 'spell' && Math.random() < p[0]) { spellProc(e, p[2]); const k = SKNET.indexOf(p[2]); if (k >= 0 && !(clock - (P.mgT || -9) < 1)) { P.mgT = clock; livSend({ t: 'sk', s: lvNow(), k, x: Math.round(e.x * 100), z: Math.round(e.z * 100) }); } } }
 function pvDealt(m) { const e = LIV.ents.get(m.id); if (!e) return; if (m.m > 0) { e.max = m.m; e.hp = Math.min(m.m, m.h); if (m.h <= 0 && DU.in) setTimeout(() => { if (e.hp <= 0) { e.hp = e.max; if (PV.sel === e) pvBar(e); } }, 3000); /* the beaten one stands up whole again */ } if (!m.o) addNum(e, m.v, m.v > 0 ? e.pvK || 'hit' : 'miss'); if (PV.sel === e) pvBar(e); if (m.w) pvProc(e); }
 function pvTaken(m) { if (P.dead) return; const e = LIV.ents.get(m.id); if (!(m.v > 0)) { addNum(P, 0, 'miss'); return; } const tp = e && SOBJ.find(o => o.t === 'tempest' && o.g && o.e === e && Math.hypot(P.x - o.x, P.z - o.z) < o.r + 1); if (tp && clock - (tp.pt || 0) > 0.3) { tp.pt = clock; tempestBolt(tp, P); }   /* under another's storm the stroke that hurt shows on oneself */ hurtPlayer(m.v, null, 1); if (e && clock - (PV.hitT || 0) > 6) log(`${e.name}의 공격을 받고 있습니다.`); PV.hitT = clock; if (P.auto && !P.dead && au('pvp') !== 'go') { if (au('pvp') === 'home' && !ZN.safe && have('tp_home') > 0) { if (pulled()) { if (!(PV.hw > clock)) { PV.hw = Math.max(P.bindU, clock + 0.5) + 0.15; skAfter(PV.hw - clock, () => { PV.hw = 0; if (P.auto && !P.dead && !ZN.safe && have('tp_home') > 0) auHome('다른 모험가의 공격을 받아 마을로 귀환합니다.'); }); } }   /* on a chain: as soon as it lets go */ else auHome('다른 모험가의 공격을 받아 마을로 귀환합니다.'); } else auStop('다른 모험가의 공격을 받아 자동 사냥을 멈춥니다.'); } }
 function pvNo(m) { if (m.c === 'down' || clock - PVS.sent < 1 && /^(line|none|safe|far)$/.test(m.c)) return;   /* a skill that was under way as they left or fell: nothing happens and they stay named */ const t = PVNO[m.c]; if (t) toast(t.replace('{ml}', PV.ml)); if (P.target && P.target.kind === 'pc' && P.target.id === m.id && m.c !== 'far' && m.c !== 'wall') { P.target = null; P.engage = false; } }
@@ -9500,7 +9503,11 @@ function ptMsg(m) { const T = t => t.replace('{n}', m.n || '');
   if (m.k === 'err') { if (PTERR[m.c]) toast(T(PTERR[m.c])); return; }
   if (m.k === 'say' && PTSAY[m.c]) { log(T(PTSAY[m.c])); if (/^(kicked|end|no)$/.test(m.c)) toast(T(PTSAY[m.c])); if (m.c === 'join') SND.ui('open'); } }
 function ptSet(s) { PTY.cf = ''; for (const id of PTY.by.keys()) { const e = LIV.ents.get(id); if (e) e.hp = e.max = 1; } PTY.by.clear(); PTY.v.clear(); PTY.st = s; if (s) { s.L.forEach((r, i) => { if (i !== s.me && r[4]) PTY.by.set(r[4], i); }); ptShut(); } else if (LIV.mode === 3) { LIV.mode = 0; if (LIV.paint) LIV.paint(); }
-  renderParty(); if (dlgKind === 'party' && $('modal').classList.contains('on')) { const v = ($('ptName') || {}).value; openDlg('party'); if (v && $('ptName')) $('ptName').value = v; } }
+  renderParty(); ptRe(); }
+/* the window drawn anew. While a name is being written the field stays what it is, with its cursor and the letter being put together, and only what is round it changes */
+function ptRe() { if (dlgKind !== 'party' || !$('modal').classList.contains('on')) return; const o = $('ptName'), v = o ? o.value : '';
+  if (o && document.activeElement === o) { const t = document.createElement('div'); t.innerHTML = ptHtml(); const n = t.querySelector('#ptName'), A = o.closest('.pt-w'), B = n && n.closest('.pt-w'); if (n && !n.disabled && A && B) { const a = [...A.children], b = [...B.children], r = o.closest('.row'), q = n.closest('.row'); a[0].replaceWith(b[0]); for (const x of [...a[1].children]) if (x !== r) x.remove(); let pre = true; for (const x of [...b[1].children]) if (x === q) pre = false; else if (pre) a[1].insertBefore(x, r); else a[1].appendChild(x); const H = $('dlg').querySelector('h3'), h = t.querySelector('h3'); if (H && h) H.innerHTML = h.innerHTML; ptBars(); return; } }
+  openDlg('party'); const w = $('ptName'); if (v && w) { w.value = v; if (o && o !== w && !w.disabled && document.activeElement === document.body && UI.pc) w.focus(); } }
 const ptRow = (r, i) => { const v = PTY.v.get(i) || [i, 100, 100, 0]; return { n: r[0], c: r[1], lv: r[2], off: r[3], hp: r[3] ? 0 : v[1], mp: r[3] ? 0 : v[2], dn: v[3], far: v[4] != null && Math.hypot(v[4] - P.x, v[5] - P.z) > (PTY.ru.range || 40) }; };
 const ptTag = m => m.off ? '접속 끊김' : m.dn ? '쓰러짐' : m.far ? '멀리 있음' : '';
 // the panel: the others of the party, a name over a bar of health and a thin one of MP. Drawn anew when who is in it changes, the bars alone in between
@@ -9526,7 +9533,7 @@ function ptHtml() { const s = PTY.st, R = PTY.ru, md = s ? s.md : PTMD[PTY.md] ?
 // handing over, putting out and leaving ask once more: the first press turns the button into the question for three seconds
 const ptSure = (k, t) => `<button class="btn${PTY.cf === k ? ' pri' : ''}" data-a="${k}">${PTY.cf === k ? '정말 ' + t : t}</button>`;
 function ptAct(k) { const s = PTY.st, at = n => s && s.L[+k.slice(n)];
-  if (/^py_(out|lead_|kick_)/.test(k)) { clearTimeout(PTY.cT); const re = () => { if (dlgKind === 'party' && $('modal').classList.contains('on')) openDlg('party'); }; if (PTY.cf !== k) { PTY.cf = k; PTY.cT = setTimeout(() => { PTY.cf = ''; re(); }, 3000); return re(); } PTY.cf = ''; }
+  if (/^py_(out|lead_|kick_)/.test(k)) { clearTimeout(PTY.cT); const re = ptRe; if (PTY.cf !== k) { PTY.cf = k; PTY.cT = setTimeout(() => { PTY.cf = ''; re(); }, 3000); return re(); } PTY.cf = ''; }
   if (k === 'py_inv') { const e = $('ptName'); if (e && !e.disabled && e.value.trim()) { ptInvite(e.value); e.value = ''; } return; }
   if (k.startsWith('py_near_')) return ptInvite((PTY.near || [])[+k.slice(8)]);
   if (k.startsWith('py_md_')) { PTY.md = k.slice(6); SND.ui('click'); return openDlg('party'); }
@@ -9624,12 +9631,11 @@ function livErr(c) {
 function livCount() { if (!LIV.on) return; livChip(''); const h = document.querySelector('.mini header > span:last-child'); if (h) setv('livn', Math.max(LIV.n, others.length + 1), n => { h.textContent = `${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} · ${n}명`; h.title = '이 서버에 접속한 모험가'; }); }
 // rows: a [id, name, look, x, z, d, anim] · u [id, x, z, d, anim] · r id. Times are the server's 10 Hz ticks.
 function livSnap(m) {
-  const st = m.tk / 10, o = performance.now() / 1000 - st; if (LIV.off == null || o < LIV.off) LIV.off = o; else LIV.off += (o - LIV.off) * 0.03;
   if (m.mr) for (const id of m.mr) svmGone(id); if (m.ma) for (const r of m.ma) svmAdd(r); if (m.mu) for (const r of m.mu) svmUpd(r);
   if (m.r) for (const id of m.r) livRemove(id);
-  if (m.a) for (const r of m.a) livAdd(r, st);
-  if (m.c) for (const r of m.c) ghostCast(r);
-  if (m.u) for (const r of m.u) { const e = LIV.ents.get(r[0]); if (!e) continue; e.nx = r[1] / 100; e.nz = r[2] / 100; netSample(e, st, e.nx, e.nz); e.dir = r[3] & 7; livAnim(e, r[4]); }
+  if (m.a) for (const r of m.a) livAdd(r);
+  if (m.u) for (const r of m.u) { const e = LIV.ents.get(r[0]); if (e) lvPut(e, r[5], r[1] / 100, r[2] / 100, r[3] & 7, r[4]); }
+  if (m.c) for (const r of m.c) { const e = LIV.ents.get(r[0]); if (e) { const now = performance.now(), L = e.q[e.q.length - 1]; e.cq.push({ s: r[4] == null ? L ? L.s : 0 : lvTime(e, r[4], now), by: now + 900, r }); if (e.cq.length > 12) e.cq.shift(); } }   /* a spell is seen when the one who casts it is seen casting */
 }
 // ---- 다른 드루이드의 소환수: 서버는 어떤 것이 함께 있는지(ap.su)만 알려 주고, 걷고 무는 모습은 이 기기가 주인을 따라 그린다 (통신이 늘지 않는다). 피해나 체력은 없는 그림일 뿐이다
 const OSUK = { wolf: 'w', eagle: 'e', bear: 'b', lion: 'l', wman: 'g', bman: 'm' }, OSUR = Object.fromEntries(Object.entries(OSUK).map(q => [q[1], q[0]])), OSU = []; let OSUT = 0;
@@ -9646,20 +9652,21 @@ function osuTick(dt) { if ((OSUT -= dt) <= 0) { OSUT = 0.5; if (OSU.length || LI
       const dx = gx - p.x, dz = gz - p.z, d = Math.hypot(dx, dz); if (d > 16) { p.x = gx; p.z = gz; p.spawnT = 0.4; } else if (d > stop) { v = Math.min(WSPD * 1.15, Math.max(1.6, d * 2.2, (e.osp || 0) * 0.95)); const s = Math.min(d, v * dt); p.x += dx / d * s; p.z += dz / d * s; face8(p, dx, dz); } else if (T && !D.fly && p.cool <= 0) { p.dir = dirOf(T.x - p.x, T.z - p.z); p.anim = 'atk'; p.t = 0; p.cool = D.as * (0.9 + Math.random() * 0.3); }
       if (p.anim !== 'atk') { const an = v ? 'walk' : 'idle'; if (an !== p.anim) { p.anim = an; p.t = 0; } } }
     p.walkV = v || 1; let A = mobKA(p, p.anim), f, end; if (p.anim === 'walk') { A = mobMoveKA(p, p.walkV); p.wph = (p.wph + dt * 1000 / Math.max(20, mobWalkMs(p, p.walkV))) % (A.n || 8); f = Math.floor(p.wph); } else [f, end] = frameOf(A, p.t); p.f = f; if (end && p.anim === 'atk') { p.anim = 'idle'; p.t = 0; } } }
-function livAdd(r, st) {
-  const [id, nm, ap, x0, z0, d, a] = r, x = x0 / 100, z = z0 / 100, old = LIV.ents.get(id);
+function livAdd(r) {
+  const [id, nm, ap, x0, z0, d, a, tm] = r, x = x0 / 100, z = z0 / 100, old = LIV.ents.get(id);
   const type = CHL && CHL[ap.lk] ? ap.lk : (CHL && CHL.knight_m ? 'knight_m' : ap.lk), ly = (WPN && WPN.chars && WPN.chars[type] ? ap.ly.filter(i => (WPN.chars[type].items || []).indexOf(i) >= 0) : []);
   const mor = MORF[ap.mo] ? ap.mo : '', bk = mor ? 1 : 0;
-  if (old) { old.pk = ap.pk | 0; old.lw = ap.lw | 0; old.su = ap.su || ''; old.pxf = ap.px ? 1 : 0; old.afs = ap.af | 0; const was = old.bk; if (was && !bk) old.mo0 = old.mor; old.mor = mor; old.bk = bk; old.name = nm; old.lv = ap.lv; old.gd = ap.gd; old.ttl = ap.ttl; old.fr = ap.fr || ''; if (was !== bk || old.type !== type || old.ly.join() !== ly.join()) { old.type = type; old.ly = ly; old.sh = null; livSheet(old); } return; }
+  if (old) { lvPut(old, tm, x, z, d & 7, a);   /* the same row may tell of a step too, and that is not told again */ old.sp = lvPct(ap.sp); old.pk = ap.pk | 0; old.lw = ap.lw | 0; old.su = ap.su || ''; old.pxf = ap.px ? 1 : 0; old.afs = ap.af | 0; const was = old.bk; if (was && !bk) old.mo0 = old.mor; old.mor = mor; old.bk = bk; old.name = nm; old.lv = ap.lv; old.gd = ap.gd; old.ttl = ap.ttl; old.fr = ap.fr || ''; if (was !== bk || old.type !== type || old.ly.join() !== ly.join()) { old.type = type; old.ly = ly; old.sh = null; livSheet(old); } return; }
   const e = { kind: 'pc', live: 1, afs: ap.af | 0, su: ap.su || '', pk: ap.pk | 0, lw: ap.lw | 0, pxf: ap.px ? 1 : 0, ac: 10, mor, bk, id, type, ly, name: nm, lv: ap.lv, gd: ap.gd, ttl: ap.ttl, fr: ap.fr || '', x, z, dir: d & 7, anim: 'idle', t: 0, f: 0, hp: 1, max: 1, r: 0.3, dead: false, sh: null, ka: null,
-    code: -1, nx: x, nz: z, sb: new Float64Array(12), sn: 0, spd: 0, wa: { r: 0, ms: 120, loop: 1, n: 8 } };
-  livSheet(e); livAnim(e, a); netSample(e, st, x, z); LIV.ents.set(id, e); others.push(e);
+    code: -1, sp: lvPct(ap.sp), spd: 0, wa: { r: 0, ms: 120, loop: 1, n: 8 } };
+  lvNew(e, x, z); livSheet(e); livAnim(e, a); lvPut(e, tm, x, z, d & 7, a); e.q[0].on = 1; LIV.ents.set(id, e); others.push(e);
 }
+const lvPct = v => v > 0 ? Math.max(0.3, Math.min(4, v / 100)) : 1;
 // anim: code (0-7) + attack count (3 bits) so every swing of a remote auto-attack plays, not only the first
 function livAnim(e, a) {
   if (a === e.code) return; const sw = (a >> 3) !== (e.code >> 3); e.code = a; const n = LIV_AN[a & 7] || 'idle';
   if (n === 'death') { if (!e.dead) { e.dead = true; e.anim = 'death'; e.t = 0; } return; } if (e.dead) { e.dead = false; e.anim = 'idle'; e.t = 0; }
-  if (e.csM && n !== 'skill') { if (e.csM.t < CSL && (n === 'idle' || n === 'walk')) return; e.csM = null; } if (n === e.anim && !(sw && (n === 'atk' || n === 'skill'))) return; e.anim = n; e.t = 0;
+  if (n !== 'skill') e.csM = null; if (n === e.anim && !(sw && (n === 'atk' || n === 'skill'))) return; const ch = n === 'atk' && e.rv > 0 && lvArc(e); e.rv = 0; e.ch = ch ? 1 : 0; if (n === 'walk' && e.anim !== 'walk') e.wph = 0; e.anim = n; e.t = ch ? kT((e.ka || KA).atk, ARC0) : 0;
 }
 function livRemove(id) { const e = LIV.ents.get(id); if (!e) return; LIV.ents.delete(id); pcovOff(e); e.gone = true; e.dead = true; if (FT === e) FT = null; if (P.target === e) { P.target = null; P.engage = false; } if (PV.sel === e) pvBar(null); const i = others.indexOf(e); if (i >= 0) { others[i] = others[others.length - 1]; others.pop(); } }
 function livClear() { for (const id of [...LIV.ents.keys()]) livRemove(id); svmClear(); SVM.dfK = ''; SVM.afK = 0; }
@@ -9789,15 +9796,45 @@ function livTrim() { const safe = calm(); if (!safe) for (const k in SHEETS) { c
   if (livRoom()) return; const L = []; for (const k in SHEETS) { const s = SHEETS[k]; if (s.L) for (const r of livRows(s)) if (s.im[r] && r !== s.ka.idle.r && clock - (s.use[r] || 0) > 12) L.push([s.use[r] || 0, s, r]); }
   L.sort((a, b) => a[0] - b[0]); for (const [, s, r] of L) { if (livRoom()) return; const bm = s.im[r]; s.im[r] = undefined; LSH.px -= livPx(bm); shut(bm); } }
 function livDrop(s) { for (const bm of s.im) if (bm) { LSH.px -= livPx(bm); shut(bm); } s.im.length = 0; }
+/* ---- how the others go about. Every word about somebody carries the time on that person's own device (ms, round at 100,000), and they are drawn along that time, a little behind it: as far behind as
+   the words about them have lately come late (e.D), so that the next one is here before the last is walked out. (It went by the count of the server's beats, as if each took a tenth of a second to the
+   hair. They take a little more, so the clock here ran ahead of the newest word: everybody stood for four frames in five and leapt in the fifth.) The place, the way they face, what they do and what
+   they cast all go along the one line, so nothing of it comes before the rest */
+const LVT = 100000, LVN = 48, lvNow = () => Math.round(performance.now()) % LVT;
+const lvNew = (e, x, z) => { e.q = []; e.of = e.o0 = e.o1 = null; e.oT = 0; e.nd = new Float32Array(LVN).fill(230); e.ni = 0; e.D = 240; e.rt = 0; e.ex = e.ez = 0; e.xp = 0; e.wph = 0; e.cq = []; e.x = x; e.z = z; };
+/* the time tm of that device on a line that does not go round: the one nearest to what it must be there by now */
+const lvTime = (e, tm, now) => { const w = now - e.of; return tm == null ? w : w + (((tm - w) % LVT) + LVT * 1.5) % LVT - LVT / 2; };
+function lvPut(e, tm, x, z, d, a) { const now = performance.now(), q = e.q, L = q[q.length - 1]; if (e.of == null) { e.of = e.o0 = e.o1 = now - (tm == null ? now : tm); e.oT = now; }
+  let s = lvTime(e, tm, now), late = now - s; if (Math.abs(late - e.of) > 2500) { const k = late - e.of; for (const r of q) r.s -= k; for (const c of e.cq) c.s -= k; e.rt -= k; e.of = e.o0 = e.o1 = late; }   /* another clock, or the line was dead for a while: on from here */
+  if (now - e.oT > 15000) { e.o0 = e.o1; e.o1 = late; e.oT = now; } else if (late < e.o1) e.o1 = late; e.of = Math.min(e.o0, e.o1);   /* the quickest of the last half a minute */
+  if (!L) { q.push({ s, x, z, d, a, on: 0, j: 1 }); e.rt = s - e.D; return; }
+  if (s <= L.s) { if (L.x !== x || L.z !== z || L.d !== d || L.a !== a) { L.x = x; L.z = z; L.d = d; L.a = a; L.on = 0; } return; }
+  const g = s - L.s, r = Math.hypot(x - L.x, z - L.z), j = r > 3 && (g > 1500 || r / g > 0.03) ? 1 : 0; let p = L;   /* j: a leap, not a walk (a scroll, a blink) */
+  if (!j && g > 260) { const w = Math.min(g, Math.max(17, r / 0.0035)); if (w < g - 20) q.push(p = { s: s - w, x: L.x, z: L.z, d: L.d, a: L.a, on: 1, j: 0 }); }   /* they stood until they went: nothing is said of who stands */
+  q.push({ s, x, z, d, a, on: 0, j }); if (q.length > 40) q.splice(0, q.length - 40);
+  e.nd[e.ni] = late - e.of + (r > 0.01 ? Math.min(250, s - p.s) : 0); e.ni = (e.ni + 1) % LVN; let m1 = 0, m2 = 0; for (let i = 0; i < LVN; i++) { const v = e.nd[i]; if (v > m1) { m2 = m1; m1 = v; } else if (v > m2) m2 = v; } e.D = Math.max(110, Math.min(600, m2 + 12)); }   /* the second latest of the last few seconds: one word that got lost on the way does not hold everybody back */
+function livGo(e, dt) { const now = performance.now(), q = e.q; if (!q.length) return;
+  { const r = now - e.of - e.D - e.rt; e.rt += Math.abs(r) > 1200 ? r : r > 400 ? r - 300 : dt * 1000 * (1 + Math.max(-0.25, Math.min(0.2, r / 400))); }   /* a frame at a time, as the screen shows them (the clock here jitters by some thousandths); after a halt of this device at once to where they are */
+  for (; q.length > 1 && q[1].s <= e.rt; ) { q.shift(); if (!q[0].on) { q[0].on = 1; e.dir = q[0].d; livAnim(e, q[0].a); } if (q[0].j) { e.ex = e.ez = e.xp = 0; e.vx = e.vz = 0; } } const A = q[0], B = q[1]; if (!A.on && A.s <= e.rt) { A.on = 1; e.dir = A.d; livAnim(e, A.a); }
+  while (e.cq.length && (e.cq[0].s <= e.rt || now > e.cq[0].by)) { const c = e.cq.shift(); if (now < c.by + 1000) ghostCast(c.r); }   /* not what was cast while this page lay hidden */
+  if (e.btp) { btOther(e, dt); if (!e.btp) { e.q = [q[q.length - 1]]; e.ex = e.x - e.q[0].x; e.ez = e.z - e.q[0].z; e.xp = 0; if (Math.hypot(e.ex, e.ez) > 3) e.ex = e.ez = 0; } return; }   /* dragged by a chain: the chain has the place */
+  let x = A.x, z = A.z, mv = false; const c = A.a & 7;
+  if (B && !B.j) { const g = B.s - A.s, u = Math.max(0, Math.min(1, (e.rt - A.s) / g)); x += (B.x - A.x) * u; z += (B.z - A.z) * u; mv = Math.hypot(B.x - A.x, B.z - A.z) > 0.01; if (mv) { e.vx = (B.x - A.x) / g; e.vz = (B.z - A.z) / g; if ((B.a & 7) === 1) e.dir = B.d; } if (e.xp) { e.ex = e.x - x; e.ez = e.z - z; e.xp = 0; if (Math.hypot(e.ex, e.ez) > 3) e.ex = e.ez = 0; } }
+  else if (!B && c === 1 && e.vx != null) { const t = Math.max(0, Math.min(150, e.rt - A.s)); if (t > 0) { x += e.vx * t; z += e.vz * t; e.xp = 1; } }   /* the next word is late: on as they went, a seventh of a second at most, and back onto the line softly */
+  const k = Math.exp(-dt * 9); e.ex *= k; e.ez *= k; x += e.ex; z += e.ez; const v = Math.hypot(x - e.x, z - e.z) / Math.max(dt, 1e-3); e.spd += (Math.min(v, 10) - e.spd) * 0.2; e.x = x; e.z = z; if (!mv && c !== 1) e.vx = null;
+  if (e.anim === 'walk' || e.anim === 'idle') { const w = !e.dead && (mv || c === 1 && (!!B || e.rt - A.s < 350)), n = w ? 'walk' : 'idle'; if (n !== e.anim) { e.anim = n; e.t = 0; if (w) e.wph = 0; } } }
+/* their blows and spells run as fast as on their own screen (ap.sp): at the plain pace a quick one's blow was cut off in the middle by the next. An archer who shoots arrow after arrow keeps the feet, and the hand goes back for the next one, as at home (updatePlayer) */
+const lvArc = o => o.anim === 'atk' && !o.mor && String(o.type).startsWith('archer'), lvSp = o => o.anim === 'atk' || o.anim === 'skill' ? (o.sp || 1) * (lvArc(o) ? ARCH_AS : 1) : 1;
 function livTick(dt) {
-  const now = performance.now(), rt = now / 1000 - (LIV.off || 0) - NET_DELAY;
-  for (let i = 0; i < others.length; i++) { const o = others[i]; if (!o.live) continue; netPos(o, rt, dt); if (csSeen(o, dt)) continue; o.t += dt * 1000 * (qkKA(o) ? qkOf(o) : 1); const ka = o.ka || KA; let A = anKA(o) || ka.idle;
-    if (o.anim === 'walk') { A = o.wa; A.r = ka.walk.r; A.n = ka.walk.n; A.ms = walkMs(DSX[o.dir], DSZ[o.dir]) / Math.max(0.7, Math.min(1.6, o.spd / WSPD || 1)); }
+  const now = performance.now();
+  for (let i = 0; i < others.length; i++) { const o = others[i]; if (!o.live) continue; livGo(o, dt); if (csSeen(o, dt)) continue; o.t += dt * 1000 * (qkKA(o) ? qkOf(o) : lvSp(o)); const ka = o.ka || KA; let A = anKA(o) || ka.idle;
+    if (o.anim === 'walk') { A = o.wa; A.r = ka.walk.r; A.n = ka.walk.n; A.ms = walkMs(DSX[o.dir], DSZ[o.dir], (CHL && CHL[o.type] || CHR).walk, A.n) / Math.max(0.6, Math.min(1.8, o.spd / WSPD || 1)); o.wph = ((o.wph || 0) + dt * 1000 / A.ms) % A.n; o.f = Math.floor(o.wph); continue; }   /* the step goes on from where it is when the pace or the way changes */
+    if (lvArc(o) && (o.code & 7) === 2) { const k = A.hit != null ? A.hit : 9, hf = Math.min(A.n - 1, k + 2), tH = kT(A, hf + 1) - 1, v = lvSp(o); if (o.t >= tH) { o.rv = (o.rv || 0) + dt; o.t = tH; const all = Math.max(0.12, 1.3 / v - (tH - (o.ch ? kT(A, ARC0) : 0)) / 1000 / v), u = Math.min(1, o.rv / all); if (o.rv < all + 0.35) { o.f = Math.round(hf - (hf - ARC0) * u * u * (3 - 2 * u)); continue; } } }
     o.f = frameN(A, o.t); if (FEND && !A.hold && o.anim !== 'death') { o.anim = (o.code & 7) === 1 ? 'walk' : 'idle'; o.t = 0; } }
   if (!LIV.on) return; ptTick(now);
-  if (P.anim === 'atk' && P.t < LIV.lastAt) LIV.swing = (LIV.swing + 1) & 7; LIV.lastAt = P.anim === 'atk' ? P.t : 1e9;
-  if (now - LIV.mvT >= 100) { const x = Math.round(P.x * 100), z = Math.round(P.z * 100), c = P.dead ? 5 : Math.max(0, LIV_AN.indexOf(P.anim)), a = c | (c === 2 || c === 3 ? LIV.swing << 3 : 0), v = LIV.mv, f = (P.dead ? 1 : 0) | (ZN.safe ? 2 : 0), h = Math.ceil(P.hp), hm = Math.round(ST.maxHp), b = LIV.took;   /* f: down / in a safe area (monsters leave the hero alone) · h, hm: HP for the server's count · b: all the blows taken since the hero came in, so that the server knows which of its blows this HP does not show yet */
-    if (x !== v[0] || z !== v[1] || P.dir !== v[2] || a !== v[3] || f !== v[4] || h !== v[5] || hm !== v[6] || b !== v[7] || LIV.sh[0] !== v[8]) { v[7] = b; v[8] = LIV.sh[0]; v[0] = x; v[1] = z; v[2] = P.dir; v[3] = a; v[4] = f; v[5] = h; v[6] = hm; LIV.mvT = now; livSend(LIV.sh[0] ? { t: 'mv', x, z, d: P.dir, a, f, h, hm, b, q: LIV.sh } : { t: 'mv', x, z, d: P.dir, a, f, h, hm, b }); } }   /* q: the arrows and bolts that have come to an end, those a shield stopped, those outrun */
+  { const sw = P.anim === 'atk' || P.anim === 'skill'; if (sw && P.t < LIV.lastAt) LIV.swing = (LIV.swing + 1) & 7; LIV.lastAt = sw ? P.t : 1e9; }
+  if (now - LIV.mvT >= 100 || now - LIV.mvT >= 40 && Math.max(0, LIV_AN.indexOf(P.anim)) !== (LIV.mv[3] & 7) && !P.dead) {   /* a blow begun, a step stopped: told at once */ const x = Math.round(P.x * 100), z = Math.round(P.z * 100), c = P.dead ? 5 : Math.max(0, LIV_AN.indexOf(P.anim)), a = c | (c === 2 || c === 3 ? LIV.swing << 3 : 0), v = LIV.mv, f = (P.dead ? 1 : 0) | (ZN.safe ? 2 : 0), h = Math.ceil(P.hp), hm = Math.round(ST.maxHp), b = LIV.took;   /* f: down / in a safe area (monsters leave the hero alone) · h, hm: HP for the server's count · b: all the blows taken since the hero came in, so that the server knows which of its blows this HP does not show yet */
+    if (x !== v[0] || z !== v[1] || P.dir !== v[2] || a !== v[3] || f !== v[4] || h !== v[5] || hm !== v[6] || b !== v[7] || LIV.sh[0] !== v[8]) { v[7] = b; v[8] = LIV.sh[0]; v[0] = x; v[1] = z; v[2] = P.dir; v[3] = a; v[4] = f; v[5] = h; v[6] = hm; LIV.mvT = now; { const o = { t: 'mv', s: lvNow(), x, z, d: P.dir, a, f, h, hm, b }; if (LIV.sh[0]) o.q = LIV.sh; livSend(o); } } }   /* q: the arrows and bolts that have come to an end, those a shield stopped, those outrun */
   /* how far anything is shown here, in cm from the hero: the screen or the minimap (one and a half screens wide), and 6 m. Beyond it the server tells of movement less often */
   if (now - LIV.apT > 1000) { const mc = $('mini'), mv = miniVW() * 0.75, x = Math.round((mv / PPM + 6) * 100), z = Math.round((Math.max(VH * 0.56, mc.width ? mv * mc.height / mc.width : 1e4) / PPM / SP + 6) * 100), s = Math.round(sfHalf() * 100), q = x + ',' + z + ',' + s; if (q !== LIV.vwK) { LIV.vwK = q; livSend({ t: 'vw', x, z, s }); } }
   if (now - LIV.apT > 1000) { LIV.apT = now; const ap = livAp(), k = JSON.stringify(ap); if (k !== LIV.apK) { LIV.apK = k; livSend(Object.assign({ t: 'ap' }, ap)); } }
@@ -9826,12 +9863,13 @@ function livUI() {
   f.querySelector('[data-x]').onclick = () => open(false);
   const bub = document.querySelector('.chat .bub'); if (bub) { bub.classList.add('tap', 'live'); bub.addEventListener('click', () => open(!f.classList.contains('on'))); }
   inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') open(false); });   // typing never reaches the game keys
-  addEventListener('keydown', e => { if (e.key === 'Enter' && !f.classList.contains('on') && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) && !$('modal').classList.contains('on')) { e.preventDefault(); open(true); } });
+  /* Enter takes the cursor to the chat, whatever the mouse was on last: with the line open already (a click on the ground takes the cursor out of it), and with a window open beside it */
+  addEventListener('keydown', e => { if (!/^(Numpad)?Enter$/.test(e.code) && e.key !== 'Enter' || e.repeat || e.defaultPrevented || typing(e) || KBW.i >= 0 || e.ctrlKey || e.altKey || e.metaKey) return; e.preventDefault(); open(true); });
   f.addEventListener('submit', e => { e.preventDefault(); let t = inp.value.trim(), c = LIV.mode, to = '';
     const cmd = /^\/(\S+)\s*(.*)$/.exec(t); if (cmd) { const k = cmd[1]; if (k === '전체' || k === '!') { c = 1; t = cmd[2]; } else if (k === '일반') { c = 0; t = cmd[2]; } else if (k === '귓' || k === '귓속말' || k === 'w') { c = 2; t = cmd[2]; } else if (k === '답' || k === 'r') { c = 2; t = (LIV.reply ? LIV.reply + ' ' : '') + cmd[2]; } else if (k === '파티' || k === '파' || k === 'p') { c = 3; t = cmd[2]; } else if (ptCmd(k, cmd[2])) { inp.value = ''; open(false); return; } }
     if (c === 2) { const w = /^(\S+)\s+(.+)$/.exec(t); if (!w) { toast('받는 사람 이름과 메시지를 함께 적어 주세요'); return; } to = w[1]; t = w[2]; }
     if (!t) { open(false); return; } if (!LIV.on) { toast('서버에 연결되어 있지 않습니다'); return; }
-    livSend(c === 2 ? { t: 'chat', c, to, m: t.slice(0, 80) } : { t: 'chat', c, m: t.slice(0, 80) }); inp.value = c === 2 && LIV.mode === 2 ? to + ' ' : ''; if (!UI.pc || c !== LIV.mode) open(false); });
+    livSend(c === 2 ? { t: 'chat', c, to, m: t.slice(0, 80) } : { t: 'chat', c, m: t.slice(0, 80) }); inp.value = c === 2 && LIV.mode === 2 ? to + ' ' : ''; if (!UI.pc || c !== LIV.mode) open(false); else inp.focus(); });
 }
 
 // ================= main loop =================
@@ -9876,7 +9914,7 @@ function frame0(t) {
   if (P.talk && !P.goal) { const n = P.talk; /* a walk to someone that gave up part-way (stuck on a corner) sets off again, a few times, rather than leaving the hero standing short of them */ if (Math.hypot(n.x - P.x, n.z - P.z) < (n.alt ? 3.4 : 2.6)) { P.talk = null; P.talkN = 0; openDlg(n.id); } else if (!P.dead && (P.talkN = (P.talkN || 0) + 1) <= 8) { goTo(n.x + (n.alt ? 0 : 0.2), n.z + (n.alt ? 1.9 : 1.1)); P.repath = 0; } else { P.talk = null; P.talkN = 0; } }
   for (let i = 1; i < sub; i++) { clock += dt; wTick(); zoneTick(); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); }
   if (!NET) for (let i = 1; i < (window.__ts | 0); i++) { clock += dt; wTick(); zoneTick(); updatePlayer(dt); updateMobs(dt); updateFx(dt); }   // automated play-throughs run the world several steps per frame
-  wTick(); zoneTick(); audioTick(dt); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); if (LIV) livTick(dt); tipTick(raw); stepOthers(); if (tapMark) tapMark.age += dt; { const on = !P.dead && !!nearDrop(9); if (on !== lootOn) { lootOn = on; $('bLoot').classList.toggle('on', on); } }
+  wTick(); zoneTick(); audioTick(dt); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); if (LIV) livTick(raw); tipTick(raw);   /* raw: on a slow device a frame is cut into parts, and the others went by one of them only; and my own blow does not halt them */ stepOthers(); if (tapMark) tapMark.age += dt; { const on = !P.dead && !!nearDrop(9); if (on !== lootOn) { lootOn = on; $('bLoot').classList.toggle('on', on); } }
   /* the world map covers the whole screen: the scene behind it is painted twice a second only (that also keeps the pictures it uses from being let go), the camera still follows, since what is on the screen decides whom auto battle goes for */
   if (!WM.on || fno % 30 === 0) draw(); else camSnap(); if ((fno++ & 1) === 0 && !WM.on) drawMini(); if (WM.on && (WM.dr || (fno & 7) === 0)) { WM.dr = 0; wmDraw(); } hud(); trainHud(); if ((fno & 15) === 0) todHud();   // minimap at half rate
 }

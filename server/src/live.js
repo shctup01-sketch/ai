@@ -83,7 +83,7 @@ const suOk = (p, su) => { if (!su || p.jobS !== 'd' || !p.skl) return ''; const 
 const cleanAp = (a, ch) => {
   a = a && typeof a === 'object' ? a : {};
   const ly = Array.isArray(a.ly) ? a.ly.filter(s => typeof s === 'string' && ITEM_RE.test(s)).slice(0, 4) : [];
-  return { ...(typeof a.su === 'string' && /^(?:[weblgm][0-2]){1,6}$/.test(a.su) ? { su: a.su } : {}), mo: typeof a.mo === 'string' && LOOK_RE.test(a.mo) ? a.mo : '', lk: typeof a.lk === 'string' && LOOK_RE.test(a.lk) ? a.lk : ch, ly, lv: Math.max(1, Math.min(999, a.lv | 0)),
+  return { ...(typeof a.su === 'string' && /^(?:[weblgm][0-2]){1,6}$/.test(a.su) ? { su: a.su } : {}), mo: typeof a.mo === 'string' && LOOK_RE.test(a.mo) ? a.mo : '', lk: typeof a.lk === 'string' && LOOK_RE.test(a.lk) ? a.lk : ch, ly, lv: Math.max(1, Math.min(999, a.lv | 0)), ...((a.sp | 0) > 0 && (a.sp | 0) !== 100 ? { sp: Math.max(30, Math.min(400, a.sp | 0)) } : {}),
     ttl: typeof a.ttl === 'string' && ITEM_RE.test(a.ttl) ? a.ttl : '', gd: typeof a.gd === 'string' ? a.gd.replace(CHAT_CTRL, '').slice(0, 12) : '' };
 };
 const num = (v, lim) => Number.isFinite(v) && Math.abs(v) < lim ? Math.round(v) : null;
@@ -98,9 +98,13 @@ function nearest(L, p, n, ps) { const x = p.x, z = p.z, N = L.length; let big = 
   if (!big) for (let i = 0; i < N; i++) { const q = L[i], dx = q.x - x, dz = q.z - z; if (q.id >= ID1) { big = true; break; } NEAR[i] = (dx * dx + dz * dz) * ID1 + q.id; NIX[i] = i; }
   if (big) { for (const q of L) q._d = (q.x - x) ** 2 + (q.z - z) ** 2; L.sort((a, b) => a._d - b._d || a.id - b.id); L.length = n; return L; }
   part(NEAR, NIX, 0, N - 1, n - 1); const out = new Array(n); for (let i = 0; i < n; i++) out[i] = L[NIX[i]]; return out; }
-// the rows of a snapshot, as text (the same as JSON.stringify of [id, name, look, x, z, dir, anim], [id, x, z, dir, anim] and [id, x, z, dir, anim, hp]), kept until they change
-function rowA(q) { if (q.jAv !== q.av || q.jAm !== q.mv) { q.jAv = q.av; q.jAm = q.mv; if (q.jPv !== q.av) { q.jPv = q.av; q.jP = q.id + ',' + JSON.stringify(q.nm) + ',' + JSON.stringify(q.ap); } q.jA = '[' + q.jP + ',' + q.x + ',' + q.z + ',' + q.d + ',' + q.a + ']'; } return q.jA; }
-function rowU(q) { if (q.jUm !== q.mv) { q.jUm = q.mv; q.jU = '[' + q.id + ',' + q.x + ',' + q.z + ',' + q.d + ',' + q.a + ']'; } return q.jU; }
+// the rows of a snapshot, as text (the same as JSON.stringify of [id, name, look, x, z, dir, anim, time], [id, x, z, dir, anim, time] and [id, x, z, dir, anim, hp]), kept until they change
+/* the time on that player's own device, ms round at 100,000 (mv.s): the others draw him along it. It is only handed on: what the server judges goes by its own clock. Of a client that does not say, and of what the server itself does to him, the server's */
+const TMR = 100000, tmIn = v => Number.isInteger(v) && v >= 0 && v < TMR ? v : Date.now() % TMR;
+function tmNow(q) { const t = Date.now(); return q.tm == null ? t % TMR : t - q.tA < 150 ? q.tm : (q.tm + Math.max(0, t - q.tA)) % TMR; }   /* what it is by now there: of one who has stood for a minute the last word is a minute old */
+function stir(q) { q.tm = tmNow(q); q.tA = Date.now(); q.mv++; }
+function rowA(q) { if (q.jAv !== q.av || q.jAm !== q.mv) { q.jAv = q.av; q.jAm = q.mv; if (q.jPv !== q.av) { q.jPv = q.av; q.jP = q.id + ',' + JSON.stringify(q.nm) + ',' + JSON.stringify(q.ap); } q.jA = '[' + q.jP + ',' + q.x + ',' + q.z + ',' + q.d + ',' + q.a + ','; } return q.jA + tmNow(q) + ']'; }
+function rowU(q) { if (q.jUm !== q.mv) { q.jUm = q.mv; q.jU = '[' + q.id + ',' + q.x + ',' + q.z + ',' + q.d + ',' + q.a + ',' + (q.tm | 0) + ']'; } return q.jU; }
 function rowM(m, W, tk) { if (m.jT !== tk) { m.jT = tk; m.jM = '[' + m.id + ',' + Math.round(m.x * 100) + ',' + Math.round(m.z * 100) + ',' + m.d + ',' + W.code(m) + ',' + Math.ceil(m.hp) + (m.lk ? (m.chill > 0 ? ',1,' : ',0,') + (m.st === 'chase' ? '1,' : '0,') + m.lk + ']' : m.st === 'chase' ? (m.chill > 0 ? ',1,1]' : ',0,1]') : m.chill > 0 ? ',1]' : ']'); } return m.jM; }   /* 7th: frozen stiff, only while it is; 9th: what else clings to it (LK), only while something does */
 
 class Realm {
@@ -210,7 +214,7 @@ class Live {
         if (!this.moveOk(p, p.x / 100, p.z / 100, x / 100, z / 100, now)) { this.send(p, { t: 'pos', x: p.x, z: p.z, j: jump ? 1 : 0 }); return; }
         if (d < 20 && !p.jumped) { const MM = MOVE_MAX * (E.ITX.v ? 1 + E.ITX.v.mv / 100 : 1); if (p.mvB == null) { p.mvB = MM * MOVE_BANK; p.mvBT = now; } p.mvB = Math.min(MM * MOVE_BANK, p.mvB + (now - p.mvBT) * MM); p.mvBT = now;
           if (d > p.mvB) { p.fastN = (p.fastN || 0) + 1; this.send(p, { t: 'pos', x: p.x, z: p.z, j: 0 }); return; } p.mvB -= d; } }
-      { const d = (m.d | 0) & 7, a = Math.max(0, Math.min(ANIMS - 1, m.a | 0)); if (x !== p.x || z !== p.z || d !== p.d || a !== p.a) { p.x = x; p.z = z; p.d = d; p.a = a; p.mv++; p.realm.place(p); } }   /* the message also comes when only the HP changed: nothing the others see did, so nothing goes out to them */
+      { const d = (m.d | 0) & 7, a = Math.max(0, Math.min(ANIMS - 1, m.a | 0)); if (x !== p.x || z !== p.z || d !== p.d || a !== p.a) { p.x = x; p.z = z; p.d = d; p.a = a; p.tm = tmIn(m.s); p.tA = Date.now(); p.mv++; p.realm.place(p); } }   /* the message also comes when only the HP changed: nothing the others see did, so nothing goes out to them */
       if (m.f != null) { p.safe = !!(m.f & 2) && this.nearTown(x / 100, z / 100); if (p.realm.wild) this.vit(p, m.f, m.h, m.hm, now, m.b, m.q); else p.dead = !!(m.f & 1); } return;
     }
     if (m.t === 'qf') { if (p.dead || p.down) return; const v = this.qf.drink(p.cid, m.k, now); if (v > 0 && p.hb != null) p.hb = Math.min(p.hm * 1.5, p.hb + v); if (p.g) this.vt.drink(p, v, now); return; }   /* a potion drunk (quaff.js): the HP may rise by that much more */
@@ -235,7 +239,7 @@ class Live {
       /* b: only begun (the mage's great spells): those about see the motion; the word itself follows when it leaves the staff, and only that one counts */
       const bg = m.b === 1 && !mg; if (bg && !(CAST[id] && p.clsS === 'mage')) return; if (id === 'm_blink') p.cgS = null; if (!bg) { if (!mg && HOLD[id]) this.holdOn(p, id, now); if (!mg && p.g) this.vt.cast(p, id, now); }
       if (!p.skB) p.skB = new Bucket(3, 6, now); if (!p.skB.take(now)) return; if (Math.abs(x - p.x) > 3000 || Math.abs(z - p.z) > 3000) return;
-      if (bg) { if (!this.castBegin(p, id, now)) return; } else if (!mg) this.cast(p, id, now, x / 100, z / 100); p.cs = [bg ? k + 256 : k, Math.round(x), Math.round(z)]; p.csT = this.tk + 1; return; }
+      if (bg) { if (!this.castBegin(p, id, now)) return; } else if (!mg) this.cast(p, id, now, x / 100, z / 100); p.cs = [bg ? k + 256 : k, Math.round(x), Math.round(z), tmIn(m.s)]; p.csT = this.tk + 1; return; }
     if (m.t === 'df') return this.defs(p, m);
     if (m.t === 'af') return this.afSet(p, m.b | 0, now);
   }
@@ -438,7 +442,7 @@ class Live {
   chained(p, q, now, D) { const T = this.terrain, px = p.x / 100, pz = p.z / 100, x0 = q.x / 100, z0 = q.z / 100, d = Math.hypot(px - x0, pz - z0) || 1, ux = (px - x0) / d, uz = (pz - z0) / d; if (d > CHAIN_R + 1.5 || !D && p.safe) return; let n = 0;   /* a duelling ground lies inside its town: there the knight stands in safety and may still throw the chain */
     for (let s = 0.2; s <= d - CHAIN_TO + 1e-6; s += 0.2) { const x = x0 + ux * s, z = z0 + uz * s; if (T && T.blocked(x, z, 0.3) || (D ? this.duel.at(x, z) !== D : this.inTown(x, z))) break; n = s; }
     const f = 0.28 + n * 0.032, L = heldFor(q, now, f + CHAIN_S, WHOLD), r = Math.max(0, L - f); q.x = Math.round((x0 + ux * n) * 100); q.z = Math.round((z0 + uz * n) * 100); this.castBreak(q, now); q.pullT = Math.max(q.pullT || 0, now + f + r);
-    q.mv++; q.realm.place(q); q.mvB = 4; q.mvBT = now; q.grant = q.go = null; this.around(p.realm.id, x0, z0, 45, { t: 'bd', k: p.id, q: q.id, x0: Math.round(x0 * 100), z0: Math.round(z0 * 100), x: q.x, z: q.z, a: Math.round(Math.atan2(ux, uz) * 1000) / 1000, f: Math.round(f * 1000), r: Math.round(r * 1000) }); }
+    stir(q); q.realm.place(q); q.mvB = 4; q.mvBT = now; q.grant = q.go = null; this.around(p.realm.id, x0, z0, 45, { t: 'bd', k: p.id, q: q.id, x0: Math.round(x0 * 100), z0: Math.round(z0 * 100), x: q.x, z: q.z, a: Math.round(Math.atan2(ux, uz) * 1000) / 1000, f: Math.round(f * 1000), r: Math.round(r * 1000) }); }
   // fighting a player: from here on for healT seconds the druid's heals are worth less on this one (told to its client, which counts its own heals; at 1 nothing is cut and nothing is sent)
   pvMark(p, now) { const S = this.pvp; p.pvT = now + S.healT; if (this.war.size > 4000) for (const [c, t] of this.war) if (now - t > 600) this.war.delete(c); this.war.set(p.cid, now); if (S.heal >= 1 || now - (p.pvS || -1e9) < 1) return; p.pvS = now; this.send(p, { t: 'pv', k: S.heal, s: S.healT + 1 }); }
   // for the altar (atone.js): is the name purple, and how many seconds ago did this one last fight a person. A new line to the server changes neither
@@ -471,7 +475,7 @@ class Live {
     if (old) { this.send(old, { t: 'bye', c: 'dup' }); old.ws.close(4009, 'dup'); this.leave(old); }
     clearTimeout(p.helloT);
     p.id = this.nextId++; p.sl = this.slots.length ? this.slots.pop() : this.nSl++; p.acc = acc; p.tok = m.tok; p.cid = row.cid; p.nm = row.nm; p.realm = this.realm(row.srv);
-    p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.fillT = Date.now() / 1000 + 3; p.ch = row.ch; p.det = this.detOf(row, m.det);
+    p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.tm = tmIn(m.s); p.tA = Date.now(); p.fillT = Date.now() / 1000 + 3; p.ch = row.ch; p.det = this.detOf(row, m.det);
     // back in the world: where the server last saw this character, unless the client starts at a place anyone may be sent to
     // A character the server has never seen starts where new characters and arrivals do (the client's word only if it is such a place), else at the first town.
     let lp = this.lastPos.get(row.cid), moved = false; if (!lp && this.posQ) { const r = this.posQ.get.get(row.cid); if (r && (this.terrain ? this.terrain.keeps(r.map, r.x / 100, r.z / 100) : !(r.map | 0))) lp = [Number(r.x), Number(r.z)]; }
@@ -520,6 +524,7 @@ class Live {
 
   // 10 Hz: each client gets who came into its view, who moved, who left
   // one beat, and how it went: how long it took, and whether it came far too late (over a quarter of a second: the machine cannot keep up)
+  stir(q) { stir(q); }
   beat() { const c = this.pc, t0 = performance.now(); if (c.at && t0 - c.at > 350) { c.over++; this.slowSay(t0); } c.at = t0; this.tick(); const ms = performance.now() - t0; c.n++; c.total += ms; c.ms = c.ms * 0.95 + ms * 0.05; if (ms > c.max) c.max = ms; if (ms > c.maxAll) c.maxAll = ms; }
   // the machine cannot keep up (a new version being read, a copy of the saves): three beats that came late within 15 s, and the players are told that it is the server and not their line. Once in ten minutes at most
   slowSay(t) { const L = this.late || (this.late = []); L.push(t); while (L.length && t - L[0] > 15e3) L.shift(); if (L.length < 3 || this.slowT && t - this.slowT < 600e3) return; this.slowT = t; L.length = 0; for (const p of this.all) if (p.id) this.send(p, { t: 'sl' }); }
@@ -534,7 +539,7 @@ class Live {
       for (let [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); this.petHurt(q, v, now); continue; }
         if (k[0] === 'd' && k[1] === 'b' && k[2] === ':') { const b = LK[k.slice(3)] | 0; (q.afG || (q.afG = {}))[b] = now + DBT; this.send(q, { t: 'db', id: mob.id, k: k.slice(3), lv: mob.lv }); continue; }   /* a debuff that took: the client shows and runs it */
         v = this.sup.cut(q, v, now); this.send(q, { t: 'mh', id: mob.id, v, k }); this.bitten(q, v, k, now, mob); }
-      if (r.wild.ev.length) for (const [mob, o] of r.wild.ev.splice(0)) { if (o.s === 'pull') { const q = r.ps.get(o.q); if (q) { q.mv++; r.place(q); q.mvB = 4; q.mvBT = now; q.grant = q.go = null; } } for (const p of ps) if (p.mseen.has(mob.id) || p.id === o.q) this.send(p, o); }   /* what a boss is about to do, and whom it dragged where */
+      if (r.wild.ev.length) for (const [mob, o] of r.wild.ev.splice(0)) { if (o.s === 'pull') { const q = r.ps.get(o.q); if (q) { stir(q); r.place(q); q.mvB = 4; q.mvBT = now; q.grant = q.go = null; } } for (const p of ps) if (p.mseen.has(mob.id) || p.id === o.q) this.send(p, o); }   /* what a boss is about to do, and whom it dragged where */
       for (const p of ps) if (p.af && (p.dead || now > p.afT)) this.afSet(p, 0, now);
       this.sup.tick(r, now); if (this.duel.L.length) this.duel.tick(ps, now);
       for (const p of ps) if (p.hold) { if (now - p.hold.t > HOLD_S) this.holdEnd(p, now); } else if (!p.down && !p.dead && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5 && !(p.g && this.vt.on && this.vt.wait(p, now))) this.down(p); }
@@ -546,7 +551,7 @@ class Live {
       let SN = p.sn; for (let vi = 0; vi < vis.length; vi++) { const q = vis[vi]; n++; const k = q.sl << 2;
         if (k >= SN.length || SN[k] !== q.id) { if (k >= SN.length) { const o = SN; SN = p.sn = new Int32Array((k + 4) * 2); SN.set(o); } A += (A ? ',' : '') + rowA(q); SN[k] = q.id; SN[k + 1] = q.mv; SN[k + 2] = q.av; SN[k + 3] = now; p.seen.set(q.id, k); }
         else { SN[k + 3] = now; if (SN[k + 2] !== q.av) { A += (A ? ',' : '') + rowA(q); SN[k + 2] = q.av; SN[k + 1] = q.mv; } else if (SN[k + 1] !== q.mv && (((now + q.id) & FAR_MASK) === 0 || Math.abs(q.x - p.x) <= p.vwx && Math.abs(q.z - p.z) <= p.vwz)) { U += (U ? ',' : '') + rowU(q); SN[k + 1] = q.mv; } }
-        if (q.csT === now) C += (C ? ',' : '') + '[' + q.id + ',' + q.cs[0] + ',' + q.cs[1] + ',' + q.cs[2] + ']'; }
+        if (q.csT === now) C += (C ? ',' : '') + '[' + q.id + ',' + q.cs[0] + ',' + q.cs[1] + ',' + q.cs[2] + ',' + q.cs[3] + ']'; }
       if (p.seen.size > n) for (const [id, k] of p.seen) if (SN[k + 3] !== now) { p.seen.delete(id); SN[k] = 0; R.push(id); }
       let o = ''; if (A) o += ',"a":[' + A + ']'; if (U) o += ',"u":[' + U + ']'; if (R.length) o += ',"r":[' + R.join() + ']'; if (C) o += ',"c":[' + C + ']';
       if (r.wild) { let MA = '', MU = '', k = 0, MN = p.mn; const late = [], MR = [], W = r.wild;

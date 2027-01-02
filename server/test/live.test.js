@@ -44,8 +44,8 @@ test('players see each other, moves, leaves; far and other-realm players are hid
     const sa = await a.wait(m => m.t === 's' && m.a); assert.ok(sa, 'a gets a snapshot');
     const ids = sa.a.map(r => r[0]); assert.ok(ids.includes(b.id)); assert.ok(!ids.includes(c.id), 'far player hidden'); assert.ok(!ids.includes(d.id), 'other realm hidden');
     const row = sa.a.find(r => r[0] === b.id); assert.equal(row[1], '다라'); assert.deepEqual(row[2].ly, ['sword1']);
-    b.send({ t: 'mv', x: 1200, z: 600, d: 3, a: 1 });
-    const u = await a.wait(m => m.t === 's' && m.u && m.u.some(r => r[0] === b.id)); assert.deepEqual(u.u.find(r => r[0] === b.id), [b.id, 1200, 600, 3, 1]);
+    b.send({ t: 'mv', s: 4321, x: 1200, z: 600, d: 3, a: 1 });
+    const u = await a.wait(m => m.t === 's' && m.u && m.u.some(r => r[0] === b.id)); assert.deepEqual(u.u.find(r => r[0] === b.id), [b.id, 1200, 600, 3, 1, 4321]);   // the last: the time on b's own device, handed on as it came
     b.send({ t: 'mv', x: 90000, z: 0, d: 0, a: 0 });   // walks out of view
     assert.ok(await a.wait(m => m.t === 's' && m.r && m.r.includes(b.id)), 'b leaves a view');
     c.send({ t: 'mv', x: 500, z: 0, d: 0, a: 0 }); assert.ok(await a.wait(m => m.t === 's' && m.a && m.a.some(r => r[0] === c.id)), 'c walks into view');
@@ -113,7 +113,7 @@ test('a great spell begun is shown to those about, and dragged off before it is 
   try {
     const K = SKNET.indexOf('m_tornado'), kb = await B.acct('bbbb', 'draen', '다라'); { const row = B.db.char(kb.cid), d = JSON.parse(row.data); d.ch = 'mage_m'; d.lv = 50; d.skl = { m_tornado: 1, s2: 1 }; B.db.saveChar(row.acc, row.cid, d); B.db.d.prepare('UPDATE chars SET ch = ? WHERE cid = ?').run('mage_m', row.cid); }
     const a = await B.join(await B.acct('aaaa', 'draen', '가나'), 0, 0), b = await B.join(kb, 1000, 500); await a.wait(m => m.t === 's' && m.a);
-    b.send({ t: 'sk', k: K, x: 1400, z: 900, b: 1 }); assert.deepEqual((await a.wait(m => m.t === 's' && m.c)).c, [[b.id, K + 256, 1400, 900]], 'begun');
+    b.send({ t: 'sk', s: 4321, k: K, x: 1400, z: 900, b: 1 }); assert.deepEqual((await a.wait(m => m.t === 's' && m.c)).c, [[b.id, K + 256, 1400, 900, 4321]], 'begun');
     const p = [...B.live.all].find(q => q.id === b.id); assert.equal(B.live.castBreak(p), true); assert.equal((await b.wait(m => m.t === 'cb')).k, K); assert.equal(B.live.castBreak(p), false); assert.equal(await b.wait(m => m.t === 'cb', 300), null);
   } finally { B.stop(); }
 });
@@ -126,7 +126,7 @@ test('a skill cast is shown to those who see the caster: which and where, nothin
     await a.wait(m => m.t === 's' && m.a);
     b.send({ t: 'sk', k: 12, x: 1400, z: 900 }); assert.equal(await a.wait(m => m.t === 's' && m.c, 400), null, 'a skill the caster never learned is not shown to anyone');
     b.send({ t: 'sk', k: 7, x: 1400.4, z: 900 });
-    const s = await a.wait(m => m.t === 's' && m.c); assert.deepEqual(s.c, [[b.id, 7, 1400, 900]]);
+    const s = await a.wait(m => m.t === 's' && m.c); assert.deepEqual(s.c.map(r => r.slice(0, 4)), [[b.id, 7, 1400, 900]]); assert.ok(Number.isInteger(s.c[0][4]) && s.c[0][4] >= 0 && s.c[0][4] < 100000, 'and when');
     assert.equal(await c.wait(m => m.t === 's' && m.c, 400), null, 'out of view: not told');
     assert.equal(await b.wait(m => m.t === 's' && m.c, 300), null, 'the caster is not told of its own cast');
     b.send({ t: 'sk', k: 7, x: 90000, z: 0 }); b.send({ t: 'sk', k: 999, x: 1000, z: 500 }); b.send({ t: 'sk', k: 'x', x: 'y', z: 1 });
