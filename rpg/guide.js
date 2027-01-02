@@ -47,7 +47,7 @@ window.GU_MAKE = A => {
   const sty = document.createElement('style'); sty.textContent = `
 #gub { position: fixed; z-index: 5; left: 50%; top: 74px; width: max-content; max-width: min(92vw, 600px); transform: translate(-50%, 6px); opacity: 0; transition: opacity .35s, transform .35s; pointer-events: none; display: flex; align-items: center; padding: 25px 48px 27px 116px; min-height: 122px; box-sizing: border-box; border: 0 solid transparent; border-image: url("${AV('ui/guide/paper.webp')}") 152 fill / 76px / 16px stretch; font-family: "Nanum Myeongjo", "Noto Sans KR", serif; color: #1c1007; }
 #gub.on { opacity: 1; transform: translate(-50%, 0); } #gub.on.ask, #gub.on .r { pointer-events: auto; }
-#gub.up::after { content: ''; position: absolute; left: 50%; bottom: -37px; width: 142px; height: 87px; margin-left: -71px; background: url("${AV('ui/guide/tail.webp')}") 50% 50% / 100% 100% no-repeat; }
+#gub.up::after { content: ''; position: absolute; left: 50%; bottom: -37px; width: 142px; height: 87px; margin-left: -71px; z-index: -1; background: url("${AV('ui/guide/tail.webp')}") 50% 50% / 100% 100% no-repeat; }
 #gub img { position: absolute; left: 8px; bottom: 12px; width: 112px; height: 112px; }
 #gub b { display: block; font: 800 14px/18px "Nanum Myeongjo", serif; color: #5a1606; } #gub p { margin: 3px 0 0; font-size: 16.5px; font-weight: 800; line-height: 1.5; word-break: keep-all; text-wrap: balance; }
 #gub .r { display: flex; gap: 6px; margin: 8px 0 0 -4px; } #gub .r:empty { display: none; } #gub .r button, #gub .r button.p { min-height: 40px; padding: 9px 20px 10px; font: 800 15px/20px "Nanum Myeongjo", "Noto Sans KR", serif; color: #e9d8b8; text-shadow: 0 1px 1px #120a05, 0 0 3px #120a05; background: none; border: 0 solid transparent; border-image: url("${AV('ui/guide/tag.webp')}") 44 fill / 16px / 4px stretch; cursor: pointer; } #gub .r button.p { color: #f6dfb4; border-image-source: url("${AV('ui/guide/tagr.webp')}"); } #gub .r button:hover { filter: brightness(1.18); } #gub .r button:active { transform: translateY(1px); filter: brightness(.86); }
@@ -56,7 +56,7 @@ window.GU_MAKE = A => {
 #gug.new { animation: guNew 1.5s ease-out; } @keyframes guNew { 0% { transform: translateX(-50%) rotate(-1.6deg); filter: brightness(1.7); } 30% { transform: translateX(-50%) rotate(1deg); } 60% { transform: translateX(-50%) rotate(-.5deg); filter: brightness(1.15); } 100% { transform: translateX(-50%); filter: none; } }
 body:not(.pc) #gug { top: 3px; left: 44.3%; max-width: 39.4vw; min-height: 36px; padding: 5px 21px 6px 46px; gap: 5px; border-image: url("${AV('ui/guide/strap_s.webp')}") 46 78 fill / 23px 39px / 8px stretch; } body:not(.pc) #gug img { left: 15px; bottom: 4px; width: 32px; height: 32px; } body:not(.pc) #gug small { display: none; } body:not(.pc) #gug p { font-size: 12.5px; line-height: 16px; letter-spacing: -.02em; } body:not(.pc) #gug i { font-size: 12px; }
 #gub.on:not(.up) ~ .zban { opacity: 0; } #gub.on:not(.up) ~ .toast { top: calc(24% + 70px); }
-body:not(.pc) #gub { top: 47px; left: 46.5%; max-width: 54vw; min-height: 92px; padding: 15px 32px 17px 84px; border-image: url("${AV('ui/guide/paper_s.webp')}") 95 fill / 48px / 10px stretch; } body:not(.pc) #gub img { left: 4px; bottom: 7px; width: 82px; height: 82px; } body:not(.pc) #gub b { font-size: 12.5px; line-height: 16px; } body:not(.pc) #gub p { margin-top: 1px; font-size: 14.5px; line-height: 1.42; } body:not(.pc) #gub .r { margin-top: 5px; }
+body:not(.pc) #gub { top: 47px; left: 46.5%; max-width: 54vw; min-height: 92px; padding: 15px 32px 17px 84px; border-image: url("${AV('ui/guide/paper_s.webp')}") 95 fill / 48px / 10px stretch; } body:not(.pc) #gub img { left: 4px; bottom: 7px; width: 82px; height: 82px; } body:not(.pc) #gub.up::after { bottom: -24px; width: 94px; height: 58px; margin-left: -47px; } body:not(.pc) #gub b { font-size: 12.5px; line-height: 16px; } body:not(.pc) #gub p { margin-top: 1px; font-size: 14.5px; line-height: 1.42; } body:not(.pc) #gub .r { margin-top: 5px; }
 .gu-hi::after { box-shadow: none; } .gu-hi { animation: guHi 1.5s ease-in-out infinite !important; } @keyframes guHi { 0%, 100% { outline: 2px solid rgba(255,190,110,.95); outline-offset: 2px; } 50% { outline: 2px solid rgba(255,150,60,.25); outline-offset: 6px; } }`;
   document.head.append(sty);
   const mk = (id, h) => { const e = document.createElement('div'); e.id = id; e.innerHTML = h; $('toast').before(e); return e; };
@@ -69,7 +69,7 @@ body:not(.pc) #gub { top: 47px; left: 46.5%; max-width: 54vw; min-height: 92px; 
   function fitW() { const p = bub.querySelector('p'), g = document.createRange(); p.style.width = ''; g.selectNodeContents(p); const R = g.getClientRects ? [...g.getClientRects()] : []; if (R.length > 1) p.style.width = Math.ceil(Math.max(...R.map(r => r.right)) - Math.min(...R.map(r => r.left)) + 2) + 'px'; }
   const hush = () => { if (talk) { talk = null; bub.classList.remove('on', 'ask'); } };
   /* 로렌이 화면에 서 있으면 그 머리 위에, 아니면 위쪽 할 일 칸 아래에 (캐릭터와 땅을 가리지 않게) */
-  function place() { if (!talk) return; const n = loren(); let up = 0; if (n && hyp(n.x - P.x, n.z - P.z) < 13) { const r = A.scr(n.x, n.z, 2.15), w = bub.offsetWidth / 2 + 10, h = bub.offsetHeight + 62; if (r[0] > w && r[0] < innerWidth - w && r[1] > h + 24 && r[1] < innerHeight * 0.72) { up = 1; bub.style.left = r[0].toFixed(0) + 'px'; bub.style.top = (r[1] - h).toFixed(0) + 'px'; } }
+  function place() { if (!talk) return; const n = loren(); let up = 0; if (n && hyp(n.x - P.x, n.z - P.z) < 13) { const r = A.scr(n.x, n.z, 2.15), w = bub.offsetWidth / 2 + 10, h = bub.offsetHeight + (document.body.classList.contains('pc') ? 62 : 48); if (r[0] > w && r[0] < innerWidth - w && r[1] > h + 24 && r[1] < innerHeight * 0.72) { up = 1; bub.style.left = r[0].toFixed(0) + 'px'; bub.style.top = (r[1] - h).toFixed(0) + 'px'; } }
     if (!up) { bub.style.left = bub.style.top = ''; } bub.classList.toggle('up', !!up); }
   const light = el => { if (el === hiEl) return; if (hiEl) hiEl.classList.remove('gu-hi'); hiEl = el || null; if (hiEl) hiEl.classList.add('gu-hi'); };
   gl.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); if (!G) return; Q.length = 0; if (G.say) tell(G.say, { again: 1 }); else Q.push({ t: G.t + '.' }); hush(); L.at = -9; });
@@ -88,7 +88,9 @@ body:not(.pc) #gub { top: 47px; left: 46.5%; max-width: 54vw; min-height: 92px; 
   const worn = k => { const e = A.S.eq && A.S.eq[k]; return e && IT[e.id] ? worth(IT[e.id]) + (e.en || 0) * (k === 'wpn' ? 1 : 1) : -1; }, two = it => it.k === 'shield' && A.S.eq && A.S.eq.wpn && IT[A.S.eq.wpn.id] && IT[A.S.eq.wpn.id].two;
   const better = (it, en) => !!it && SLOT[it.k] && !it.st && A.canWear(it) && !A.wearLv(it) && !two(it) && worth(it) + (en || 0) > worn(it.k) + 0.01;
   const wearI = () => A.S.bag.findIndex(b => b && better(IT[b.id], b.en));
-  function buyId() { let b = null, v = 0; for (const id in IT) { const it = IT[id]; if (!it.pr || it.pr * 1.25 + 600 > A.S.gold || !better(it)) continue; const g = (worth(it) - Math.max(0, worn(it.k))) / Math.sqrt(it.pr); if (g > v) { v = g; b = id; } } return b; }
+  /* what he tells one to buy must be light enough to carry home and, once worn (the old one goes into the bag), must not stop the wounds from closing (half the load) */
+  const room = it => { const C = A.WT, o = A.S.eq && A.S.eq[it.k], w = o && IT[o.id] ? IT[o.id].w : 0; return C.r + it.w / C.cap <= 0.7 && C.r + (it.w + w) / 2 / C.cap <= 0.5; };
+  function buyId() { let b = null, v = 0; for (const id in IT) { const it = IT[id]; if (!it.pr || it.pr * 1.25 + 600 > A.S.gold || !better(it) || !room(it)) continue; const g = (worth(it) - Math.max(0, worn(it.k))) / Math.sqrt(it.pr); if (g > v) { v = g; b = id; } } return b; }
   const bagEl = () => document.querySelector('#hud [data-open="bag"]');
   const inDlg = () => $('modal').classList.contains('on'), btn = q => inDlg() ? document.querySelector('#dlg ' + q) : null;
   const pct = () => { const n = A.need(A.S.lv); return n > 0 ? Math.floor(cl(A.S.exp / n, 0, 0.99) * 100) : 0; };
@@ -99,9 +101,11 @@ body:not(.pc) #gub { top: 47px; left: 46.5%; max-width: 54vw; min-height: 92px; 
     if (P.x > 30000 || Math.abs(P.x) > 9000) return null;
     const w = want(); if (!w) return null; const heavy = A.WT.r >= 0.72, gz = A.zoneAt(P.x, P.z), here = gz && gz.k === 0 ? gz : null;
     const shop = k => { const m = npc('merchant'); return safe ? { to: m, el: btn(k) } : { to: m }; }, home = !safe && have('tp_home') > 0 ? ' (귀환 주문서를 쓰면 바로 갑니다)' : '';
+    const wear = () => { const i = fight || lv < 2 && !D.fight ? -1 : wearI(); if (i < 0) return null; const it = IT[S.bag[i].id]; return { k: 'wear', t: `가방을 열어 ${josa2(`‘${it.n}’`, '을')} 입기`, el: btn(`[data-a="eq_${i}"]`) || btn(`[data-a="sel_b${i}"]`) || (inDlg() ? null : bagEl()), q: 1 }; };
+    if (heavy) { const g = wear(); if (g) return g; }
     if (heavy) return { k: 'heavy', t: '마을 상인에게 필요 없는 물건 팔기' + home, ...shop('[data-a="st_sell"]') };
     if (pots < 15 && S.gold >= 600) return { k: 'pot', t: `마을 상인에게서 체력 물약 사기${home}`, ...shop('[data-a="sb_hp1_10"]') };
-    if (lv >= 2 || D.fight) { const i = fight ? -1 : wearI(); if (i >= 0) { const it = IT[S.bag[i].id]; return { k: 'wear', t: `가방을 열어 ${josa2(`‘${it.n}’`, '을')} 입기`, el: btn(`[data-a="eq_${i}"]`) || btn(`[data-a="sel_b${i}"]`) || (inDlg() ? null : bagEl()), q: 1 }; } }
+    { const g = wear(); if (g) return g; }
     if (safe) { const id = D.fight || lv > 2 ? buyId() : null; if (id) { const m = npc('merchant'); return { k: 'buy', t: `마을 상인에게서 ${josa2(`‘${IT[id].n}’`, '을')} 사기 (${fmt(IT[id].pr)} 루엔)`, to: m, el: btn(`[data-a="sb_${id}_1"]`) || btn(`[data-a="st_${IT[id].k === 'wpn' ? 'wpn' : 'arm'}"]`) }; } }
     if (!D.ench && lv >= 3 && !fight && (have('scrW') > 0 || S.scrW > 0)) { if (S.eq && S.eq.wpn && (S.eq.wpn.en || 0) > 0) done('ench'); else return { k: 'ench', t: '무기에 강화 주문서 바르기', el: inDlg() ? null : bagEl(), q: 1 }; }
     // 어느 땅으로
