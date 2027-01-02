@@ -230,9 +230,10 @@ class Live {
     if (m.t === 'sk') { const k = m.k | 0, x = num(m.x, 1e8), z = num(m.z, 1e8); if (!(k >= 0 && k < 256) || x == null || z == null || p.dead || p.down) return;
       const id = SKNET[k]; if (!id) return; const mg = id === p.mgS && !(p.skl && p.skl.has(id));   /* the spell on its sword, burst upon a person: the look of it, nothing else */
       if (!mg) { if (!(p.skl && p.skl.has(id))) { if (now - (p.sklT || 0) < 2) return; p.sklT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); if (!p.skl.has(id)) return; } }   /* only a skill this character has learned is shown to the others (one fresh look at most every 2 s, for one just learned) */
-      if (!mg && HOLD[id]) this.holdOn(p, id, now); if (!mg && p.g) this.vt.cast(p, id, now);
+      /* b: only begun (the mage's great spells): those about see the motion; the word itself follows when it leaves the staff, and only that one counts */
+      const bg = m.b === 1 && !mg; if (!bg) { if (!mg && HOLD[id]) this.holdOn(p, id, now); if (!mg && p.g) this.vt.cast(p, id, now); }
       if (!p.skB) p.skB = new Bucket(3, 6, now); if (!p.skB.take(now)) return; if (Math.abs(x - p.x) > 3000 || Math.abs(z - p.z) > 3000) return;
-      if (!mg) this.cast(p, id, now, x / 100, z / 100); p.cs = [k, Math.round(x), Math.round(z)]; p.csT = this.tk + 1; return; }
+      if (!mg && !bg) this.cast(p, id, now, x / 100, z / 100); p.cs = [bg ? k + 256 : k, Math.round(x), Math.round(z)]; p.csT = this.tk + 1; return; }
     if (m.t === 'df') return this.defs(p, m);
     if (m.t === 'af') return this.afSet(p, m.b | 0, now);
   }

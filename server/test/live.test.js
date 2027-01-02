@@ -116,7 +116,7 @@ test('a skill cast is shown to those who see the caster: which and where, nothin
     await a.wait(m => m.t === 's' && m.a);
     b.send({ t: 'sk', k: 12, x: 1400, z: 900 }); assert.equal(await a.wait(m => m.t === 's' && m.c, 400), null, 'a skill the caster never learned is not shown to anyone');
     b.send({ t: 'sk', k: 7, x: 1400.4, z: 900 });
-    const s = await a.wait(m => m.t === 's' && m.c); assert.deepEqual(s.c, [[b.id, 7, 1400, 900]]);
+    const s = await a.wait(m => m.t === 's' && m.c); assert.deepEqual(s.c, [[b.id, 7, 1400, 900]]); b.send({ t: 'sk', k: 7, x: 1400, z: 900, b: 1 }); assert.deepEqual((await a.wait(m => m.t === 's' && m.c)).c, [[b.id, 7 + 256, 1400, 900]], 'only begun');
     assert.equal(await c.wait(m => m.t === 's' && m.c, 400), null, 'out of view: not told');
     assert.equal(await b.wait(m => m.t === 's' && m.c, 300), null, 'the caster is not told of its own cast');
     b.send({ t: 'sk', k: 7, x: 90000, z: 0 }); b.send({ t: 'sk', k: 999, x: 1000, z: 500 }); b.send({ t: 'sk', k: 'x', x: 'y', z: 1 });
