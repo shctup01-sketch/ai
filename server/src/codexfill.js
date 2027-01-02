@@ -11,6 +11,6 @@ const FIRST = [
   'm_hide', 'm_moss', 'm_fang', 'm_sap', 'm_wood', 'm_thread', 'm_iron', 'm_tool', 'm_feather', 'm_fur', 'm_ash', 'm_silver', 'm_shard', 'm_mstone', 'i_iron', 'i_steel', 'i_silver', 't_hide', 't_fur'
 ];
 function codexFill({ db, own, now } = {}) { const d = db.d; if (d.prepare('SELECT 1 FROM owner_mark WHERE k = ?').get(MARK)) return 0;
-  let n = 0; if (!own.cur('codex', KEY).l.length) { const r = own.set('codex', [{ key: KEY, v: { l: FIRST.slice() } }], 'system'); if (!r.ok) throw new Error('codexFill: ' + r.err); n = FIRST.length; }
+  let n = 0; if (!own.cur('codex', KEY).l.length) { const r = own.set('codex', [{ key: KEY, v: { l: FIRST.slice() } }], 'system'); /* never in the way of the start: it is tried again at the next one */ if (!r.ok) return 0; n = FIRST.length; }
   d.prepare('INSERT INTO owner_mark (k, at, n) VALUES (?, ?, ?)').run(MARK, (now || Date.now)(), n); return n; }
 module.exports = { codexFill, FIRST };

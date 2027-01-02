@@ -7,3 +7,4 @@ test('an empty leaf is filled once, with things of the game and each of them onc
   const u = boot(t.db); assert.equal(u.fill(), 0); assert.deepEqual(u.l(), FIRST); });
 test('what the owner takes off afterwards stays off, over a restart too', () => { const t = boot(); t.fill(); assert.ok(t.own.set('codex', [{ key: 'items', v: { l: [] } }], 'boss').ok); const u = boot(t.db); assert.equal(u.fill(), 0); assert.deepEqual(u.l(), []); });
 test('a list the owner has made is left as it is', () => { const t = boot(); t.own.set('codex', [{ key: 'items', v: { l: ['hp1', 'sw_app'] } }], 'boss'); assert.equal(t.fill(), 0); assert.deepEqual(t.l(), ['hp1', 'sw_app']); });
+test('refused or broken off: nothing is marked, and the next start tries again', () => { const t = boot(), set = t.own.set; t.own.set = () => ({ err: 'refused' }); assert.equal(t.fill(), 0); t.own.set = set; assert.deepEqual(t.l(), []); assert.equal(t.fill(), FIRST.length); });
