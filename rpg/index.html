@@ -9552,7 +9552,7 @@ function livConnect() {
   ws.onopen = () => { LIV.up = true; const a = livAp(); LIV.apK = JSON.stringify(a); LIV.vwK = ''; livSend({ t: 'hi', s: lvNow(), v: 1, hv: 1, tok: ONL.tok(), cid: S.cid, x: Math.round(P.x * 100), z: Math.round(P.z * 100), d: P.dir, ap: a, det: detV(), sid: ONL.sid, from: ONL.from, re: LIV.joined ? 1 : 0 }); };
   ws.onmessage = e => { LIV.rx = performance.now(); let m; try { m = JSON.parse(e.data); } catch (er) { return; } livMsg(m); };
   ws.onerror = () => {};
-  ws.onclose = () => { if (LIV.ws !== ws) return; const was = LIV.on; LIV.ws = null; LIV.up = LIV.on = false; for (const b of P.csB || []) csBack(b.id); livClear(); if (was) { if (DN.on) dnGone(); else log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); } livRetry(); };
+  ws.onclose = () => { if (LIV.ws !== ws) return; const was = LIV.on; LIV.ws = null; LIV.up = LIV.on = false; livClear(); if (was) { if (DN.on) dnGone(); else log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); } livRetry(); };
 }
 // ---- player against player and 성향 (online only; the server judges everything: server/src/pvp.js). The client names one player per blow (ph),
 //   draws what the server answers (pa: what my blow took · ph: a blow on me · pn: why not) and shows the names: 평범 · 보라 (struck first) · 카오틱 (red).
@@ -9775,7 +9775,7 @@ function livAnim(e, a) {
   if (n === 'idle' && e.csM && e.csM.out && csOn(e)) return;   /* free again and doing nothing: the motion goes on to its end */ if (n !== 'skill') e.csM = null; if (n === e.anim && !(sw && (n === 'atk' || n === 'skill'))) return; const ch = n === 'atk' && e.rv > 0 && lvArc(e); e.rv = 0; e.ch = ch ? 1 : 0; if (n === 'walk' && e.anim !== 'walk') e.wph = 0; e.anim = n; e.t = ch ? kT((e.ka || KA).atk, ARC0) : 0;
 }
 function livRemove(id) { const e = LIV.ents.get(id); if (!e) return; LIV.ents.delete(id); pcovOff(e); e.gone = true; e.dead = true; if (FT === e) FT = null; if (P.target === e) { P.target = null; P.engage = false; } if (PV.sel === e) pvBar(null); const i = others.indexOf(e); if (i >= 0) { others[i] = others[others.length - 1]; others.pop(); } }
-function livClear() { for (const id of [...LIV.ents.keys()]) livRemove(id); svmClear(); SVM.dfK = ''; SVM.afK = 0; }
+function livClear() { for (const b of P.csB || []) { P.mp = Math.min(ST.maxMp, P.mp + b.mp); if (SK[b.id]) SK[b.id].t = 0; } P.csB = null;   /* a casting broken off whose word had not come yet: on the new line nobody will say it, so it comes back here */ for (const id of [...LIV.ents.keys()]) livRemove(id); svmClear(); SVM.dfK = ''; SVM.afK = 0; }
 // ---- stage 3: the realm's monsters live on the server ('ok' says wild: 1). They come in the same 10 Hz snapshot as the players
 //   (ma [id, type, x, z, dir, anim, hp, max, flags] · mu [id, x, z, dir, anim, hp, frozen, after somebody, debuffs (AF; the last three only when so)] · mr id). Nothing spawns or thinks here: the client
 //   draws them, sends what the hero, the pets, bleeding and burning took off them (h), plays the bites the server rolled (mh) and

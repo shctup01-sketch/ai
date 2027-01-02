@@ -247,8 +247,9 @@ class Live {
       if (!mg) { if (!(p.skl && p.skl.has(id))) { if (now - (p.sklT || 0) < 2) return; p.sklT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); if (!p.skl.has(id)) return; } }   /* only a skill this character has learned is shown to the others (one fresh look at most every 2 s, for one just learned) */
       /* b: only begun (the mage's great spells): those about see the motion; the word itself follows when it leaves the staff, and only that one counts */
       const bg = m.b === 1 && !mg; if (bg && !(CAST[id] && p.clsS === 'mage')) return; if (id === 'm_blink') p.cgS = null; if (!bg) { if (!mg && HOLD[id]) this.holdOn(p, id, now); if (!mg && p.g) this.vt.cast(p, id, now); }
+      if (bg && !this.castBegin(p, id, now, m.g)) return;   /* before what is only for the eyes of others: a casting begun is taken down even when it is not shown */
       if (!p.skB) p.skB = new Bucket(3, 6, now); if (!p.skB.take(now)) return; if (Math.abs(x - p.x) > 3000 || Math.abs(z - p.z) > 3000) return;
-      if (bg) { if (!this.castBegin(p, id, now, m.g)) return; } else if (!mg) this.cast(p, id, now, x / 100, z / 100); if (p.csT !== this.tk + 1) { p.cs = []; p.csT = this.tk + 1; } if (p.cs.length >= 3) p.cs.shift(); p.cs.push([bg ? k + 256 : k, Math.round(x), Math.round(z), tmIn(m.s)]); return; }   /* up to three in one beat, in their order */
+      if (!bg && !mg) this.cast(p, id, now, x / 100, z / 100); if (p.csT !== this.tk + 1) { p.cs = []; p.csT = this.tk + 1; } if (p.cs.length >= 3) p.cs.shift(); p.cs.push([bg ? k + 256 : k, Math.round(x), Math.round(z), tmIn(m.s)]); return; }   /* up to three in one beat, in their order */
     if (m.t === 'df') return this.defs(p, m);
     if (m.t === 'af') return this.afSet(p, m.b | 0, now);
   }
@@ -535,7 +536,7 @@ class Live {
   // 10 Hz: each client gets who came into its view, who moved, who left
   // one beat, and how it went: how long it took, and whether it came far too late (over a quarter of a second: the machine cannot keep up)
   stir(q) { stir(q); }
-  beat() { const c = this.pc, t0 = performance.now(); if (c.at && t0 - c.at > 350) { c.over++; this.slowSay(t0); } c.at = t0; try { this.tick(); } catch (e) { this.oops(e); } const ms = performance.now() - t0; c.n++; c.total += ms; c.ms = c.ms * 0.95 + ms * 0.05; if (ms > c.max) c.max = ms; if (ms > c.maxAll) c.maxAll = ms; }
+  beat() { const c = this.pc, t0 = performance.now(); if (c.at && t0 - c.at > 350) { c.over++; this.slowSay(t0); } c.at = t0; try { this.tick(); this.badT = 0; } catch (e) { this.oops(e); if ((this.badT = (this.badT || 0) + 1) >= 50) throw e; }   /* one beat gone wrong is passed over; five seconds of nothing else is a world that stands still, and a server started anew is better than that */ const ms = performance.now() - t0; c.n++; c.total += ms; c.ms = c.ms * 0.95 + ms * 0.05; if (ms > c.max) c.max = ms; if (ms > c.maxAll) c.maxAll = ms; }
   // the machine cannot keep up (a new version being read, a copy of the saves): three beats that came late within 15 s, and the players are told that it is the server and not their line. Once in ten minutes at most
   slowSay(t) { const L = this.late || (this.late = []); L.push(t); while (L.length && t - L[0] > 15e3) L.shift(); if (L.length < 3 || this.slowT && t - this.slowT < 600e3) return; this.slowT = t; L.length = 0; for (const p of this.all) if (p.id) this.send(p, { t: 'sl' }); }
   // tickMs: moving average; tickMax: the worst since somebody asked last; tickTotalMs / ticks: the exact average between two calls
