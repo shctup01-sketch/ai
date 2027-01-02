@@ -99,4 +99,4 @@ class SkillCfg {
     this.apply(); this.audit(by, 'skill.set', o.key, was, v, `${o.n} · ${GRADES[grade].n} · ${base ? '기본 제공' : shop ? '상점 판매 ' + price.toLocaleString('en') + ' 루엔' : '드랍 전용'}`); if (this.onSet && !quiet) this.onSet(); return { ok: 1 }; }
   reset(key, by) { const o = typeof key === 'string' ? BY[key] : null; if (!o) return { err: 'bad_input' }; return o.lock ? { err: 'locked' } : this.set(key, o.def, by); }
 }
-module.exports = { SkillCfg, GRADES, gradeOf };
+module.exports = { SkillCfg, GRADES, gradeOf, WAIT };
