@@ -72,6 +72,7 @@ for f in sorted(os.listdir(W)):
     for k in range(0, len(a) - 2, 3):
         if 0 <= a[k] < len(L) and L[a[k]]:
             for pg in pgs(L[a[k]]): use[pg].add(m.group(1))
+for pg in re.findall(r'if ?\(H\) ?H\[(\d+)\] ?= ?\d+', open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()): use[int(pg)].add('page')   # what the page itself sets down: the braziers of the road (bfbProps)
 
 # a hero's sheets (and the n-variant set), each worn item's too: a movement each, so that in a crowd everybody's standing sheet can come before anybody's walk.
 # the attack-motion variants (2st, n2th, w_<it>_2tw ...) stay loose: only the motion of the weapon in hand is ever fetched

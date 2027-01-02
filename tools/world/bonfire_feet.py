@@ -22,10 +22,10 @@ def put(f,cells,skip=None):
 for (bi,bj),c in sorted(C.items()):
     k=f'{bi}_{bj}'; put(f'd_{k}.png',c)
     if k in own: put(f'd_{own[k]}.png',c,1)
-# 묘지가 놓인 땅의 도장(yard_place.test.js 가 본다)
+# 묘지가 놓인 땅의 도장(yard_place.test.js 가 본다): 이번에 찍은 그림이 아니어도 모두 다시 셈한다(합칠 때 그림만 따라온 블록이 있다)
 M=json.load(open(W+'world.json',encoding='utf-8')); T=open('rpg/world/crypt5.json',encoding='utf-8',newline='').read(); U=T
-for k in own:
-    if f'd_{k}.png' not in done: continue
+for k in P['land']:
+    if k=='zones': continue
     h=hashlib.sha1(); [h.update(open(W+f,'rb').read()) for f in(f'd_{k}.png',f'o_{k}.bin',f'x_{k}.webp',f't_{k}.webp')]; fl=M['blocks'][k][2].get('fl')
     if fl is not None: h.update(json.dumps(fl,separators=(',',':'),ensure_ascii=False).encode())
     assert U.count(f'"{k}":"{P["land"][k]}"')==1 or U.count(f'"{k}": "{P["land"][k]}"')==1; U=U.replace(P['land'][k],h.hexdigest()[:12])
