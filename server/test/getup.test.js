@@ -62,3 +62,10 @@ test('the page: saved in the town while lying dead, and stood up when the server
   const pos = up => ev(`globalThis.__n = LOG.length; P.x = 41129; P.z = 8444; P.hp = 7; P.auto = true; livMsg({ t: 'pos', x: ${HOME[0]}, z: ${HOME[1]}, j: 1${up} }); 0`);
   pos(', up: 2'); S0(); assert.equal(ev('P.auto'), false, 'fallen while the line was down'); pos(', up: 1'); assert.equal(ev('P.hp === 7 && P.auto'), true, 'up again before the line was back: nothing more'); pos(''); assert.equal(ev('P.hp === 7 && P.auto'), true);
 });
+
+test('who comes in while the bonfire burns is told of it, also one who is stood up in the town; while it is cold nothing is said', async () => {
+  const db = new Db(':memory:'), B = await boot(db); try { const A = await acct(db, 'aaaa', '가나'), seen = []; B.live.fireOf = srv => { seen.push(srv); return { t: 'bf', l: 3600e3 }; }; B.live.lastPos.set(A.cid, FAR);
+    let a = await B.join(A, FAR); assert.deepEqual(await a.wait(q => q.t === 'bf'), { t: 'bf', l: 3600e3 }); assert.deepEqual(seen, ['draen']); await a.say(0, 300); await a.say(1, 0); await a.out();
+    a = await B.join(A, FAR); assert.ok(await a.wait(q => q.t === 'bf')); assert.equal((await a.wait(q => q.t === 'pos' && q.j === 1)).up, 1); await a.out();
+    B.live.fireOf = () => null; a = await B.join(A, HOME); assert.equal(await a.wait(q => q.t === 'bf', 200), null); a.ws.close();
+  } finally { B.stop(); db.close(); } });
