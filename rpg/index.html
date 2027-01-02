@@ -358,7 +358,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
-.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=431) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=432) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: min(42px, 100%); height: min(42px, 100%); object-fit: contain; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
 .cell .pxl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: rgba(0,0,0,.75); border-radius: 2px; overflow: hidden; pointer-events: none; } .cell .pxl u { display: block; height: 100%; background: #8ff0d2; } .cell .pxt { position: absolute; right: 2px; bottom: 6px; font: 700 9px/1 var(--nf); color: #d8fff2; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell .mid u { background: #f2c14e; } .cell .pxt.mid { color: #ffd98a; } .cell .low u { background: #ff5a3c; } .cell .pxt.low { color: #ff9a86; animation: pxlow 1s ease-in-out infinite; } @keyframes pxlow { 50% { opacity: .45; } }
 .bufs i.bi.px { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(143,240,210,.75); } .bufs i.bi.px.low { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff5a3c; animation: pxlow 1s ease-in-out infinite; }
@@ -1207,7 +1207,7 @@ var DGC = { s: 0, f: [], see: null, put: function (on) { document.documentElemen
   then: function (f) { if (DGC.s === 1) f(); else if (!DGC.s) DGC.f.push(f); }, ok: function () { DGC.s = 1; DGC.f.splice(0).forEach(function (f) { f(); }); },
   no: function (e, n) { var u = e.href; e.remove(); if (!n) DGC.put(false); if (n > 6) { DGC.s = -1; DGC.f = []; return; }
     setTimeout(function () { var k = document.createElement('link'); k.rel = 'stylesheet'; k.onload = DGC.ok; k.onerror = function () { DGC.no(k, n + 1); }; k.href = u; document.head.appendChild(k); }, Math.min(6000, 500 * Math.pow(2, n))); } };
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=431" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=432" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -1346,8 +1346,8 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=431"></script>
-<script src="element.js?v=431"></script>
+<script src="audio.js?v=432"></script>
+<script src="element.js?v=432"></script>
 <script>
 (() => {
 'use strict';
@@ -1356,7 +1356,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 431;
+const CELL = 80, AX = 40, AY = 60, V = 432;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -3621,7 +3621,11 @@ function pgKeep(m, id) { const J = MOB[id], D = pgData(id); if (!D) return; cons
   if (m.dead) add(K.death); else { add(K.idle); add(K.go); add(K.walk); if (b) { const k = K[b.k], M = k && D.motions[k.m]; if (M && !(m.av === 'stuck' && b.t < b.T * 0.5)) add(k, b.s === 'tell' ? 0 : pgAt(M, Math.min(0.999, (m.av === 'stuck' ? k.at[2] : m.t) / (k.n * k.ms))), b.s === 'open' && b.t < b.T * 0.5); if (b.s === 'open' && b.t < b.T) add(K.stuck); } else if (m.anim === 'atk' || m.aggro || m.hp < m.max) add(m.hp < m.max * 0.04 && m.anim !== 'atk' ? K.death : mobKA(m, 'atk')); }
   for (const f in o.sp) if (!(clock - (W[f] || 0) < (clock - o.two < 1 ? 0.5 : 0.05)) && !(clock - (o.use[f] || 0) < 0.2)) mobShut(o, f); }
 const pgSoon = pgKeep;
-function pgNear(id) { const J = MOB[id], D = pgData(id), o = mobO(id); if (D) for (const a in J.ka) { const M = D.motions[J.ka[a].m]; if (M) for (const d in M.files) if (UI.pc || !/b$/.test(d)) for (const f of M.files[d]) if (!o.bl[f]) pgBlob(id, o, f, 1); } const e = PGD[id]; if (D && J.ka.slam && pgFl(id) && !e.fa) { e.fa = 1; const ah = AHEAD; AHEAD = 1; for (const f of ['dust', 'chip', ...[...'fg'].flatMap(k => [...'01234567'].map(i => k + i))]) blobOf(`${J.dir}${f}.webp`).catch(() => setTimeout(() => { e.fa = 0; }, 5000)); AHEAD = ah; } }
+/* they come in the order they are wanted: what it stands, walks and strikes with, the broken floor of its signs, its two skills, on a computer the pictures in between, and how it falls only once it is being fought */
+function pgNear(id, soon) { const J = MOB[id], D = pgData(id), o = mobO(id), e = PGD[id]; if (!D) return; const get = (L, odd) => { for (const a of L) { const M = J.ka[a] && D.motions[J.ka[a].m]; if (M) for (const d in M.files) if (/b$/.test(d) === odd) for (const f of M.files[d]) if (!o.bl[f]) pgBlob(id, o, f, 1); } };
+  get(['idle', 'walk', 'atk'], false); if (soon) return; if (J.ka.slam && !e.fa && !pgFl(id) && clock - (e.nt || (e.nt = clock)) < 3) return; pgMarks(id); get(['go', 'slam', 'hook', 'stuck'], false); if (UI.pc) get(['idle', 'walk', 'atk', 'go', 'slam', 'hook', 'stuck'], true);
+  if (mobs.some(m => m.kind === 'wolf' && (m.dead || m.aggro || m.hp < m.max) && (MT[m.type] || {}).spr === id)) { get(['death'], false); if (UI.pc) get(['death'], true); } }
+function pgMarks(id) { const J = MOB[id], e = PGD[id]; if (J.ka.slam && pgFl(id) && !e.fa) { e.fa = 1; const ah = AHEAD; AHEAD = 1; for (const f of ['dust', 'chip', ...[...'fg'].flatMap(k => [...'01234567'].map(i => k + i))]) blobOf(`${J.dir}${f}.webp`).catch(() => setTimeout(() => { e.fa = 0; }, 5000)); AHEAD = ah; } }
 /* a kind that is near: its files, those for standing and walking first. An animal (ani) does not fight: its attack is not fetched */
 function mobNear(id, ani) { const J = MOB[id]; if (!J) return; if (J.pg) return pgNear(id); const o = mobO(id); if (J.split) return; const K = J.ka; mobFile(id, o, K.idle.r, 0, 1); if (K.walk) mobFile(id, o, K.walk.r, 0, 1); for (const a in K) if (!(ani && a.startsWith('atk'))) mobFile(id, o, K[a].r, 0, 1); }
 /* just arrived somewhere: the server tells who is there a second or two later, the map knows at once who lives there. Their standing pictures are on the way before that, one direction of each unpacked (any is better than nobody) */
@@ -3631,6 +3635,7 @@ function mobSoon(m, id, hot) { if (MOB[id].pg) return pgSoon(m, id); const J = M
   if (hot || J.split) for (const a in K) if (K[a] !== K.idle && K[a] !== K.walk && K[a] !== K.run && !(m.ani && a.startsWith('atk'))) mobStrip(id, K[a].r, d, 0); }
 let mobNT = 0;
 function sweepMob() { if (clock - mobNT > 0.3 || clock < mobNT) { mobNT = clock; const W = [P], hw = VW / 2 / PPM + 6, hh = VH / 2 / PPM / SP + 6, mw = Math.max(hw, (MM.W && MM.k ? MM.W / MM.k / 2 : miniVW() * 0.75) / PPM + 6), mh = Math.max(hh, mw), ak = new Set(); for (const o of others) if (Math.abs(o.x - P.x) < 50 && Math.abs(o.z - P.z) < 50) W.push(o);
+    for (const s of SF.fixed) { const id = (MT[s.type] || {}).spr; if (MOB[id] && MOB[id].pg && Math.abs(s.x - P.x) < 45 && Math.abs(s.z - P.z) < 45) pgNear(id, 1); }   /* in the room of such a boss before it has come: it comes up before everybody's eyes, so its pictures are here by then */
     for (const m of mobs) { if (m.kind !== 'wolf') continue; const x = Math.abs(m.x - P.x), z = Math.abs(m.z - P.z), id = (MT[m.type] || MT.grey).spr; if (x > mw + 10 || z > mh + 10 || !MOB[id]) continue; if (x < mw && z < mh) mobNear(id, m.ani); else if (MIM[id]) MIM[id].seen = clock;
       if (x + z < 45 && SND.mobNeed) SND.mobNeed(id); if (m.dead || x > hw || z > hh) continue; if (m.ani && !UI.pc) { ak.add(id); if (ak.size > 2) continue; }   /* a phone: no more than two kinds of animals ahead of time */
       let hot = m === P.target || m.hp < m.max; const R = UI.pc ? 225 : 144; if (!hot && !m.ani) for (const w of W) { const a = m.x - w.x, b = m.z - w.z; if (a * a + b * b < R) { hot = true; break; } } mobSoon(m, id, hot); } }
@@ -8695,7 +8700,7 @@ function bagOut(cid, n, sell) { let id, b = null, max; if (cid[0] === 'c') { id 
   if (b) { if (b.n > n) b.n -= n; else S.bag.splice(S.bag.indexOf(b), 1); } else cAdd(id, -n);
   if (sell) { const g = sellP(it) * n; S.gold += g; log(`${it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 팔았습니다. (+${fmt(g)} 루엔)`); } else log(`${b ? iname(b) : it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 버렸습니다.`); wUpd(); save(); }
 // 백과사전은 처음 열 때 codex.js를 불러온다 (게임 첫 로딩에 무게를 더하지 않게)
-function cdxLoad() { if (cdxLoad.on) return; cdxLoad.on = 1; const e = document.createElement('script'); e.src = AV('codex.js'); e.onload = () => { if (!window.CDX_MAKE) return; CDX_MAKE({ ELEM, elIcon, skEl, mobMag, nt, ntm, LVSP, skTx, skSpk, ptRu: () => PTY.ru, raidOf, zLock, bossLk, SKGR, SHOP_USE, MDB, DBF, BOSSDROP, GLVM, BOSS_HR, RCP, DUNG, CPART, MARKP, markDrop, TWN, townOf, canGet, bossIn, FARLAND, get OLDT() { return OLDT; }, AV, MT, DROP, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, lgN, get LBF() { return LBF; }, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg, get LGF() { return LGF; }, get WORLD() { return WORLD; }, get BOOK() { return OWN.codex || []; }, npcName, arTx, get CID() { return CID; }, DRU, PETCAP: PCAP, get UI() { return UI; } }); window.CDX_MAKE = null; if (dlgKind === 'codex' && $('modal').classList.contains('on')) openDlg('codex'); }; e.onerror = () => { cdxLoad.on = 0; toast('백과사전을 불러오지 못했습니다'); }; document.body.appendChild(e); }
+function cdxLoad() { if (cdxLoad.on) return; cdxLoad.on = 1; const e = document.createElement('script'); e.src = AV('codex.js'); e.onload = () => { if (!window.CDX_MAKE) return; CDX_MAKE({ ELEM, elIcon, skEl, mobMag, nt, ntm, LVSP, skTx, skSpk, ptRu: () => PTY.ru, raidOf, BTECH, zLock, bossLk, SKGR, SHOP_USE, MDB, DBF, BOSSDROP, GLVM, BOSS_HR, RCP, DUNG, CPART, MARKP, markDrop, TWN, townOf, canGet, bossIn, FARLAND, get OLDT() { return OLDT; }, AV, MT, DROP, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, lgN, get LBF() { return LBF; }, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg, get LGF() { return LGF; }, get WORLD() { return WORLD; }, get BOOK() { return OWN.codex || []; }, npcName, arTx, get CID() { return CID; }, DRU, PETCAP: PCAP, get UI() { return UI; } }); window.CDX_MAKE = null; if (dlgKind === 'codex' && $('modal').classList.contains('on')) openDlg('codex'); }; e.onerror = () => { cdxLoad.on = 0; toast('백과사전을 불러오지 못했습니다'); }; document.body.appendChild(e); }
 const closeDlg = () => { tsShut(); $('modal').classList.remove('on'); INV.sel = ''; INV.drop = ''; INV.ct = 0; invFit(); };
 /* the item info window goes away on a click anywhere that is not the window itself or a button (a bag cell opens another one) */
 document.addEventListener('click', e => { if (!INV.sel || !e.target || !e.target.closest || e.target.closest('.ipop') || e.target.closest('[data-a]')) return; INV.sel = ''; INV.drop = ''; INV.ct = 0; if ($('modal').classList.contains('on') && /^(menu|bag|char)$/.test(dlgKind)) openDlg(dlgKind); });
@@ -8786,7 +8791,7 @@ if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm 
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
   // ui/dragon.js begins when its style sheet is here, and sets the class dg itself. One that fails is asked for again with the waits of loadScript; until it comes the older interface stands whole: never the new sheet without its bars
   let was = document.documentElement.classList.contains('dg'); DGC.see = () => { const on = document.documentElement.classList.contains('dg'); if (on === was) return; was = on; resize(); invFit(); };
-  const go = n => loadScript('ui/dragon.js?v=431', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
+  const go = n => loadScript('ui/dragon.js?v=432', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
   DGC.then(() => setTimeout(go, 0, 0)); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 $('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = startAt(); else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
