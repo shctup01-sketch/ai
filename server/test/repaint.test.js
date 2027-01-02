@@ -37,3 +37,8 @@ test('another picture quality: behind a whole picture of the ground the pieces t
 test('behind the loading picture nobody sees a frame: what its art has come for is painted whole at once, and what the screen shows whole already is left for later', () => {
   const { W, box } = world(); for (let i = 0; i < 60; i++) box.frame(); box.NQ.k = 1; const V = ['0,0', '1,0'].map(k => box.CHUNKS.get(k)); assert.ok(V.every(c => c && !c.ok)); V[1].vk = true; const at = V[1].at; W.ready = true; box.ARR++; for (let i = 0; i < 3; i++) box.frame();
   assert.ok(V[0].ok); assert.ok(!V[1].ok); assert.equal(V[1].at, at); box.NQ.k = 0; for (let i = 0; i < 300; i++) box.frame(); assert.ok(['0,0', '1,0'].every(k => box.CHUNKS.get(k).ok)); });
+
+test('a repaint that comes out without its floors does not take the place of a piece that has them', () => {
+  const { W, box } = world(); W.ready = true; for (let i = 0; i < 400; i++) box.frame(); const good = box.CHUNKS.get('0,0'); assert.ok(good.gd); W.ready = false; good.ok = false; good.at = -99;
+  let c = null; for (let i = 0; i < 40 && !c; i++) { box.frame(); const J = box.job(); if (J && J.k === '0,0') c = J.c; } assert.ok(c, 'it was painted anew'); for (let i = 0; i < 60; i++) box.frame();
+  assert.equal(box.CHUNKS.get('0,0'), good, 'the good one stays'); assert.equal(c.cv.width, 0, 'the other is given back'); W.ready = true; box.ARR++; for (let i = 0; i < 200; i++) box.frame(); assert.ok(box.CHUNKS.get('0,0').ok, 'and it is whole once everything is here'); });
