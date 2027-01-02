@@ -80,7 +80,9 @@ body:not(.pc) #gub { top: 45px; left: 46.5%; max-width: 52vw; gap: 9px; padding:
   /* 이 땅에서 지금 레벨에 맞는 몬스터: 제 레벨보다 하나 위까지, 하나도 없으면 가장 약한 것 */
   const fit = z => { const K = kinds(z), F = K.filter(t => MT[t].lv <= A.S.lv + 1 && MT[t].lv >= A.S.lv - 6); return F.length ? F : K.slice(0, 1); };
   /* 가장 가까운 것. 보던 것이 아직 살아 있고 크게 멀지 않으면 그대로 둔다 (글과 불빛이 이리저리 바뀌지 않게) */
-  function near(types, r) { let b = null, d = r; const o = G && G.to && G.to.m; for (const m of A.mobs) { if (m.dead || m.kind !== 'wolf' || !types.includes(m.type) || m.sum || m.sv && m.hp < m.max && !m.mine) continue; const q = hyp(m.x - P.x, m.z - P.z) - (m === o ? 7 : 0); if (q < d) { d = q; b = m; } } return b; }
+  /* one that stands behind a tower or a house counts as nine metres farther: "do you see it?" is said of one that can be seen */
+  const unseen = m => { const c = m.gcv; if (c && A.clock < c[1] && A.clock > c[1] - 1) return c[0]; const v = A.covered(m.x, m.z, 0.6) ? 9 : 0; m.gcv = [v, A.clock + 0.5]; return v; };
+  function near(types, r) { let b = null, d = r; const o = G && G.to && G.to.m; for (const m of A.mobs) { if (m.dead || m.kind !== 'wolf' || !types.includes(m.type) || m.sum || m.sv && m.hp < m.max && !m.mine) continue; const q = hyp(m.x - P.x, m.z - P.z) - (m === o ? 7 : 0); if (q >= d) continue; const u = q + unseen(m); if (u < d) { d = u; b = m; } } return b; }
   const npc = id => { const n = A.npcs.find(n => n.id === id); if (n) return { x: n.x, z: n.z, h: 2.3 }; for (const T of A.WORLD.towns) for (const q of T.npcs || []) if (q[0] === id) return { x: q[1], z: q[2], h: 2.3 }; return null; };
   const SLOT = { wpn: 1, shield: 1, helm: 1, armor: 1, shirt: 1, cloak: 1, gloves: 1, boots: 1 }, worth = it => !it ? -1 : it.k === 'wpn' ? ((it.ws ? it.ws[0] + it.ws[1] : 0) + (it.wl ? it.wl[0] + it.wl[1] : 0)) / 4 + (it.add || 0) : it.ac || 0;
   const worn = k => { const e = A.S.eq && A.S.eq[k]; return e && IT[e.id] ? worth(IT[e.id]) + (e.en || 0) * (k === 'wpn' ? 1 : 1) : -1; }, two = it => it.k === 'shield' && A.S.eq && A.S.eq.wpn && IT[A.S.eq.wpn.id] && IT[A.S.eq.wpn.id].two;
