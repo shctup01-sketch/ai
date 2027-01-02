@@ -48,6 +48,12 @@ Self-made (`tools/fx/hole.py`, numpy only): light rays bent round the mass (Schw
 ## 기사 스킬 (rpg/fx/knight.webp)
 Self-made. The tower shield, iron plates, horned helm, war banner and blood are modelled and rendered with Cycles (`tools/fx/knight.py`); the sword light, dust (a small ray-marched cloud), fire (our own gas simulation, the one in `ball.py`) and wings of light are computed (`tools/fx/knight_pack.py`, which also packs them). Used by 배쉬, 실드 쇼브, 워 크라이, 타운트, 디펜스, 아이언 월, 실드 워드, 차지, 버서커, 블러드 러시, 언일딩 윌. Looks only; the older drawings stand in until the file has arrived.
 
+## 기사 평타 (rpg/fx/slash*.webp)
+All self-made. The path of the blade is read from the sheets themselves (`tools/fx/slash_blade.json`: hilt and point for every picture of the blow) and the surface it sweeps is painted for eight ways, numpy only. Three looks while one is being chosen (`KSL.v`, or `&ksl=2` in the address):
+1. `slash_m|f.webp` (`slash.py`, `slash_pack.py`): bright steel.
+2. `slash2_m|f.webp` (a hair of light at the folds, hardly any shade) and `slash2_m|fd.webp`, a map of how far the picture behind is moved (red across, green down, blue where; `slash2.py`, `slash_pack2.py`). The game copies the small box round the blade out of the screen, bends it by the map (`klnPut`) and lays it back before the body is drawn. Dust and blades of grass run into the gap as it shuts.
+3. `slash3_m|f.webp` (`slash3.py`, `slash_pack2.py`): iron out of the fire, white at the edge, cooling to dark scale with the heat in its seams, then soot. Embers fall, jump once and go out.
+
 ## 마법사 보조 스킬 (rpg/fx/grace.webp)
 Self-made. The lotus of light, violet crystals and great clock are modelled and rendered with Cycles (`tools/fx/grace.py`); the shell of force, shaft of light, rift and bands of wind are computed (`tools/fx/grace_pack.py`). Used by 마나 실드, 힐, 그레이터 힐, 매스 힐, 블링크, 헤이스트, 아케인 포커스, 타임 스톱 and the scrolls of blessing and holy armour. Looks only.
 
