@@ -168,7 +168,7 @@ async function people() {
   $('levels').innerHTML = P.levels.map((v, i) => `<div class="hbar"><span>${LVB[i]}</span><div class="bar"><span style="width:${v / lm * 100}%;background:var(--ink)"></span></div><b>${num(v)}명 · ${Math.round(v / tot * 100)}%</b></div>`).join('');
   const C = Object.entries(P.classes).sort((a, b) => b[1] - a[1]), cm = Math.max(...C.map(c => c[1]), 1);
   $('classes').innerHTML = C.length ? C.map(([k, v]) => `<div class="hbar"><span>${esc(CLS[k] || k)}</span><div class="bar"><span style="width:${v / cm * 100}%;background:var(--mute)"></span></div><b>${num(v)}명 · ${Math.round(v / tot * 100)}%</b></div>`).join('') : '<p class="sample">아직 캐릭터가 없어요.</p>';
-  $('pdev').innerHTML = (P.devices || []).length ? P.devices.map(d => devRow(d, P.now)).join('') : '<p class="sample">지금 들어와 있는 사람이 없어요.</p>';
+  $('pdev').innerHTML = (P.devices || []).length ? P.devices.map(d => devRow(d, P.now)).join('') : '<p class="sample">지금 들어와 있는 사람이 없어요.</p>'; $('pdied').innerHTML = diedBox(P.died);
 }
 
 /* how it runs for each: what is wrong comes first, in plain words, and what to do about it */
@@ -183,6 +183,10 @@ function devRow(d, now) { const v = d.dv; let c = 'g', say = '매끄러워요'; 
   else if (stall) why = '평소에는 괜찮은데 가끔 뚝 멈춰요. 새 땅에 들어설 때라면 잠깐이에요.'; else if (/ 안$/.test(v.b)) why = '다른 앱 안의 창으로 열었어요. 크롬이나 삼성 인터넷으로 열면 더 빨라요.';
   const ago = m => m < 60 ? `${num(m)}분 전` : `${Math.floor(m / 60)}시간 전`, died = v.k ? `<p class="effect"><b>게임이 갑자기 꺼졌어요.</b> 하루 동안 ${num(v.k)}번, 마지막은 ${ago(v.kt)}에 켠 지 ${num(v.ku)}분 만에${v.kz ? ` ${esc(v.kz)}에서` : ''}.${v.lt ? ' 지금은 메모리를 아끼는 방식으로 돌고 있어요.' : ''}</p>` : '';
   return `<div class="dev"><div class="row"><span><b>${esc(d.n)}</b> ${pill(c, say)}${v.k ? ' ' + pill('r', `꺼짐 ${num(v.k)}번`) : ''}</span><span class="sample">${d.on ? '접속 중' : when(d.t * 1000) + '에 나감'}</span></div>${died}${why ? `<p class="effect">${why}</p>` : ''}<p>1초에 <b>${num(v.f)}장</b> · 느릴 때 ${num(v.l)}장${more ? ` · 끊김 ${num(v.n)}번${v.x ? ', 가장 길게 ' + sec(v.x) : ''} · 계산 ${num(v.c)}ms` : ''} · 연결 ${net ? num(net) + 'ms' : '아직 모름'}</p><p class="sample">${esc([v.pc ? 'PC' : '휴대폰', v.m, v.o, v.b, v.rg ? `램 ${v.rg}GB${v.rg >= 8 ? ' 이상' : ''}` : '', v.g].filter(Boolean).join(' · '))} · 그림 크기 ${v.w}×${v.h}, 화질 ${v.q}%${more ? esc(`, 화면 ${v.d / 100}배 · 켠 지 ${num(v.u)}분${v.z ? ' · ' + v.z : ''}`) : ''}</p></div>`; }
+/* games that died on somebody's device (kept 30 days): which devices most, then one by one */
+function diedBox(D) { if (!D || !D.k) return '<p class="sample">최근 30일 동안 꺼진 기록이 없어요.</p>'; const ram = r => r ? ` · 램 ${r}GB${r >= 8 ? ' 이상' : ''}` : '';
+  return `<p>최근 30일에 <b>${num(D.k)}번</b>, ${num(D.who)}명에게서 꺼졌어요.</p><h3 class="top">많이 꺼진 기기</h3>` + D.by.map(r => `<div class="row"><span><b>${esc(r.m)}</b><span class="sample">${ram(r.rg)}</span></span><span>${num(r.k)}번 · ${num(r.who)}명</span></div>`).join('') + '<h3 class="top">최근 기록</h3>'
+    + D.last.map(r => `<div class="dev"><div class="row"><span><b>${esc(r.n || '지운 캐릭터')}</b> ${esc(r.m)}<span class="sample">${ram(r.rg)}</span></span><span class="sample">${when(r.t)}</span></div><p>켠 지 <b>${num(r.u)}분</b> 만에${r.z ? ' ' + esc(r.z) + '에서' : ''} 꺼졌어요.</p></div>`).join(''); }
 /* ---- 이상 징후 */
 const AK = { macro: ['쉬지 않고 접속 중 (매크로 의심)', '사람은 보통 서너 시간마다 쉬어요. 12시간 넘게 거의 쉬지 않으면 자동 프로그램일 수 있어요.'], same_ip: ['한 주소에서 여러 캐릭터', '같은 인터넷 주소에서 캐릭터 여러 개가 한꺼번에 들어와 있어요. PC방일 수도, 작업장일 수도 있어요.'], mob_rush: ['한 몬스터에 사냥이 몰림', '귀한 것을 주는 몬스터라면 작업장이 몰렸을 수 있어요. 다음 주 자동 조정이 확률을 낮춰요.'], big_trade: ['큰 루엔을 1:1로 넘김', '현금 거래나 작업장 물건 넘기기일 수 있어요. 같은 혈맹 지원처럼 정상인 경우도 많아요.'] };
 const AST = { new: '새로 뜸', watch: '지켜보는 중', done: '확인 끝남' };

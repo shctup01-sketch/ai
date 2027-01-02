@@ -152,7 +152,7 @@ class Control {
     const fresh = this.all('SELECT CAST((created + ?) / ? AS INTEGER) day, COUNT(*) n FROM accounts WHERE created >= ? GROUP BY day ORDER BY day', KST, DAY, t - 7 * DAY);
     const W = this.live && this.live.pace ? this.live.pace() : null, over = W ? W.overruns - this.lastOver : 0; if (W) this.lastOver = W.overruns;
     return { now: t, online: H.live || 0, realms: H.liveRealms || {}, cap, peak, series: on, levels: lv, classes: cls, accounts: acc.n, idle7: acc.n ? +((acc.idle || 0) / acc.n).toFixed(3) : 0, fresh, new_today: (fresh.find(r => r.day === dayOf(t)) || { n: 0 }).n,
-      devices: this.live && this.live.devices ? this.live.devices() : [], tick: W ? { ms: W.tickMs, max: W.tickMax, overruns: over } : null };
+      devices: this.live && this.live.devices ? this.live.devices() : [], died: this.live && this.live.died ? this.live.died() : null, tick: W ? { ms: W.tickMs, max: W.tickMax, overruns: over } : null };
   }
 
   // ---- alerts
