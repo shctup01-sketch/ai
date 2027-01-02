@@ -11,6 +11,9 @@ test('he speaks as the man he is, in short lines; he gives nothing hidden away a
   const L = [...Object.values(get('GU.SAY')), ...Object.values(get('GU.GO'))]; assert.ok(L.length > 20);
   for (const s of L) { assert.ok(s.length <= 75, s); assert.match(s, /(오|소|구려|리다)\.$/, s); assert.doesNotMatch(s, /원격|치명|크리|확률|%|버튼|클릭|퀘스트|습니다|튜토리얼/, s); }
   assert.doesNotMatch(P.file('guide.js').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ''), /원격/); });
+test('he says nothing until the parchment his words stand on is there, and waits for it no longer than six seconds', () => { for (const late of [0, 1]) { const { ev } = make('mage_f'); const said = () => +ev(`for (let i = 0; i < 4; i++) { clock += 0.4; GU.tick(0.4); } GU.said.length`);
+  ev(`globalThis.__im = []; globalThis.Image = class { constructor() { this.complete = false; __im.push(this); } }; globalThis.__t = 1000; globalThis.performance = { now: () => __t }; fresh(); at(1, ${V[0]}, ${V[1]}); S.lv = 1; 0`);
+  assert.equal(said(), 0); assert.ok(+ev('__im.length') >= 6); ev(late ? '__t += 6100; 0' : '__im.forEach(i => { i.complete = true; }); 0'); assert.ok(said() > 0, 'late ' + late); } });
 test('every ground he sends one to is there, and the monsters he names live on it', () => {
   const G = get('GU.GO'), MT = get('Object.fromEntries(Object.entries(MT).map(([k, v]) => [k, v.name]))');
   for (const n in G) { const z = F(n); assert.ok(z, n); const names = [...new Set(z.m)].map(k => MT[k]); assert.ok(names.filter(a => G[n].includes(a) || a.split(' ').some(w => w.length > 2 && G[n].includes(w))).length >= 2, n + ': ' + names); }

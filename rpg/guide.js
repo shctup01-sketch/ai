@@ -223,9 +223,13 @@ body:not(.pc) #gub { top: 47px; left: 46.5%; max-width: 54vw; min-height: 92px; 
   // ---- 때마다
   const hid = () => A.hidden() || A.WM.on, clear = () => { hush(); Q.length = 0; quiet(); light(null); gl.classList.remove('on'); G = null; };
   function hello() { const m = mem(); if (m.s.hi || m.s.hi3) return; const S = A.S; if (S.lv >= 2) { for (const k of S.lv > 4 ? ['fight', 'loot', 'auto'] : S.lv > 2 ? ['fight', 'loot'] : []) m.d[k] = 1; tell('hi3'); return; } m.s.hi = m.s.hi2 = 1; keep(); Q.push({ k: 'hi', t: SAY.hi }, { k: 'hi2', t: SAY.hi2, b: [['길을 일러 주시오', () => { m.ok = 1; }, 1], ['혼자 해 보겠소', () => { m.no = 1; keep(); Q.length = 0; A.setOff(1); Q.push({ k: 'no', t: SAY.no }); }]] }); }
+  // 양피지보다 글이 먼저 뜨지 않게, 창에 쓰는 그림이 모두 온 뒤에 말을 꺼낸다. 오지 않는 그림은 6초까지만 기다린다
+  let pap = null; const ready = () => { if (!pap) { const s = document.body.classList.contains('pc') ? '' : '_s'; pap = { t: performance.now(), L: ['paper' + s, 'strap' + s, 'tail', 'tag', 'tagr', 'loren'].map(n => { const i = new Image(); i.src = AV('ui/guide/' + n + '.webp'); return i; }) }; }
+    if (pap.ok) return true; if (pap.L.some(i => i.complete === false) && performance.now() - pap.t < 6000) return false; pap.ok = 1; setTimeout(() => { pap.L = null; }, 9000); return true; };
   function tick(dt) { const S = A.S; if (!S.ch) return; if (S.lv >= LAST) { if (mem().s.hi || mem().s.hi3) tell('bye'); }
     const stop = A.off || S.lv >= LAST; follow(dt); if (talk) { if (A.clock > talk.end || hid() || inDlg() || talk.b && hyp(P.x - talk.x, P.z - talk.z) > 9) hush(); else place(); }   /* 창이 열려 있는 동안에는 말하지 않는다: 창을 가린다. 묻는 말에 답하지 않고 갈 길을 가면 길을 일러 달라는 것으로 친다 */
     if (hid()) { gl.classList.remove('on'); light(null); return; }
+    if (!ready()) return;
     if (stop) { quiet(); light(null); gl.classList.remove('on'); G = null; if (!talk && Q.length) show(Q.shift()); return; }
     if ((tk += dt) >= 0.35) { tk = 0; hello();
       const wait = talk && talk.b || Q.some(q => q.b) || Q.some(q => q.k === 'hi'), n = wait ? null : goal(); if (S.lv === 14 || S.lv === 15) tell('pvp'); if (S.lv >= 16 && S.lv < 18) tell('pvp2');
