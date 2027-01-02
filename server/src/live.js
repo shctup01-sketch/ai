@@ -57,6 +57,7 @@ const CCX = (() => { const D = E.GD.SKD || {}, o = {}, f = (c, id, C) => { const
 const TNT = (() => { const k = ((E.GD.SKD || {}).knight || []).find(q => q.id === 'k_taunt'); return k ? { 'knight:k_taunt': { cd: k.cd || 8, mp: k.mp || 1, job: k.job || null, r: 6.5, s: 6 } } : {}; })();
 const DBT = 11;                  // s, the longest a monster's debuff holds a player (the curse: 10), and a moment for the way
 const hpTop = lv => 150 + lv * 45 + (E.ITX.v ? E.ITX.v.hp : 0), mpFill = (p, now) => { const X = E.ITX.v, cap = 120 + (p.lvS || 1) * 20 + (X ? X.mp : 0); if (p.mpB == null) { p.mpB = cap; p.mpT = now; } p.mpB = Math.min(cap, p.mpB + (now - p.mpT) * (4 + (p.lvS || 1) * 0.3 + (X ? X.mpr / 3 : 0))); p.mpT = now; };
+const HIT_R = 30;   /* how far off a blow may land: a bow with 호크 아이 reaches 20 m, a meteor or a 템페스트 23, and who cast it walks on while it falls. At 18 such blows were shown on the page and never counted: the HP filled up again (owner, 2 Jan 2027) */
 const DMG_RATE = 0.25, DMG_BANK = 10;   /* damage a second on all monsters together = a quarter of the one-hit bound (B); ten seconds of it may be saved up */
 /* every ten levels a hero strikes or casts 5 % quicker (the page's LVSP): the two rates below grow by as much */
 const fastOf = lv => { const [n, k, top] = E.GD.LVSP; return 1 + k * Math.min(top, Math.floor((lv || 1) / n)); };
@@ -135,6 +136,7 @@ class Live {
   full(acc) { const n = this.limit(); if (!n || this.byAcc.size < n) return false; return !(acc && (this.byAcc.has(acc) || Date.now() - (this.wentT.get(acc) || 0) <= BACK_S * 1e3 || this.isMaster(acc))); }
   went(acc) { const t = Date.now(), M = this.wentT; M.delete(acc); M.set(acc, t); for (const [a, w] of M) { if (t - w <= BACK_S * 1e3) break; M.delete(a); } }
   // where a character stands now (metres), if it is connected: the API checks kills and pickups against it
+  downOf(cid) { for (const p of this.all) if (p.id && p.cid === cid) return !!(p.dead || p.down); return false; }
   posOf(cid) { for (const p of this.all) if (p.id && p.cid === cid) return [p.x / 100, p.z / 100]; return null; }
   // one jump to a place the hero had remembered (op tmgo): false if nobody can stand there
   jumpTo(cid, x, z) { const T = this.terrain, p = [...this.all].find(q => q.id && q.cid === cid); if (!p || p.dead || T && (T.blocked(x, z, 0.05) || T.lockLv && T.locked(x, z))) return false; p.go = { x, z, t: Date.now() / 1000 + 6 }; return true; }
@@ -302,7 +304,7 @@ class Live {
     const W = p.realm.wild; if (!W || !Array.isArray(m.L) || p.dead) return; if (p.g && m.w > 0) this.vt.dealt(p, Math.min((p.cap || 0) * Math.min(24, m.L.length), num(m.w, 1e8) || 0), now);
     for (const h of m.L.slice(0, 24)) { if (!Array.isArray(h) || !p.hits.take(now)) continue; const mob = W.mobs.get(h[0] | 0); if (!mob || mob.dead) continue;
       const pi = h[4] == null ? -1 : h[4] | 0, pet = pi >= 0 ? (p.pets || [])[pi] : null; if (pi >= 0 && (!pet || pet.dead)) continue; const by = pet || p;
-      if (Math.hypot(mob.x - by.x / 100, mob.z - by.z / 100) > 18 + mob.r) continue;
+      if (Math.hypot(mob.x - by.x / 100, mob.z - by.z / 100) > HIT_R + mob.r) continue;
       let v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0))), chill = 0, ic = -1, pull = null;
       /* all the damage one player (summons included) may deal in a second: a quarter of the one-hit bound, with ten seconds' worth banked for a burst over many monsters.
          A fair weapon deals about a tenth of this on one target; hits past it count for what is left, then nothing */
@@ -508,6 +510,7 @@ class Live {
   pace() { const c = this.pc, o = { tickMs: +c.ms.toFixed(3), tickMax: +c.max.toFixed(3), tickMaxAll: +c.maxAll.toFixed(3), ticks: c.n, tickTotalMs: Math.round(c.total), overruns: c.over }; c.max = 0; return o; }
   tick() {
     this.tk++; if (this.tk % 5 === 0) this.party.tick(Date.now() / 1000);
+    if (this.tk % 10 === 4 && this.spoils) this.spoils.tell(this.all, (p, o) => this.send(p, o), this.gidOf);   /* what lies on the ground near each (ops.js) */
     for (const r of this.realms.values()) { if (!r.wild || !r.ps.size) continue; const ps = [...r.ps.values()];
       for (const p of ps) if ((p.id + this.tk) % 50 === 0) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* each player once every 5 s, spread over the ticks instead of everyone in one */
       const now = Date.now() / 1000;
