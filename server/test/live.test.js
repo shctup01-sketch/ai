@@ -108,6 +108,16 @@ test('bad hello is refused', async () => {
   } finally { B.stop(); }
 });
 
+test('a great spell begun is shown to those about, and dragged off before it is let go the caster is told once that it is given back', async () => {
+  const B = await boot();
+  try {
+    const K = SKNET.indexOf('m_tornado'), kb = await B.acct('bbbb', 'draen', '다라'); { const row = B.db.char(kb.cid), d = JSON.parse(row.data); d.ch = 'mage_m'; d.lv = 50; d.skl = { m_tornado: 1, s2: 1 }; B.db.saveChar(row.acc, row.cid, d); B.db.d.prepare('UPDATE chars SET ch = ? WHERE cid = ?').run('mage_m', row.cid); }
+    const a = await B.join(await B.acct('aaaa', 'draen', '가나'), 0, 0), b = await B.join(kb, 1000, 500); await a.wait(m => m.t === 's' && m.a);
+    b.send({ t: 'sk', k: K, x: 1400, z: 900, b: 1 }); assert.deepEqual((await a.wait(m => m.t === 's' && m.c)).c, [[b.id, K + 256, 1400, 900]], 'begun');
+    const p = [...B.live.all].find(q => q.id === b.id); assert.equal(B.live.castBreak(p), true); assert.equal((await b.wait(m => m.t === 'cb')).k, K); assert.equal(B.live.castBreak(p), false); assert.equal(await b.wait(m => m.t === 'cb', 300), null);
+  } finally { B.stop(); }
+});
+
 test('a skill cast is shown to those who see the caster: which and where, nothing else; far, flooded and wild points are dropped', async () => {
   const B = await boot();
   try {
@@ -116,7 +126,7 @@ test('a skill cast is shown to those who see the caster: which and where, nothin
     await a.wait(m => m.t === 's' && m.a);
     b.send({ t: 'sk', k: 12, x: 1400, z: 900 }); assert.equal(await a.wait(m => m.t === 's' && m.c, 400), null, 'a skill the caster never learned is not shown to anyone');
     b.send({ t: 'sk', k: 7, x: 1400.4, z: 900 });
-    const s = await a.wait(m => m.t === 's' && m.c); assert.deepEqual(s.c, [[b.id, 7, 1400, 900]]); b.send({ t: 'sk', k: 7, x: 1400, z: 900, b: 1 }); assert.deepEqual((await a.wait(m => m.t === 's' && m.c)).c, [[b.id, 7 + 256, 1400, 900]], 'only begun');
+    const s = await a.wait(m => m.t === 's' && m.c); assert.deepEqual(s.c, [[b.id, 7, 1400, 900]]);
     assert.equal(await c.wait(m => m.t === 's' && m.c, 400), null, 'out of view: not told');
     assert.equal(await b.wait(m => m.t === 's' && m.c, 300), null, 'the caster is not told of its own cast');
     b.send({ t: 'sk', k: 7, x: 90000, z: 0 }); b.send({ t: 'sk', k: 999, x: 1000, z: 500 }); b.send({ t: 'sk', k: 'x', x: 'y', z: 1 });

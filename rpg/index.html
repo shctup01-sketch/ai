@@ -4307,7 +4307,7 @@ function castSk0(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) re
     // ---------------- mage
     case 'm_mshield': { pay(); P.sb[id] = s.sb; P.ms = 20 + S.lv * 3; buffFx(id); log(`${s.n}: 피해 ${P.ms}까지 막습니다.`); return true; }
     case 'm_frost': { if (!needT(12)) return false; pay(); swing(); proj('frost', T, 26, () => { const r = mRoll(3, 6, MGN.wb + mgLv(MGN.wd), 'water'); skHit(T, r, { slow: 3, icy: 1, magic: 1, el: 'water', sk: 'm_frost', col: '#bfe6ff' }); if (!FRB.ok && T.kind !== 'pc') T.frzT = Math.max(T.frzT || 0, 0.25); SND.play('frosthit', T.x, T.z); frostHit(T.x, T.z, 0.6); }); SND.play('frostcast', P.x, P.z); return true; }
-    case 'm_chain': { if (!needT(12)) return false; P.dir = dirOf(...toward(T)); csGo(id, pay, () => { const Q = csT(T, 12); if (!Q) return 0; chainBolt(Q, 8); shake = 3; return Q; }); return true; }
+    case 'm_chain': { if (!needT(12)) return false; P.dir = dirOf(...toward(T)); csGo(id, pay, () => { const Q = csT(T, 12); if (!Q) return 0; if (Q.dead) chainSpot(Q); else chainBolt(Q, 8); shake = 3; return Q; }); return true; }
     case 'm_haste': { csGo(id, pay, () => { P.sb[id] = s.sb; buffFx(id); log(`${s.n}: ${s.d}`); return P; }); return true; }
     case 'm_blink': { if (SVM.on) livSend({ t: 'tp', k: 'blink' });   /* the server lets one blink over a wall */ const j = joy.on ? [joy.dx, joy.dy] : keyVec(); let [dx, dz] = Math.hypot(j[0], j[1]) > 0.2 ? [j[0] / Math.hypot(j[0], j[1]), j[1] / Math.hypot(j[0], j[1])] : fwd(); let L = 0; for (let st2 = 0.25; st2 <= 8; st2 += 0.25) if (!blocked(P.x + dx * st2, P.z + dz * st2, P.r)) L = st2;
       if (L < 1) { toast('그쪽으로는 갈 수 없습니다'); return false; } csOff(); pay(); addFx({ t: 'blink', x: P.x, z: P.z, life: 0.5 }); P.x += dx * L; P.z += dz * L; P.dir = dirOf(dx, dz); P.goal = null; P.path = null; addFx({ t: 'blink', x: P.x, z: P.z, life: 0.5, in: 1 }); SND.play('blink', P.x, P.z); return true; }
@@ -4348,31 +4348,39 @@ const qkOf = e => 1 + lvFast(e.lv);   /* another's: as fast as their level casts
 const qkRate = () => qkKA(P) ? cspd() / swSp() : P.anim === 'skill' && P.swing === 'n_quake' && P.f < QKF.length && Array.isArray(KA.skill.ms) ? KA.skill.ms[P.f] / QKF[P.f] : 1;
 /* ---- the mage's great spells: motions of their own (chars.json ka.throw, ka.sky, ka.brace), fetched only when wanted like the druid's blow.
    CSM: which motion, how long it takes in all and when the spell leaves the staff (s, before the quickening by level). Mana and cooldown are taken at the press; the picture, the sound and the hurt come at that moment.
-   Meanwhile the mage neither walks nor casts anything else, save what keeps them alive (CSNOW); blows do not break it. Being dragged off by a chain does, and so does their own blink: what was not let go by then is lost.
+   Meanwhile the mage neither walks nor casts anything else, save what keeps them alive (CSNOW); blows do not break it. Being dragged off by a chain does, and then mana and cooldown are given back (csBack, on the server's word: it counts them too); so does their own blink, and then they are spent.
    Every spell not named here keeps its small motion or none */
 const CSM = { m_chain: ['throw', 1.3, 0.7], m_tornado: ['throw', 1.3, 0.7], s2: ['throw', 1.3, 0.7], m_pillar: ['throw', 1.3, 0.7], m_tempest: ['throw', 1.3, 0.7], m_judge: ['sky', 1.8, 1.3], m_meteor: ['sky', 2.6, 2.1], m_blizzard: ['sky', 3, 2.5],
-  m_haste: ['brace', 1.4, 0.44], m_shower: ['brace', 1.4, 0.44], s3: ['brace', 1.4, 0.44], m_prison: ['brace', 1.4, 0.44], m_hole: ['brace', 1.4, 0.44] }, CSNOW = new Set(['m_blink', 'm_mshield', 'm_stop']), CSK3 = ['throw', 'sky', 'brace'], CSB = 256;   /* CSB: added to a spell's number on the wire when it is only begun */
+  m_haste: ['brace', 1, 0.44], m_shower: ['brace', 1, 0.44], s3: ['brace', 1, 0.44], m_prison: ['brace', 1.4, 0.44], m_hole: ['brace', 2, 0.44] }, CSNOW = new Set(['m_blink', 'm_mshield', 'm_stop']), CSK3 = ['throw', 'sky', 'brace'], CSB = 256;   /* CSB: added to a spell's number on the wire when it is only begun */
 /* who is at such a casting now: mine P.cst, another's e.csM */
 const csOn = e => { const C = e === P ? P.cst : e.csM; return C && e.anim === 'skill' && (e !== P || P.swing === C.id) ? C : null; };
 /* the sheet of it, if it was here when the casting began (nw): else, and in another shape, the small casting motion is drawn out to the same moment (qkOld) */
 const csKA = e => { const C = csOn(e); return C && C.nw && !e.mor && !e.mo0 && (e.ka || KA)[C.m] || null; };
-/* the picture at t ms. lp: the pictures gone over again and again when the spell takes longer than the motion */
-function csAt(A, all, t) { const lp = A.lp; let n = 0; if (lp) { let L = 0, T = 0; A.ms.forEach((v, i) => { T += v; if (i >= lp[0] && i <= lp[1]) L += v; }); n = Math.max(0, Math.round((all * 1000 - T) / L)); } let f = 0, acc = A.ms[0]; while (t >= acc && f < A.n - 1) { if (n > 0 && f === lp[1]) { n--; f = lp[0]; } else f++; acc += A.ms[f]; } return f; }
+/* the picture at t ms. lp: the pictures that may be gone over again and again, or left out, for a spell that takes longer or shorter than the motion (csSeq: [picture, until when]; what does not come out even is made up by their pace) */
+const CSQ = new WeakMap();
+function csSeq(A, all) { let M = CSQ.get(A); if (!M) CSQ.set(A, M = {}); if (M[all]) return M[all]; const lp = A.lp; let T = 0, L = 0; A.ms.forEach((v, i) => { T += v; if (lp && i >= lp[0] && i <= lp[1]) L += v; }); const x = L ? all * 1000 - T : 0, n = x < -1 ? 0 : 1 + Math.round(x / (L || 1)), k = n ? (L + x) / (n * L || 1) : 0, o = []; let u = 0;
+  for (let i = 0; i < A.n; i++) { if (L && i === lp[0]) { for (let c = 0; c < n; c++) for (let q = lp[0]; q <= lp[1]; q++) o.push([q, u += A.ms[q] * k]); i = lp[1]; continue; } o.push([i, u += A.ms[i]]); } return M[all] = o; }
+function csAt(A, all, t) { const L = csSeq(A, all); for (let i = 0; i < L.length; i++) if (t < L[i][1] - 1e-6) return L[i][0]; return A.n - 1; }
 function csF(e, C) { const ka = e.ka || KA, A = ka[C.m]; if (!A) return frameOf({ ms: C.all * 1000 / (ka.skill.n || 8), n: ka.skill.n || 8 }, C.t * 1000)[0]; const f = csAt(A, C.all, C.t * 1000); return csKA(e) ? f : qkOld(ka, f, A); }
-function csGo(id, pay, fn) { const M = CSM[id], k = cspd(), A = KA[M[0]]; if (pay) pay(); P.cool = Math.max(P.cool, M[1] / k); P.anim = 'skill'; P.t = 0; P.done = { 4: 1, 2: 1, 5: 1 }; P.swing = id; P.csQ = null;
-  P.cst = { id, m: M[0], all: M[1], at: M[2], k, t: 0, go: 0, nw: A && IMG['h_' + A.r] ? 1 : 0, fn }; csSheet(M[0]); SND.play('cast', P.x, P.z, true); csTell(id, P.x, P.z, 1); }
+function csGo(id, pay, fn) { const M = CSM[id], k = cspd(), A = KA[M[0]], m0 = P.mp; if (pay) pay(); P.cool = Math.max(P.cool, M[1] / k); P.anim = 'skill'; P.t = 0; P.done = { 4: 1, 2: 1, 5: 1 }; P.swing = id; P.csQ = null;
+  P.csB = null; P.cst = { id, mp: pay ? m0 - P.mp : skMp(SKI[id]), m: M[0], all: M[1], at: M[2], k, t: 0, go: 0, nw: A && IMG['h_' + A.r] ? 1 : 0, fn }; csSheet(M[0]); SND.play('cast', P.x, P.z, true); csTell(id, P.x, P.z, 1); }
 function csTell(id, x, z, b) { const k = SKNET.indexOf(id); if (k < 0 || !LIV || !LIV.ws) return; const o = { t: 'sk', k, x: Math.round(x * 100), z: Math.round(z * 100) }; if (b) o.b = 1; livSend(o); }
 /* mine, each frame. fn lets the spell go and says where it went (0: nowhere) */
-function csTick(dt) { const C = P.cst; if (!C) return; if (P.dead || P.dash || !csOn(P)) { const q = C.go && !P.dead && P.anim !== 'hit' ? P.csQ : null; P.cst = P.csQ = null; if (q && known(q)) useSkill(q); return; }
+function csTick(dt) { const C = P.cst; if (!C) return; if (P.dead || P.dash || !csOn(P)) { const q = C.t >= C.all && !P.dead && !P.dash ? P.csQ : null; P.cst = P.csQ = null; if (!C.go && !P.dead && P.dash) { P.cool = 0; P.csB = { id: C.id, mp: C.mp, t: clock }; if (!LIV || !LIV.on) csBack(C.id); } if (q && known(q)) useSkill(q); return; }
   C.t += dt * C.k; if (!C.go && C.t >= C.at) { C.go = 1; const q = C.fn(); if (q) csTell(C.id, q.x, q.z); } P.t = C.t * 1000; }
+/* given back: the mana and the cooldown of one broken off before it was let go, once. The word of it may come before or after the chain itself */
+function csBack(id) { const C = P.cst, B = P.csB; let o = null; if (C && C.id === id && !C.go) { o = C; csOff(); } else if (B && B.id === id && clock - B.t < 3) o = B; if (!o) return; P.csB = null; P.mp = Math.min(ST.maxMp, P.mp + o.mp); if (SK[id]) SK[id].t = 0; }
 /* broken off: by a blink, or taken elsewhere */
 function csOff() { if (!P.cst) return; if (csOn(P)) { P.anim = 'idle'; P.t = 0; P.cool = 0; } P.cst = P.csQ = null; }
 /* another skill pressed meanwhile waits for the end of it: the last one pressed */
-function csBusy(id) { if (!csOn(P) || CSNOW.has(id)) return false; if (!AUTOQ) P.csQ = id; return true; }
-/* the one it was meant for, where they are now; fallen or gone meanwhile: the nearest to that place of those who are at me */
-function csT(T, r) { const ok = m => !m.dead && !m.gone && Math.hypot(m.x - P.x, m.z - P.z) < r + 4; if (!T) return null; if (ok(T)) return T; if (T.kind !== 'wolf') return null; let b = null, bd = 6; for (const m of alive(T.x, T.z, 6)) { const d = Math.hypot(m.x - T.x, m.z - T.z); if (m.kind === 'wolf' && m.state === 'chase' && ok(m) && d < bd) { bd = d; b = m; } } return b; }
+function csBusy(id) { if (!csOn(P) || CSNOW.has(id)) return false; if (!AUTOQ) { P.csQ = id; P.wantSkill = null; } return true; }
+/* the one it was meant for, where they are now. Fallen or gone meanwhile: the nearest to that place of the monsters that are at me; with none, and always when it was meant for a person, the place itself (no farther than r), where it strikes nobody who was not there */
+function csT(T, r) { const ok = m => !m.dead && !m.gone && Math.hypot(m.x - P.x, m.z - P.z) < r + 4; if (!T) return null; if (ok(T)) return T; let b = null, bd = 6; if (T.kind === 'wolf') for (const m of alive(T.x, T.z, 6)) { const d = Math.hypot(m.x - T.x, m.z - T.z); if (m.kind === 'wolf' && atMe(m) && ok(m) && d < bd) { bd = d; b = m; } } if (b) return b;
+  const d = Math.hypot(T.x - P.x, T.z - P.z), q = Math.min(1, r / (d || 1)); return { kind: 'spot', dead: true, x: P.x + (T.x - P.x) * q, z: P.z + (T.z - P.z) * q, r: 0.3, hp: 0, max: 1 }; }
 /* where a spell on the ground goes: the place pointed at stays, a foe is followed until it is let go (no farther than r) */
 function csAim(T, r, x, z) { const Q = T && csT(T, r); if (!Q) return [x, z]; const d = Math.hypot(Q.x - P.x, Q.z - P.z), q = Math.min(1, r / (d || 1)); return [P.x + (Q.x - P.x) * q, P.z + (Q.z - P.z) * q]; }
+/* the lightning into the bare ground, when nobody is left there */
+function chainSpot(Q) { const ho = shotOrg(P, LK); SND.play('chain', P.x, P.z); addFx({ t: 'chain', pts: [[ho.x, ho.z, ho.h], [Q.x, Q.z, 0.15]], life: 0.64 }); skAfter(0.05, () => { SND.play('zap', Q.x, Q.z); if (DEC.length < 24) DEC.push({ x: Q.x, z: Q.z, r: 1.5, age: 0, life: 2.6, hot: 0.9, rot: Math.random() * 6, el: 1 }); }); }
 /* another's: begun (their word), then drawn here at the pace of their level */
 function csSee(r) { const e = LIV.ents.get(r[0]), id = SKNET[r[1] - CSB], M = CSM[id]; if (!e || !M || e.dead) return; const ka = e.ka || KA, A = ka[M[0]]; if (A && e.so && e.sh) { if (e.sh[A.r]) e.so.use[A.r] = clock; else livRow(e.so, A.r); } e.anim = 'skill'; e.t = 0; e.qkC = 0;
   e.csM = { id, m: M[0], all: M[1], at: M[2], k: qkOf(e) * ((e.afs | 0) & AF.slow ? 0.7 : 1), t: 0, nw: A && e.sh && e.sh[A.r] ? 1 : 0 }; }
@@ -4678,13 +4686,13 @@ const aimMob = () => nearestMob(1e9, false, true) || nearestMob(Math.max(12, (CC
 function attackBtn() { if (P.dead || heavy()) return; P.pick = null; if (!P.target || P.target.dead) P.target = PV.md && pvNext() || aimMob(); if (P.target) { P.goal = null; P.engage = !NOATK(); } else log('주변에 공격할 대상이 없습니다.'); }
 function useSkill(id) {
   if ((id === 's1' || id === 's2') && RGR() && !arReady()) return;
-  if (P.dead) return; if (id !== 'pot' && !/^s[123]$/.test(id)) { castSk(id); return; } const s = SK[id]; if (s.t > 0) return;
+  if (P.dead) return; if (id !== 'pot' && !/^s[123]$/.test(id)) { castSk(id); return; } const s = SK[id]; if (s.t > 0) return; if (id !== 'pot' && csBusy(id)) return;
   if (id !== 'pot' && !known(id)) { toast(`아직 배우지 않은 스킬입니다 (${SKBOOK[CID]} 필요)`); return; } if (id !== 'pot' && (sbOn('m_stop') || P.dash || P.aim)) return;
   if (id === 'pot') { if (potN() <= 0) { log('체력 물약이 없습니다.'); return; } quaff(hpPick()); return; }
   if (heavy()) return;
   if (P.mp < skMp(SKI[id] || s)) { log('MP가 부족합니다.'); return; }
   if (id === 's2' && CID === 'knight' && !NET) { chainCast(); return; }
-  if (id === 's3' && CID === 'mage' && !NET) { if (csBusy('s3')) return; P.mp -= skMp(SKI.s3); s.t = s.cd; csGo('s3', null, () => { P.sb.s3 = SKI.s3.sb; buffFx('focus'); log(`${SKI.s3.n}: ${SKI.s3.d}`); return P; }); return; }
+  if (id === 's3' && CID === 'mage' && !NET) { P.mp -= skMp(SKI.s3); s.t = s.cd; csGo('s3', null, () => { P.sb.s3 = SKI.s3.sb; buffFx('focus'); log(`${SKI.s3.n}: ${SKI.s3.d}`); return P; }); return; }
   if (id === 's3' && CID !== 'knight') { P.mp -= skMp(SKI.s3); s.t = s.cd; P.sb.s3 = SKI.s3.sb; buffFx(CID === 'mage' ? 'focus' : 'hawk'); log(`${SKI.s3.n}: ${SKI.s3.d}`); if (NET) netSwing('s3', null); return; }
   if (id === 's3') { P.mp -= s.mp; s.t = s.cd; P.buff = 10; P.sb.s3 = 10; buffFx('cry'); log(s.msg); if (NET) netSwing('s3', null); return; }
   if (id === 's2' && CID === 'mage') { const ma = mouseAt(14); if (ma) { let b = null, bd = 3.2; for (const m of alive(ma[0], ma[1], 3.2)) { const d = Math.hypot(m.x - ma[0], m.z - ma[1]); if (d < bd) { bd = d; b = m; } } if (b) P.target = b; } }
@@ -4740,7 +4748,7 @@ function updatePlayer(dt) {
   // (위 줄) 무게 50% 초과: HP 자연 회복 정지 (MP는 82% 이상)
   // auto-buff bar: every buff on it whose mark is on is used again when its effect has run out, while auto battle is on or a monster is near (one per half second)
   /* reuse on a slot with an item (the mark on its corner), auto battle or not: a healing potion below the HP share of the auto battle settings, a buff potion or scroll when its effect has run out */
-  if (!P.dead && !NET && P.anim !== 'skill' && !P.dash && !P.aim && !P.wantSkill && (P.abT = (P.abT || 0) - dt) <= 0) { P.abT = 0.5;
+  if (!P.dead && !NET && (P.anim !== 'skill' || P.cst) && !P.dash && !P.aim && !P.wantSkill && (P.abT = (P.abT || 0) - dt) <= 0) { P.abT = 0.5;
     for (const e in S.ar) { if (!S.ar[e] || !e.startsWith('i:') || !S.qs.includes(e)) continue; const id = e.slice(2), it = IT[id]; if (!it || !have(id)) continue;
       if (it.heal) { if (P.hp < ST.maxHp * au('hp') / 100 && SK.pot.t <= 0) { useItem(id); break; } continue; }
       if (it.bp ? S.bf[it.bp] > 0 || !bpOk(it.bp) : it.use !== 'buff' || S.bss[id] > 0) continue; useItem(id); break; } }
@@ -9564,6 +9572,7 @@ function livMsg(m) {
     case 's': return livSnap(m);
     case 'mh': if (m.pt == null && m.k !== 'arrow' && m.k !== 'fire' && m.v > 0) LIV.took += m.v; return svmBite(m);   /* arrows and bolts land later: neither side counts them here (live.js struck) */
     case 'tn': return tnAns(m);
+    case 'cb': return csBack(SKNET[m.k]);
     case 'pd': { const q = SUM[m.i]; if (q && !q.dead) sumHurt(q, q.hp + 1, null); return; }   /* a summon fallen by the server's count */
     case 'pv': PVH.k = Math.max(0, Math.min(1, +m.k)); PVH.t = clock + (+m.s || 0); return;   /* fighting a player: the druid's own heals are worth k for s seconds */
     case 'fr': return supDone(m); case 'fn': return supNo(m); case 'fh': return supHeal(m); case 'fb': return supBuff(m);
