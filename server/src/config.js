@@ -36,6 +36,8 @@ module.exports = {
   PVP_PURPLE_S: num('PVP_PURPLE_S', 60),        // seconds a name stays purple after striking first
   PVP_PK_PEN: num('PVP_PK_PEN', 3000),          // 성향 lost for killing one who did nothing
   PVP_DMG: num('PVP_DMG', 1),                   // a blow on a player, as a share of the same blow on a monster
+  PVP_AC: num('PVP_AC', 0.5),                     // how often a weapon's blow goes past a player, in percent for each point of AC below zero (0: armour counts for nothing between players)
+  PVP_AC_MAX: num('PVP_AC_MAX', 50),            // ... and never more often than this, in percent
   PVP_HEAL: num('PVP_HEAL', 1),                 // what a druid's heal is worth on one who fought a player within the last 8 seconds (1: not cut, 0.5: half)
   PVP_DROP_LAW: num('PVP_DROP_LAW', 0.01),       // chance one at 성향 0 drops a thing on falling; shrinks in a straight line to 0 at full 라우풀 (+32767)
   PVP_DROP_CHAOS: num('PVP_DROP_CHAOS', 1),     // chance a fallen 카오틱 drops a thing (1: always)

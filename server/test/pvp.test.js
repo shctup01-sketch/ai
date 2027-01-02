@@ -86,6 +86,37 @@ test('a blow is bounded by the striker\'s own cap and softened by the defender\'
   b.def.ev = 30; W.live.R = () => 0.1; const h0 = b.hpE; W.live.pvpHit(a, { L: [[b.id, 50]] }, 130); assert.equal(b.hpE, h0, 'dodged'); assert.equal(last(a, 'pa').v, 0);
 });
 
+test('armour between two people: AC below zero turns a weapon aside, one in a hundred for two points and half at most; magic never', () => {
+  const S = PVP.settings({}), share = (ac, arm) => { let n = 0, i = 0; for (; i < 1000; i++) if (!PVP.blow(50, { ac, ev: 0, dr: 0 }, S, () => (i + 0.5) / 1000, arm)) n++; return n / 10; };
+  for (const [ac, miss] of [[10, 0], [0, 0], [-1, 0.5], [-33, 16.5], [-60, 30], [-100, 50], [-400, 50]]) { assert.equal(share(ac, true), miss, 'AC ' + ac); assert.equal(share(ac, false), 0, 'magic, AC ' + ac); }
+  assert.equal(PVP.blow(50, { ac: -100, dr: 3 }, S, () => 0.9, true), 47, 'one that lands is whole, but for the damage reduction'); assert.equal(PVP.blow(50, { ac: -100 }, PVP.settings({ PVP_AC: '0' }), () => 0, true), 50, 'and it can be put out');
+  assert.equal(PVP.blow(50, null, S, () => 0, true), 50); assert.equal(PVP.blow(50, { ac: NaN }, S, () => 0, true), 50);
+});
+
+test('armour between two people: who strikes with a weapon and who with magic is the server\'s own word', () => {
+  const W = world(), b = W.add('나', 30), t = { n: 100 }; W.live.R = () => 0.2; b.def.ac = -60;   /* 30 in a hundred: 0.2 is a miss for a weapon */
+  const hit = (p, ...L) => { b.hpE = 1e6; p.dmB = null; p.got.length = 0; W.live.pvpHit(p, { L: L.map(k => k === undefined ? [b.id, 20] : [b.id, 20, k]) }, t.n += 5); return p.got.filter(m => m.t === 'pa').map(m => m.v > 0 ? 1 : 0).join(''); };
+  const a = W.add('가', 30), ar = W.add('다', 30), m = W.add('라', 30), d = W.add('마', 30); a.clsS = 'knight'; ar.clsS = 'archer'; m.clsS = 'mage'; d.clsS = 'archer'; d.jobS = 'd';
+  assert.equal(hit(a, 'atk', 's1', undefined, 'm_meteor'), '0000', 'a knight, whatever name the blow bears'); assert.equal(hit(ar, 'atk', 's1', 'a_rain'), '000'); assert.equal(hit(m, 'atk', 's1', undefined), '111'); assert.equal(hit(d, 'atk', 'n_thorn'), '11');
+  assert.equal(last(b, 'ph').v > 0, true); hit(a, 'atk'); assert.equal(last(b, 'ph').v, 0, 'the one struck is told it went past');
+  const land = p => { W.live.R = () => 0.9; assert.equal(hit(p, 'atk'), '1'); W.live.R = () => 0.2; };   /* only a blow that landed can let the spell burst */
+  a.mgS = 'm_meteor'; a.mgP = null; assert.equal(hit(a, 'm_meteor', 'm_meteor', 'm_meteor', 'm_meteor'), '1000', 'the spell on the sword is magic, but bursts no oftener than it can');
+  a.mgP = null; let n = 0; for (let i = 0; i < 100; i++) { land(a); if (i % 5 === 4) n += +hit(a, 'm_meteor'); } assert.equal(n, 20, 'every honest burst');
+  a.mgS = 'm_pillar'; a.mgP = null; n = 0; for (let i = 0; i < 100; i++) { land(a); if (i % 5 === 4) n += [...hit(a, 'm_pillar', 'm_pillar', 'm_pillar', 'm_pillar')].filter(c => c === '1').length; } assert.equal(n, 80);
+});
+
+test('armour between two people: a blow that goes past still begins the fight, drags nobody and lets no spell burst; the dodge is a roll of its own', () => {
+  const W = world(), a = W.add('가', 30), b = W.add('나', 30); a.clsS = 'knight'; b.def.ac = -60; W.live.R = () => 0.2; W.live.ticket = () => true; let drag = 0; W.live.chained = () => { drag++; };
+  W.live.pvpHit(a, { L: [[b.id, 50, 'atk', 1]] }, 100); assert.equal(b.hpE, 500); assert.equal(drag, 0); assert.equal(a.pk, 1, 'purple'); assert.equal(last(b, 'ph').v, 0); assert.equal(last(a, 'pa').v, 0);
+  W.live.pvpHit(a, { L: [[b.id, 50, 'atk', 2]] }, 101); assert.equal(last(a, 'pa').w, undefined); W.live.R = () => 0.5; W.live.pvpHit(a, { L: [[b.id, 50, 'atk', 1]] }, 102); assert.equal(drag, 1); assert.ok(b.hpE < 500); W.live.pvpHit(a, { L: [[b.id, 50, 'atk', 2]] }, 103); assert.equal(last(a, 'pa').w, 1);
+  const S = PVP.settings({}), go = (...r) => PVP.blow(50, { ac: -60, ev: 20 }, S, () => r.shift(), true); assert.equal(go(0.1), 0); assert.equal(go(0.3, 0.2), 0); assert.equal(go(0.3, 0.4), 50);
+});
+
+test('the share the character window shows is the one the server rolls', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../../rpg/index.html'), 'utf8'), f = /const acPk = ac => ([^;]+);/.exec(src)[1], S = PVP.settings({});
+  for (const lv of [16, 20, 30, 45, 70]) for (let ac = -2; ac > -170; ac--) { const q = { cap: 1, lvS: lv, def: {} }; Live.prototype.defs.call({}, q, { ac }); assert.equal(new Function('ac', 'S', 'return ' + f)(ac, { lv }), Math.floor(PVP.acMiss(q.def.ac, S)), lv + ' ' + ac); }
+});
+
 test('killing one who did nothing: the killer turns 카오틱 and it is saved; killing a 카오틱 costs nothing', () => {
   const W = world(), a = W.add('가', 30), b = W.add('나', 30); W.live.R = () => 0.99; b.hpE = 30;
   W.live.pvpHit(a, { L: [[b.id, 40]] }, 100);

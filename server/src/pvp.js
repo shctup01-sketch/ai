@@ -30,7 +30,7 @@ const clampAl = v => Math.max(-AL_MAX, Math.min(AL_MAX, Math.round(+v || 0)));
 
 function settings(cfg) { cfg = cfg || {}; const n = (k, d) => { const v = +cfg[k]; return Number.isFinite(v) ? v : d; };
   return { on: String(cfg.PVP == null ? '1' : cfg.PVP) !== '0', minLv: Math.max(1, n('PVP_MIN_LV', 16)), purple: Math.max(5, n('PVP_PURPLE_S', 60)), pkPen: Math.max(1, n('PVP_PK_PEN', 3000)),
-    dmg: Math.max(0, Math.min(2, n('PVP_DMG', 1))), range: 18, heal: Math.max(0, Math.min(1, n('PVP_HEAL', 1))), healT: 8, dropLaw: Math.max(0, Math.min(1, n('PVP_DROP_LAW', 0.01))), dropChaos: Math.max(0, Math.min(1, n('PVP_DROP_CHAOS', 1))),
+    dmg: Math.max(0, Math.min(2, n('PVP_DMG', 1))), ac: Math.max(0, Math.min(1, n('PVP_AC', 0.5))), acMax: Math.max(0, Math.min(80, n('PVP_AC_MAX', 50))), range: 18, heal: Math.max(0, Math.min(1, n('PVP_HEAL', 1))), healT: 8, dropLaw: Math.max(0, Math.min(1, n('PVP_DROP_LAW', 0.01))), dropChaos: Math.max(0, Math.min(1, n('PVP_DROP_CHAOS', 1))),
     expLoss: Math.max(0, Math.min(0.5, n('PVP_EXP_LOSS', 0.05))), expChaos: Math.max(0, Math.min(0.5, n('PVP_EXP_LOSS_CHAOS', 0.1))), expFull: Math.max(0, Math.min(0.5, n('PVP_EXP_LOSS_FULL', 0.15))), hunt: Math.max(0, n('PVP_HUNT_GAIN', 1)) }; }
 
 // the name others see: 2 카오틱, 1 보라, 0 평범
@@ -44,8 +44,10 @@ const afterKill = (al, victimStatus, S) => victimStatus ? clampAl(al) : clampAl(
 const afterHunt = (al, T, S, part) => clampAl((+al || 0) + Math.max(1, Math.round((T.lv || 1) * (T.boss ? 10 : 1) * S.hunt * (part || 1))));   /* part: one's part of a kill shared by a party */
 // the chance that one who falls drops something: 카오틱 dropChaos (always), full 라우풀 never, between them dropLaw at 0 shrinking in a straight line to 0 at the top
 const dropChance = (al, S) => al < 0 ? S.dropChaos : al >= AL_MAX ? 0 : S.dropLaw * (1 - al / AL_MAX);
-// does the blow land, and for how much: the defender's dodge (EV, a percent) and damage reduction as the server holds them
-function blow(v, def, S, R) { def = def || {}; if (R() * 100 < Math.min(60, def.ev || 0)) return 0; return Math.max(1, Math.round(v * S.dmg) - (def.dr || 0)); }
+// armour between two people: a weapon's blow on one whose AC is below zero goes past once in a hundred for every two points of it, never more than half the time. Magic asks nothing of armour
+const acMiss = (ac, S) => Math.min(S.acMax, Math.max(0, -(+ac || 0)) * S.ac);
+// does the blow land, and for how much: the defender's dodge (EV, a percent), against a weapon (arm) the armour too, and the damage reduction as the server holds them
+function blow(v, def, S, R, arm) { def = def || {}; if (R() * 100 < Math.min(60, def.ev || 0)) return 0; if (arm && def.ac < 0 && R() * 100 < acMiss(def.ac, S)) return 0; return Math.max(1, Math.round(v * S.dmg) - (def.dr || 0)); }
 
 // who began a fight between two players, kept by character (leaving the world and coming back changes nothing). strike: a strikes b (open: b is 카오틱 or 보라 just now) - returns whether a may do so without blame.
 //  by struck first. The other may strike back until W seconds after by's last blow (t): only by's own blows hold that open, so following one who has long stopped, a tap a minute, is a new fight of one's own.
@@ -78,4 +80,4 @@ function fall(d, S, R) { const sv = d._sv = d._sv || {}, al = +sv.al || 0, out =
       out.drop = { id: b.id, n, e }; } }
   if (out.exp || out.drop) sv.gs = (sv.gs || 0) + 1; return out; }
 
-module.exports = { Fights, settings, status, step, afterKill, afterHunt, dropChance, expShare, blow, fall, mayFall, mayLie, clampAl, AL_MAX };
+module.exports = { Fights, settings, status, step, afterKill, afterHunt, dropChance, expShare, acMiss, blow, fall, mayFall, mayLie, clampAl, AL_MAX };
