@@ -9584,7 +9584,7 @@ function livSnap(m) {
   if (m.mr) for (const id of m.mr) svmGone(id); if (m.ma) for (const r of m.ma) svmAdd(r); if (m.mu) for (const r of m.mu) svmUpd(r);
   if (m.r) for (const id of m.r) livRemove(id);
   if (m.a) for (const r of m.a) livAdd(r);
-  if (m.u) for (const r of m.u) { const e = LIV.ents.get(r[0]); if (e) livPut(e, r[5], r[1] / 100, r[2] / 100, r[3] & 7, r[4]); }
+  if (m.u) for (const r of m.u) { const e = LIV.ents.get(r[0]); if (e) lvPut(e, r[5], r[1] / 100, r[2] / 100, r[3] & 7, r[4]); }
   if (m.c) for (const r of m.c) { const e = LIV.ents.get(r[0]); if (e) { const now = performance.now(), L = e.q[e.q.length - 1]; e.cq.push({ s: r[4] == null ? L ? L.s : 0 : lvTime(e, r[4], now), by: now + 900, r }); if (e.cq.length > 12) e.cq.shift(); } }   /* a spell is seen when the one who casts it is seen casting */
 }
 // ---- 다른 드루이드의 소환수: 서버는 어떤 것이 함께 있는지(ap.su)만 알려 주고, 걷고 무는 모습은 이 기기가 주인을 따라 그린다 (통신이 늘지 않는다). 피해나 체력은 없는 그림일 뿐이다
@@ -9606,10 +9606,10 @@ function livAdd(r) {
   const [id, nm, ap, x0, z0, d, a, tm] = r, x = x0 / 100, z = z0 / 100, old = LIV.ents.get(id);
   const type = CHL && CHL[ap.lk] ? ap.lk : (CHL && CHL.knight_m ? 'knight_m' : ap.lk), ly = (WPN && WPN.chars && WPN.chars[type] ? ap.ly.filter(i => (WPN.chars[type].items || []).indexOf(i) >= 0) : []);
   const mor = MORF[ap.mo] ? ap.mo : '', bk = mor ? 1 : 0;
-  if (old) { livPut(old, tm, x, z, d & 7, a);   /* the same row may tell of a step too, and that is not told again */ old.sp = lvPct(ap.sp); old.pk = ap.pk | 0; old.lw = ap.lw | 0; old.su = ap.su || ''; old.pxf = ap.px ? 1 : 0; old.afs = ap.af | 0; const was = old.bk; if (was && !bk) old.mo0 = old.mor; old.mor = mor; old.bk = bk; old.name = nm; old.lv = ap.lv; old.gd = ap.gd; old.ttl = ap.ttl; old.fr = ap.fr || ''; if (was !== bk || old.type !== type || old.ly.join() !== ly.join()) { old.type = type; old.ly = ly; old.sh = null; livSheet(old); } return; }
+  if (old) { lvPut(old, tm, x, z, d & 7, a);   /* the same row may tell of a step too, and that is not told again */ old.sp = lvPct(ap.sp); old.pk = ap.pk | 0; old.lw = ap.lw | 0; old.su = ap.su || ''; old.pxf = ap.px ? 1 : 0; old.afs = ap.af | 0; const was = old.bk; if (was && !bk) old.mo0 = old.mor; old.mor = mor; old.bk = bk; old.name = nm; old.lv = ap.lv; old.gd = ap.gd; old.ttl = ap.ttl; old.fr = ap.fr || ''; if (was !== bk || old.type !== type || old.ly.join() !== ly.join()) { old.type = type; old.ly = ly; old.sh = null; livSheet(old); } return; }
   const e = { kind: 'pc', live: 1, afs: ap.af | 0, su: ap.su || '', pk: ap.pk | 0, lw: ap.lw | 0, pxf: ap.px ? 1 : 0, ac: 10, mor, bk, id, type, ly, name: nm, lv: ap.lv, gd: ap.gd, ttl: ap.ttl, fr: ap.fr || '', x, z, dir: d & 7, anim: 'idle', t: 0, f: 0, hp: 1, max: 1, r: 0.3, dead: false, sh: null, ka: null,
     code: -1, sp: lvPct(ap.sp), spd: 0, wa: { r: 0, ms: 120, loop: 1, n: 8 } };
-  lvNew(e, x, z); livSheet(e); livAnim(e, a); livPut(e, tm, x, z, d & 7, a); e.q[0].on = 1; LIV.ents.set(id, e); others.push(e);
+  lvNew(e, x, z); livSheet(e); livAnim(e, a); lvPut(e, tm, x, z, d & 7, a); e.q[0].on = 1; LIV.ents.set(id, e); others.push(e);
 }
 const lvPct = v => v > 0 ? Math.max(0.3, Math.min(4, v / 100)) : 1;
 // anim: code (0-7) + attack count (3 bits) so every swing of a remote auto-attack plays, not only the first
@@ -9754,7 +9754,7 @@ const LVT = 100000, LVN = 48, lvNow = () => Math.round(performance.now()) % LVT;
 const lvNew = (e, x, z) => { e.q = []; e.of = e.o0 = e.o1 = null; e.oT = 0; e.nd = new Float32Array(LVN).fill(230); e.ni = 0; e.D = 240; e.rt = 0; e.ex = e.ez = 0; e.xp = 0; e.wph = 0; e.cq = []; e.x = x; e.z = z; };
 /* the time tm of that device on a line that does not go round: the one nearest to what it must be there by now */
 const lvTime = (e, tm, now) => { const w = now - e.of; return tm == null ? w : w + (((tm - w) % LVT) + LVT * 1.5) % LVT - LVT / 2; };
-function livPut(e, tm, x, z, d, a) { const now = performance.now(), q = e.q, L = q[q.length - 1]; if (e.of == null) { e.of = e.o0 = e.o1 = now - (tm == null ? now : tm); e.oT = now; }
+function lvPut(e, tm, x, z, d, a) { const now = performance.now(), q = e.q, L = q[q.length - 1]; if (e.of == null) { e.of = e.o0 = e.o1 = now - (tm == null ? now : tm); e.oT = now; }
   let s = lvTime(e, tm, now), late = now - s; if (Math.abs(late - e.of) > 2500) { const k = late - e.of; for (const r of q) r.s -= k; for (const c of e.cq) c.s -= k; e.rt -= k; e.of = e.o0 = e.o1 = late; }   /* another clock, or the line was dead for a while: on from here */
   if (now - e.oT > 15000) { e.o0 = e.o1; e.o1 = late; e.oT = now; } else if (late < e.o1) e.o1 = late; e.of = Math.min(e.o0, e.o1);   /* the quickest of the last half a minute */
   if (!L) { q.push({ s, x, z, d, a, on: 0, j: 1 }); e.rt = s - e.D; return; }
