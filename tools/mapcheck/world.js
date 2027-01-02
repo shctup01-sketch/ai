@@ -48,6 +48,9 @@ function finish(k) {
 }
 const must = (k, f) => !k.soft && k.parts.length > 0 && !R.LOOSE.test(k.b) && (k.tree || k.t * f >= R.TALL || (k.t * f >= R.LOW && k.w * f >= R.WIDE));
 
+// 땅 자료(o_*.bin)가 아니라 게임 화면이 스스로 세우는 것: 함께 켜는 화톳불과 길가의 화로 (rpg/index.html 의 BONF.p, BFR.road. 막힌 칸은 tools/world/bonfire_feet.py 가 찍는다)
+function onPage(f) { if (!fs.existsSync(f)) return []; const s = fs.readFileSync(f, 'utf8'), b = /const BONF = \{ p: (\[[^\]]*\])/.exec(s), r = /road: (\[\[.*?\]\])/.exec(s); return (b ? [['bonfire', ...JSON.parse(b[1])]] : []).concat(r ? JSON.parse(r[1]).map(q => ['harben_141', q[0], q[1]]) : []); }
+
 class World {
   constructor(dir, cache) {
     this.dir = dir; const rd = f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); this.W = rd('world.json'); this.J = rd('props.json');
@@ -55,6 +58,7 @@ class World {
     this.cache = cache; this.S = S; this.sb = fs.existsSync(path.join(cache, 'sprites.bin')) ? fs.readFileSync(path.join(cache, 'sprites.bin')) : null;
     this.K = Object.entries(this.J.props).map(([n, p]) => { const k = kind(n, p, F, S[n]); const s = S[n]; if (s && s[1]) { k.m = { o: s[0], nx: s[1], nz: s[2], x0: p.s[5] / (p.ppm || R.PPM), z0: p.s[6] / ((p.ppm || R.PPM) * R.SP) }; k.front = s[3]; } return k; });
     this.d = new Map(); this.o = new Map();
+    this.put = new Map(); for (const [n, x, z] of onPage(path.join(dir, '../index.html'))) { const q = n === 'bonfire' ? kind(n, { b: n, c: 'stone', t: 1.5, s: [0, 0, 0, 1, 1, 0, 0], rad: 1.25, jit: 0 }, {}) : this.K[Object.keys(this.J.props).indexOf(n)]; if (!q) continue; const k = Math.floor(x / B) + '_' + Math.floor(z / B), L = this.put.get(k) || []; this.put.set(k, L); L.push({ k, i: -1, p: -1, q, x, z, f: 1 }); }
     const tj = path.join(dir, '../town/town.json'), gp = path.join(dir, '../town/grid.png'); this.town = null;
     if (this.W.old && fs.existsSync(tj) && fs.existsSync(gp)) this.town = this.readTown(JSON.parse(fs.readFileSync(tj, 'utf8')), readPng(fs.readFileSync(gp)));
   }
@@ -63,7 +67,7 @@ class World {
     return { GM, A, spawn: T.spawn && T.spawn.hero }; }
   has(bi, bj) { return !!this.W.blocks[bi + '_' + bj]; }
   cells(k) { let a = this.d.get(k); if (a === undefined) { const f = path.join(this.dir, `d_${k}.png`); a = null; if (fs.existsSync(f)) { const p = readPng(fs.readFileSync(f)); if (p.w !== N || p.h !== N) throw new Error(`d_${k}.png: ${N} x ${N} 이 아니다`); a = p; } this.d.set(k, a); } return a; }
-  things(k) { let L = this.o.get(k); if (L) return L; L = []; const f = path.join(this.dir, `o_${k}.bin`), [bi, bj] = k.split('_').map(Number); this.o.set(k, L); if (!fs.existsSync(f)) return L; const b = fs.readFileSync(f);
+  things(k) { let L = this.o.get(k); if (L) return L; L = (this.put.get(k) || []).slice(); const f = path.join(this.dir, `o_${k}.bin`), [bi, bj] = k.split('_').map(Number); this.o.set(k, L); if (!fs.existsSync(f)) return L; const b = fs.readFileSync(f);
     for (let i = 0; i + 5 < b.length; i += 6) { const p = b.readInt16LE(i), a = b.readInt16LE(i + 2), c = b.readInt16LE(i + 4), q = this.K[p]; if (!q) { (this.bad = this.bad || []).push([k, i / 6, p]); continue; } L.push({ k, i: i / 6, p, q, x: bi * B + a / 16, z: bj * B + c / 16, f: scale(q.j, a, c, bi, bj) }); }
     return L; }
   rgb(k) { const f = path.join(this.cache, `g_${k}.rgb`); return fs.existsSync(f) ? fs.readFileSync(f) : null; }
