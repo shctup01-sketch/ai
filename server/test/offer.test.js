@@ -35,3 +35,10 @@ test('no page waits for what the whole server sees once a week, nor for what a k
   const P = o.pages(); for (const [n, , L] of P) for (const id of L) assert.ok(from(n, id, () => 1), n + ' ' + id); const was = RG.SET.sh;
   try { RG.SET.sh = [80, 20, 0]; RG.SET.v++; const Q = o.pages(); let less = 0; for (const [n, , L] of Q) { less += P.find(p => p[0] === n)[2].length - L.length; for (const id of L) assert.ok(from(n, id, (z, k) => RG.classOf(RG.idOf(z), k) !== 2 || RG.lists(z).slice(0, 2).every(l => !l.length)), n + ' ' + id); } assert.ok(less > 0); } finally { RG.SET.sh = was; RG.SET.v++; } });
 test('a page that is full by what was given before is written down when it is looked at', () => { const t = rig([]), [n, , L] = t.o.pages()[0]; t.d.of = { i: L.slice(), p: [], w: '' }; assert.equal(t.o.op_ofsee(t.d).r.P.find(p => p[0] === n)[3], 1); assert.deepEqual(t.d.of.p, [n]); assert.ok(t.o.op_offr(t.d, { n }).r); });
+
+test('a press too many on the question of giving goes nowhere, and one on the fire gives once', () => {
+  const C = fs.readFileSync(path.join(__dirname, '../../rpg/codex.js'), 'utf8'), P = fs.readFileSync(path.join(__dirname, '../../rpg/index.html'), 'utf8');
+  assert.match(C, /window\.cdxAct = function \(k\) \{ if \(performance\.now\(\) - \(OF\.cl \|\| -1e9\) < 450\) return;/);
+  assert.equal((C.match(/OF\.ask = null; OF\.cl = performance\.now\(\);/g) || []).length, 2);   // given, and not given
+  assert.match(P, /BFR\.busy = 0; BFR\.nx = performance\.now\(\) \+ 900;/); assert.match(P, /BFR\.busy \|\| performance\.now\(\) < \(BFR\.nx \|\| 0\)/);
+});
