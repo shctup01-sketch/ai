@@ -90,7 +90,7 @@ class Trial {
         this.run("UPDATE trades_log SET a = '' WHERE a = ?", c.cid); this.run("UPDATE trades_log SET b = '' WHERE b = ?", c.cid);
         this.run('DELETE FROM alert_memo WHERE alert IN (SELECT n FROM alerts WHERE instr(target, ?) > 0)', c.cid); this.run('DELETE FROM alerts WHERE instr(target, ?) > 0', c.cid);
         for (const s of this.rows('SELECT cid, v FROM stalls WHERE srv = ? AND instr(v, ?) > 0', c.srv, c.nm)) { const v = JSON.parse(s.v); let did = 0; for (const h of v.h || []) for (const w of [' → ', ' ← ']) if (typeof h.t === 'string' && h.t.endsWith(w + c.nm)) { h.t = h.t.slice(0, -c.nm.length) + '모험가'; did = 1; } if (did) this.run('UPDATE stalls SET v = ? WHERE cid = ?', JSON.stringify(v), s.cid); } }
-      for (const T of ['dx', 'dx_day', 'hunt_day', 'invite_use', 'tokens', 'chars']) this.run(`DELETE FROM ${T} WHERE acc = ?`, id);
+      for (const T of ['dx', 'dx_day', 'hunt_day', 'bonfire_day', 'invite_use', 'tokens', 'chars']) this.run(`DELETE FROM ${T} WHERE acc = ?`, id);
       this.run("UPDATE audit SET target = '(탈퇴한 계정)' WHERE target = ? AND action LIKE 'account.%'", id);
       this.run('DELETE FROM accounts WHERE id = ?', id); this.run("INSERT INTO trial_meta (k, v) VALUES ('left', 1) ON CONFLICT (k) DO UPDATE SET v = v + 1");
     });
