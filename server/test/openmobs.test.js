@@ -7,11 +7,13 @@ const RPG = path.join(__dirname, '../../rpg'), SHARED = path.join(__dirname, '..
 test('every monster the server puts on the open land, every form and every summon has its sheets in the published game', () => {
   const O = open(RPG), T = new Terrain(RPG), W = T.world, { X, ev, file } = page(); X.__w = JSON.parse(file('world/world.json')); X.__p = JSON.parse(file('world/props.json')); ev('wInit(window.__w, window.__p)');
   const spr = JSON.parse(ev('JSON.stringify(Object.fromEntries(Object.keys(MT).map(k => [k, MT[k].spr])))')), pets = JSON.parse(ev(`JSON.stringify(Object.keys(PETD).flatMap(k => PETD[k].spr ? [PETD[k].spr] : ['pet_' + k + '_a', 'pet_' + k + '_b']))`)), forms = JSON.parse(ev('JSON.stringify(Object.keys(MORF))'));
+  for (const r in W.add || {}) { const mt = J(`world/${r}.json`).mt || {}; for (const k in mt) if (mt[k].spr) spr[k] = mt[k].spr; }   /* monsters a region brings with it */
   const kinds = new Set(new Wild(T, { salt: 's' }).fixed.map(s => s.type)); for (const z of W.zones) for (const k of [...(z.m || []), ...((z.ag || {}).m || []), ...((z.ag || {}).o || [])]) kinds.add(k); for (const q of [...(W.fauna || []), ...(W.bosses || [])]) kinds.add(q[0]);
   assert.ok(kinds.size > 30 && forms.length > 20 && pets.length > 5, [kinds.size, forms.length, pets.length].join());
   assert.deepEqual([...kinds, ...forms].filter(k => !O.keep.includes(spr[k])), []); assert.deepEqual(pets.filter(s => !O.keep.includes(s)), []); assert.deepEqual(O.keep.filter(s => !MOB[s]), []);
   /* the files themselves, where they are checked out: each sheet of the list, whole or cut into its directions */
   for (const s of O.keep) { const d = path.join(RPG, MOB[s].dir || `mobs/${s}/`); if (!fs.existsSync(path.join(d, 'port.webp'))) continue; const L = fs.readdirSync(d);
+    if (MOB[s].pg) { for (const q of ['', 'm']) { const e = path.join(d, q), B = JSON.parse(fs.readFileSync(path.join(e, 'boss.json'), 'utf8')), on = new Set(fs.readdirSync(e)); for (const a in MOB[s].ka) { const F = Object.values((B.motions[MOB[s].ka[a].m] || { files: {} }).files).flat(); assert.ok(F.length >= 8, `${s} ${a}`); for (const f of F) assert.ok(on.has(f), `${s} ${q} ${f}`); } } continue; }   /* one laid on sheets by movement and direction (boss.json), for computers and in m/ for phones */
     for (const a in MOB[s].ka) { const r = MOB[s].ka[a].r; assert.ok(L.some(f => new RegExp(`^${r}(s|_\\d)?\\.webp$`).test(f)), `${s} ${a}`); } }
 });
 

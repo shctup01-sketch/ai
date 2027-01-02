@@ -115,7 +115,7 @@ class Wild {
     if (w) { m.x = w[0]; m.z = w[1]; m.st = 'home'; m.inn = 1; }   /* inn: still walking in */
     if (rd) { m.raid = rd; m.dm = rd.dm; m.rb = new Map(); m.cbT = 0; m.lastT = 0; m.rT = 0; m.swT = 0; m.enr = 0; m.ret = 0; const Z = this.T.zoneAt(x, z); m.far = !BR.on ? 0 : (BR.of || {})[type] || (Z && Z.k === 4 ? BR.cave : BR.field); }   /* a boss is a fight for many (raidOf in the game's table) */
     if (rd && s.boss) { m.cool = BORN; m.seeT = m.swT = this.now() / 1000 + BORN; }   /* those beside it have a moment to step back: until then it heeds nobody by itself and strikes nobody */
-    s.mob = m; this.mobs.set(m.id, m); if (s.Z && s.Z.rise || s.boss) this.rise(m, x, z); if (s.boss && this.onBoss) this.onBoss(s.type, 'spawn'); return m;
+    s.mob = m; this.mobs.set(m.id, m); if (s.Z && s.Z.rise || s.boss && this.pg) this.rise(m, x, z); if (s.boss && this.onBoss) this.onBoss(s.type, 'spawn'); return m;
   }
   // ---- who is where, in 16 m squares, rebuilt each tick: a crowd in one place must not cost players x monsters
   grid(ps) { const g = new Map(), C = SF.C; let i = 0; for (const q of ps) { q._i = i++; const k = Math.floor(q.x / 100 / C) * 65536 + Math.floor(q.z / 100 / C); let L = g.get(k); if (!L) g.set(k, L = []); L.push(q); } this.pg = g; this.pset = new Set(ps); }
