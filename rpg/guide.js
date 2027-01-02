@@ -28,6 +28,13 @@ window.GU_MAKE = A => {
     buy: '루엔이 제법 모였구려. 마을 상인에게 그대가 입을 만한 것이 있소.',
     ench: '강화 주문서가 있구려. 무기는 +6, 방어구는 대개 +4까지 깨지지 않소. 거기까지만 바르시오.',
     heavy: '짐이 너무 무겁소. 더 무거우면 칼도 못 드오. 필요 없는 것은 마을 상인에게 파시오.',
+    swbuy: '신속 물약을 하나 사 두시오. 마시면 5분 동안 몸이 빨라진다오. 마을 상인이 파오.',
+    swift: '신속 물약을 마셔 보시오. 5분 동안 손도 발도 빨라진다오. 가방에서 물약을 누르고 마시면 되오.', swiftM: '신속 물약을 마셔 보시오. 5분 동안 걸음이 빨라진다오. 가방에서 물약을 누르고 마시면 되오.',
+    swift2: '몸이 한결 가볍지 않소? 단축 칸에 끌어다 놓으면 싸우다가도 바로 마실 수 있소.',
+    pxbuy: '밤에는 들판이 캄캄하오. 마을 상인에게서 빛나는 픽시요정을 하나 데려가시오.',
+    pixie: '많이 어둡구려. 가방을 열어 픽시요정을 불러내시오. 곁을 날며 앞을 환히 비춰 준다오.',
+    pixie2: '수명은 모두 두 시간이오. 쉬는 동안에는 줄지 않으니, 날이 밝거든 가방에서 다시 눌러 쉬게 하시오.',
+    pxrest: '날이 밝았구려. 픽시는 이제 쉬게 하시오. 그래야 다음 밤에 또 쓸 수 있소.',
     early: '거기 몬스터는 아직 이르오. 지금은 이쪽이 그대에게 맞소.',
     dead: '괜찮소. 15레벨까지는 쓰러져도 잃는 것이 없소. 다시 일어나시오.',
     pvp: '하나 일러두겠소. 16레벨부터는 다른 사람도 그대에게 칼을 겨눌 수 있소.', pvp2: '이제부터는 다른 사람이 덤빌 수 있소. 쓰러지면 지닌 물건을 떨어뜨릴 수도 있으니 조심하시오.',
@@ -72,7 +79,7 @@ body:not(.pc) #gub { top: 47px; left: 46.5%; max-width: 54vw; min-height: 92px; 
   function place() { if (!talk) return; const n = loren(); let up = 0; if (n && hyp(n.x - P.x, n.z - P.z) < 13) { const r = A.scr(n.x, n.z, 2.15), w = bub.offsetWidth / 2 + 10, h = bub.offsetHeight + (document.body.classList.contains('pc') ? 62 : 48); if (r[0] > w && r[0] < innerWidth - w && r[1] > h + 24 && r[1] < innerHeight * 0.72) { up = 1; bub.style.left = r[0].toFixed(0) + 'px'; bub.style.top = (r[1] - h).toFixed(0) + 'px'; } }
     if (!up) { bub.style.left = bub.style.top = ''; } bub.classList.toggle('up', !!up); }
   const light = el => { if (el === hiEl) return; if (hiEl) hiEl.classList.remove('gu-hi'); hiEl = el || null; if (hiEl) hiEl.classList.add('gu-hi'); };
-  gl.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); if (!G) return; Q.length = 0; if (G.say) tell(G.say, { again: 1 }); else Q.push({ t: G.t + '.' }); hush(); L.at = -9; });
+  gl.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); if (!G) return; Q.length = 0; if (G.k && line(G.k)) tell(G.k, { again: 1 }); else Q.push({ t: G.t + '.' }); hush(); L.at = -9; });
 
   // ---- 지금 할 일
   const lvOf = m => MT[m.type] ? MT[m.type].lv : 99, want = () => { let w = null; for (const z of A.tpFields()) if (z.lv <= A.S.lv) w = z; return w; };
@@ -94,6 +101,10 @@ body:not(.pc) #gub { top: 47px; left: 46.5%; max-width: 54vw; min-height: 92px; 
   const bagEl = () => document.querySelector('#hud [data-open="bag"]');
   const inDlg = () => $('modal').classList.contains('on'), btn = q => inDlg() ? document.querySelector('#dlg ' + q) : null;
   const pct = () => { const n = A.need(A.S.lv); return n > 0 ? Math.floor(cl(A.S.exp / n, 0, 0.99) * 100) : 0; };
+  /* 한 번 권하고, 하지 않으면 잠시 뒤 물러난다: 다음 할 일을 막지 않게 */
+  const OFD = {}, offer = (k, sec) => { const q = MC + k; if (OFD[q] == null) OFD[q] = A.clock; return A.clock - OFD[q] < sec; }, on = k => !!G && G.k === k; let dayAt = -1;
+  /* 가방 속 물건 하나를 쓰기까지: 가방 단추 → 그 물건 → 쓰는 단추 */
+  const useEl = id => { const i = A.S.bag.findIndex(b => b && b.id === id); return btn(`[data-a="use_${id}"]`) || btn(`[data-a="sel_${i < 0 ? 'c_' + id : 'b' + i}"]`) || (inDlg() ? null : bagEl()); };
   /* 돌려주는 것: k 말, t 적어 둘 글, to 길 끝(x, z, h 높이, m 몬스터), el 빛낼 단추, q 조용히(길 없이) */
   function goal() { const S = A.S, D = mem().d, Z = A.ZN, safe = !!(Z && Z.safe), lv = S.lv, pots = A.potN(), fight = A.fighting(), caster = A.NOATK();
     if (P.dead) return lv < 16 ? { k: 'dead', t: '마을에서 다시 일어나기' } : null;
@@ -107,6 +118,17 @@ body:not(.pc) #gub { top: 47px; left: 46.5%; max-width: 54vw; min-height: 92px; 
     if (pots < 15 && S.gold >= 600) return { k: 'pot', t: `마을 상인에게서 체력 물약 사기${home}`, ...shop('[data-a="sb_hp1_10"]') };
     { const g = wear(); if (g) return g; }
     if (safe) { const id = D.fight || lv > 2 ? buyId() : null; if (id) { const m = npc('merchant'); return { k: 'buy', t: `마을 상인에게서 ${josa2(`‘${IT[id].n}’`, '을')} 사기 (${fmt(IT[id].pr)} 루엔)`, to: m, el: btn(`[data-a="sb_${id}_1"]`) || btn(`[data-a="st_${IT[id].k === 'wpn' ? 'wpn' : 'arm'}"]`) }; } }
+    /* 밤의 픽시: 부르는 법, 쉬게 하는 법 */
+    const pxo = !!(S.pixie && S.pixie.on && have('pixie1') > 0), px = have('pixie1') > 0 ? 'pixie1' : have('pixie') > 0 ? 'pixie' : '', dark = A.NL > 0.6; dayAt = A.NL >= 0.04 ? -1 : dayAt < 0 ? A.clock : dayAt;
+    if (pxo && !D.pixie) { done('pixie'); tell('pixie2'); } else if (!pxo && D.pixie) done('pxrest');
+    if (!D.pixie && dark && px && !safe && (!fight || on('pixie')) && offer('pixie', 60)) return { k: 'pixie', t: `가방을 열어 ${josa2(`‘${IT.pixie.n}’`, '을')} 불러내기`, el: useEl(px), q: 1 };
+    if (pxo && !D.pxrest && dayAt >= 0 && A.clock - dayAt > 3 && offer('pxrest', 60)) return { k: 'pxrest', t: '가방을 열어 픽시 쉬게 하기', el: useEl('pixie1'), q: 1 };
+    if (!D.pixie && dark && !px && safe && lv >= 3 && S.gold >= IT.pixie.pr * 1.25 + 600 && offer('pxbuy', 90)) return { k: 'pxbuy', t: `마을 상인에게서 ${josa2(`‘${IT.pixie.n}’`, '을')} 사기 (${fmt(IT.pixie.pr)} 루엔)`, to: npc('merchant'), el: btn('[data-a="sb_pixie_1"]') || btn('[data-a="st_use"]') };
+    /* 신속 물약: 사는 법, 마시는 법 */
+    if (!D.swift && S.bf && S.bf.s > 0) { done('swift'); tell('swift2'); }
+    if (!D.swift && D.fight && lv >= 3) { const k = caster ? 'swiftM' : 'swift', n = IT.ps.n;
+      if (have('ps') > 0) { if (D.auto && !safe && (!fight || on(k)) && offer('swift', 60)) return { k, t: `가방을 열어 ${josa2(`‘${n}’`, '을')} 마시기`, el: useEl('ps'), q: 1 }; }
+      else if (safe && S.gold >= IT.ps.pr * 1.25 + 600 && offer('swbuy', 90)) return { k: 'swbuy', t: `마을 상인에게서 ${josa2(`‘${n}’`, '을')} 사기 (${fmt(IT.ps.pr)} 루엔)`, to: npc('merchant'), el: btn('[data-a="sb_ps_1"]') || btn('[data-a="st_use"]') }; }
     if (!D.ench && lv >= 3 && !fight && (have('scrW') > 0 || S.scrW > 0)) { if (S.eq && S.eq.wpn && (S.eq.wpn.en || 0) > 0) done('ench'); else return { k: 'ench', t: '무기에 강화 주문서 바르기', el: inDlg() ? null : bagEl(), q: 1 }; }
     // 어느 땅으로
     const at = here && here.n, okHere = here && (here.n === w.n || here.lv <= lv && lv <= (here.hi || here.lv + 4) && w.lv > lv);
