@@ -7,7 +7,7 @@ const taut = Q => { const H = []; for (const p of Q) { while (H.length > 1) { co
 // fewer corners: none that lies nearer than e to the line without it
 const calm = (L, e) => { if (L.length < 3) return L; const a = L[0], b = L[L.length - 1]; let m = 0, k = 0; for (let i = 1; i < L.length - 1; i++) { const d = Math.abs(L[i][1] - (a[1] + (b[1] - a[1]) * (L[i][0] - a[0]) / (b[0] - a[0] || 1))); if (d > m) { m = d; k = i; } } return m <= e ? [a, b] : [...calm(L.slice(0, k + 1), e).slice(0, -1), ...calm(L.slice(k), e)]; };
 // the bows whose ends curl forward so far that a straight string cuts through them; the others' string goes straight from tip to tip
-export const CURL = ['wood-bow', 'moonwood-bow', 'shadow-thorn-bow'];
+export const CURL = ['wood-bow', 'moonwood-bow', 'shadow-thorn-bow', 'oath-bow'];
 export function limbs(P, ix, r) {
   let lo = 1e9, hi = -1e9; for (const p of P) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; } const h = hi - lo, a = mean(P, p => p[1] < lo + h * 0.05), b = mean(P, p => p[1] > hi - h * 0.05), g = mean(P, p => Math.abs(p[1] - (lo + hi) / 2) < h * 0.08);
   const dx = (a[0] + b[0]) / 2 - g[0], dz = (a[2] + b[2]) / 2 - g[2], x = Math.abs(dx) >= Math.abs(dz), side = x ? [Math.sign(dx), 0] : [0, Math.sign(dz)], S = p => p[0] * side[0] + p[2] * side[1], T = p => x ? p[2] : p[0], N = 240, B = new Array(N).fill(null);
