@@ -39,7 +39,7 @@ test('switching on and off over and over saves nothing: the life lost is exactly
     is(r.r.l, LIFE - 15 * 7003, '15 times 7.003 s'); c.ws.close(); } finally { B.stop(); } });
 
 test('no save from the client gives life, lights her or brings a second one', async () => {
-  const B = await boot(); try { const a = await B.user('aaaa', '가나'), c = await B.join(a); await B.op(a, 'pixie', { on: 1 }); B.pass(a, 600e3); await B.op(a, 'pixie', { on: 0 }); const d = B.row(a), l = d.pixie.l; is(l, LIFE / 2, 'half');
+  const B = await boot(); try { const a = await B.user('aaaa', '가나'), c = await B.join(a); await B.op(a, 'pixie', { on: 1 }); B.pass(a, LIFE / 2); await B.op(a, 'pixie', { on: 0 }); const d = B.row(a), l = d.pixie.l; is(l, LIFE / 2, 'half');
     const mad = JSON.parse(JSON.stringify(d)); mad.pixie = { on: 1, l: 9e9 }; mad.bag.push({ id: 'pixie', n: 50 }); for (const b of mad.bag) if (b.id === 'pixie1') b.n = 9; mad.gs = 1e6; await B.call(a.tok, 'PUT', '/char/' + a.cid, { data: mad });
     const s = B.row(a); assert.deepEqual(s.pixie, { on: 0, l }); assert.equal(n(s, 'pixie'), 0); assert.equal(n(s, 'pixie1'), 1); assert.equal(B.P(a).px, null);
     c.send({ t: 'ap', lk: 'knight_m', ly: [], lv: 1, px: 1 }); await new Promise(r => setTimeout(r, 60)); assert.equal(B.P(a).ap.px, undefined, 'the look shows her only when the server says so');
