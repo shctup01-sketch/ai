@@ -398,11 +398,11 @@ def spread(A, op, groups, calm, seed):          # a place for every monster of t
 
 
 # ---------------------------------------------------------------- the rooms' own pictures, when they come
-def lit(C, q): L = C['층']; d = round(max(0.08, L['가장 어두운 곳'] * q['어둡기 비']), 2); return dict(amb=q.get('바탕빛') or [round(d * v / L['빛 고른 비'][1], 3) for v in L['빛 고른 비']], min=d, me=L['주인공 둘레'], hero=L['내 둘레 빛'], body=L['내 둘레 사람'] + ([q['몸의 빛깔 덜기']] if '몸의 빛깔 덜기' in q else []))      # one number for all of them: how dark the first floor is. The others go by it
+def lit(C, q): L = C['층']; d = round(max(0.08, L['가장 어두운 곳'] * q['어둡기 비']), 2); return dict(amb=q.get('화면 바탕빛') or q.get('바탕빛') or [round(d * v / L['빛 고른 비'][1], 3) for v in L['빛 고른 비']], min=d, me=L['주인공 둘레'], hero=L['내 둘레 빛'], body=L['내 둘레 사람'] + ([q['몸의 빛깔 덜기']] if '몸의 빛깔 덜기' in q else []))      # one number for all of them: how dark the first floor is. The others go by it. 화면 바탕빛: what the page lays over the floor; 바탕빛: the light the wet places of a bundle were worked out for
 
 
 def bring(PR, t, tag):                          # the props dungeon.py made in a folder of its own: (their names there, in order; what they are called here)
-    J = load(os.path.join(t, 'props.json')); L = list(J['props']); pg = [np.array(Image.open(os.path.join(t, f'p{i}.webp')).convert('RGBA')) for i in range(J['pages'])]; ren = {n: f'{PR.pre}{tag}_{n}' for n in L}; frames = {q for e in J['props'].values() for q in e.get('an', [])}; kinds = {}
+    J = load(os.path.join(t, 'props.json')); L = list(J['props']); pg = [np.array(Image.open(os.path.join(t, f'p{i}.webp')).convert('RGBA')) for i in range(J['pages'])]; ren = {n: f'{PR.pre}{tag}_{n.replace("둘째길", "way2")}' for n in L}; frames = {q for e in J['props'].values() for q in e.get('an', [])}; kinds = {}
     for n in L:
         e = J['props'][n]; s = e['s']; m = ren[n]
         if 'im' in e: f = f'q_{m}.webp'; PR.P[m] = {k: v for k, v in {**e, 'b': m, 'im': f}.items() if k != 'dg'}; PR.files[f] = open(os.path.join(t, e['im']), 'rb').read(); continue
@@ -573,7 +573,7 @@ def floor(C, D, PR, i, F, R):
     every = [r['둘레'] for r in F['방']] + [g['둘레'] for g in F['길']] + [q['둘레'] for q in new] + ([U['둘레'], U['통로']['둘레']] if U else []); P = [p for q in every for p in q]; box = (min(p[0] for p in P), min(p[1] for p in P), max(p[0] for p in P), max(p[1] for p in P))
     A = Area(F['이름'], Q['블록'][0] + Q['사이'] * i, Q['블록'][1], box); ground, shut, over = A.mask(), A.mask(), A.mask()
     for q in every: A.draw(ground, q)
-    ours = floor_bundle(A, PR, FB, f'f{i + 1}', shut, dict(바탕빛=lit(C, X)['amb']), F, Q, {k.split('/')[1] for k in C['방 묶음'] if k.split('/')[0] == f'{i + 1}층'}) if FB else lambda p: False
+    ours = floor_bundle(A, PR, FB, f'f{i + 1}', shut, dict(바탕빛=X.get('바탕빛') or lit(C, X)['amb']), F, Q, {k.split('/')[1] for k in C['방 묶음'] if k.split('/')[0] == f'{i + 1}층'}) if FB else lambda p: False
     BN = {k.split('/')[1]: v for k, v in C['방 묶음'].items() if k.split('/')[0] == f'{i + 1}층' and not ours(centre(next(r['둘레'] for r in F['방'] if r['열쇠'] == k.split('/')[1])))}; doors = [dict(가운데=d['가운데'], 폭=d['지나는폭_m'], 변=d['변'], 곳=f"{d['방']}와 길{d['길']}") for d in F['문']] + [dict(가운데=s['가운데'], 폭=s['폭_m'], 변=s['변'], 곳=s['갈래'], 계단=1) for s in F['계단']]
     if U: a, b = U['문']['끝']; doors.append(dict(가운데=U['문']['가운데'], 폭=U['문']['지나는폭_m'], 변=None, 줄=(b[0] - a[0], b[1] - a[1]), 곳=U['이름']))
     given = shut.copy(); new and shut.paste(0, (0, 0, *shut.size))                                # what the bundle itself shuts stays shut in its new ways, the table's walls are open there
@@ -606,7 +606,7 @@ def floor(C, D, PR, i, F, R):
             A.place(PR.pre + n, x, z, l['임자'])
         PR.used[A.name, f"{l['갈래']} → {how}"] += 1
     for r in F['방']:
-        if r['열쇠'] in BN: room_bundle(A, PR, BN[r['열쇠']], f"f{i + 1}{r['열쇠']}", shut, ground, r, dict(바탕빛=lit(C, X)['amb']))
+        if r['열쇠'] in BN: room_bundle(A, PR, BN[r['열쇠']], f"f{i + 1}{r['열쇠']}", shut, ground, r, dict(바탕빛=X.get('바탕빛') or lit(C, X)['amb']))
     # the stairs: a way out of the wall that leads into the dark. The place one goes through lies just inside the line
     way = {}
     for s in F['계단']: u, out, _ = SIDE[s['변']]; c = s['가운데']; h = s['폭_m'] / 2; A.draw(ground, quad(c, u, -h, h, out, -0.5, 1.6)); A.draw(over, quad(c, u, -h - 1, h + 1, out, -0.5, 3.4)); way['위' if s['갈래'].startswith('올') else '아래'] = dict(p=A.at((c[0] - out[0] * 0.3, c[1] - out[1] * 0.3)), at=s['서는자리'])

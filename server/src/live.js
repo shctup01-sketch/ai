@@ -57,6 +57,7 @@ const CCX = (() => { const D = E.GD.SKD || {}, o = {}, f = (c, id, C) => { const
 const TNT = (() => { const k = ((E.GD.SKD || {}).knight || []).find(q => q.id === 'k_taunt'); return k ? { 'knight:k_taunt': { cd: k.cd || 8, mp: k.mp || 1, job: k.job || null, r: 6.5, s: 6 } } : {}; })();
 const DBT = 11;                  // s, the longest a monster's debuff holds a player (the curse: 10), and a moment for the way
 const hpTop = lv => 150 + lv * 45 + (E.ITX.v ? E.ITX.v.hp : 0), mpFill = (p, now) => { const X = E.ITX.v, cap = 120 + (p.lvS || 1) * 20 + (X ? X.mp : 0); if (p.mpB == null) { p.mpB = cap; p.mpT = now; } p.mpB = Math.min(cap, p.mpB + (now - p.mpT) * (4 + (p.lvS || 1) * 0.3 + (X ? X.mpr / 3 : 0))); p.mpT = now; };
+const HIT_B = 24;   /* a boss: no farther than it heeds anybody itself (wild.js keep) */
 const HIT_R = 30;   /* how far off a blow may land: a bow with 호크 아이 reaches 20 m, a meteor or a 템페스트 23, and who cast it walks on while it falls. At 18 such blows were shown on the page and never counted: the HP filled up again (owner, 2 Jan 2027) */
 const DMG_RATE = 0.25, DMG_BANK = 10;   /* damage a second on all monsters together = a quarter of the one-hit bound (B); ten seconds of it may be saved up */
 /* every ten levels a hero strikes or casts 5 % quicker (the page's LVSP): the two rates below grow by as much */
@@ -307,7 +308,7 @@ class Live {
     const W = p.realm.wild; if (!W || !Array.isArray(m.L) || p.dead) return; if (p.g && m.w > 0) this.vt.dealt(p, Math.min((p.cap || 0) * Math.min(24, m.L.length), num(m.w, 1e8) || 0), now);
     for (const h of m.L.slice(0, 24)) { if (!Array.isArray(h) || !p.hits.take(now)) continue; const mob = W.mobs.get(h[0] | 0); if (!mob || mob.dead) continue;
       const pi = h[4] == null ? -1 : h[4] | 0, pet = pi >= 0 ? (p.pets || [])[pi] : null; if (pi >= 0 && (!pet || pet.dead)) continue; const by = pet || p;
-      if (Math.hypot(mob.x - by.x / 100, mob.z - by.z / 100) > HIT_R + mob.r) continue;
+      if (Math.hypot(mob.x - by.x / 100, mob.z - by.z / 100) > (mob.raid ? HIT_B : HIT_R) + mob.r) continue;
       let v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0))), chill = 0, ic = -1, pull = null;
       /* all the damage one player (summons included) may deal in a second: a quarter of the one-hit bound, with ten seconds' worth banked for a burst over many monsters.
          A fair weapon deals about a tenth of this on one target; hits past it count for what is left, then nothing */
