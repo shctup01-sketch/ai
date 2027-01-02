@@ -105,13 +105,14 @@ J['pages'] = num; keep(f'{W}/props.json', J); PN = list(P); PI = {n: i for i, n 
 gone, put, miss = [], [], 0
 for q in S:
     for n, x, z in q['뺄 것']:
-        b, c = each(x, z); hit = 0
+        b, c = each(x, z); hit = under = 0
         for f, reg in files(b):
-            t = [ix(n, reg), *c]; L = obj(f)
+            L = obj(f); t = None if reg and was.get(n, n) not in RI else [ix(n, reg), *c]
             if t in L: L.remove(t); hit = 1
+            elif reg: under = 1      # the region does not draw it here: its table gets no name for it, and the ground keeps its shape (the region was laid on it)
         miss += not hit
         if not hit: print('못 찾음', q['번호'], n, x, z)
-        gone.append((n, x, z))
+        if not under: gone.append((n, x, z))
     for n, x, z in q['놓을 것']:
         for e, u, v in [(q.get('이름표', {}).get(n, n), x, z)] + [(q.get('이름표', {}).get(e['이름'], e['이름']), x + e['x'], z + e['z']) for e in big.get(n, {}).get('둘레', [])]:
             b, c = each(u, v)
@@ -150,6 +151,41 @@ for (i, j), (a, b) in sorted(hot.items()):
         for g in b: N_.poly(g)
         s = N_.shut & (d[..., 0] & 1 == 0); d[s, 0] |= 1; d[s, 2] = groundblock.ROCK
         if (d != was_).any(): Image.fromarray(d).save(f'{W}/d_{f}.png', optimize=True); print(f'd_{f}.png 막음 {int(((d[..., 0] & 1) > (was_[..., 0] & 1)).sum())} 엶 {int(((d[..., 0] & 1) < (was_[..., 0] & 1)).sum())}')
+# no nook between the new things that one gets into and not out of (a jump may set one down there): from every quarter metre round them where a hero (0.3 m) has room one must be able to walk 12 m away, or the
+# cells there are shut. By the page's own rule (blocked), on the land and on what the region draws over it
+PROBE = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7), (-0.7, -0.7)]; AWAY, HERO = 12, 0.3; D_ = {}; nooks = 0
+def ground(i, j, reg):
+    f = next((f for f, r in files((i, j)) if r == reg), None) or next((f for f, _ in files((i, j))), None)
+    if f and f not in D_: D_[f] = [np.array(Image.open(f'{W}/d_{f}.png').convert('RGB')), 0]
+    return f
+def nook(x0, z0, x1, z1, reg):          # the corners of what lies there: shuts what is found, returns how many cells
+    a, b = math.floor(x0) - AWAY - 2, math.floor(z0) - AWAY - 2; w, h = math.ceil(x1) + AWAY + 2 - a, math.ceil(z1) + AWAY + 2 - b; shut = np.ones((h * 2, w * 2), bool)
+    for i in range(math.floor(a / 256), math.floor((a + w) / 256) + 1):
+        for j in range(math.floor(b / 256), math.floor((b + h) / 256) + 1):
+            if f := ground(i, j, reg):
+                u0, u1, v0, v1 = max(a, i * 256), min(a + w, i * 256 + 256), max(b, j * 256), min(b + h, j * 256 + 256)
+                if u1 > u0 and v1 > v0: shut[(v0 - b) * 2:(v1 - b) * 2, (u0 - a) * 2:(u1 - a) * 2] = D_[f][0][(v0 - j * 256) * 2:(v1 - j * 256) * 2, (u0 - i * 256) * 2:(u1 - i * 256) * 2, 0] & 1
+    n = 0
+    while True:
+        X, Z = np.arange(w * 4) / 4, np.arange(h * 4) / 4; free = np.ones((h * 4, w * 4), bool)
+        for u, v in PROBE:
+            p, q = np.floor((X + u * HERO) * 2 + 1e-9).astype(int), np.floor((Z + v * HERO) * 2 + 1e-9).astype(int); k = (p >= 0) & (p < w * 2); l = (q >= 0) & (q < h * 2)
+            g = shut[np.ix_(q.clip(0, h * 2 - 1), p.clip(0, w * 2 - 1))]; free &= ~g | ~k[None] | ~l[:, None]
+        out = np.zeros_like(free); out[[0, -1]] = free[[0, -1]]; out[:, [0, -1]] = free[:, [0, -1]]
+        while True:                     # whoever has a neighbour that gets away gets away
+            p = np.pad(out, 1); q = free & (p[:-2, :-2] | p[:-2, 1:-1] | p[:-2, 2:] | p[1:-1, :-2] | p[1:-1, 1:-1] | p[1:-1, 2:] | p[2:, :-2] | p[2:, 1:-1] | p[2:, 2:])
+            if (q == out).all(): break
+            out = q
+        L = [(y, x) for y, x in np.argwhere(free & ~out) if x0 - 2 <= a + x / 4 <= x1 + 2 and z0 - 2 <= b + y / 4 <= z1 + 2]
+        if not L: return n
+        for y, x in {(y // 2, x // 2) for y, x in L}:
+            shut[y, x] = True; n += 1; i, j = (a * 2 + x) // 512, (b * 2 + y) // 512; d = D_[ground(i, j, reg)]; c = d[0][b * 2 + y - j * 512, a * 2 + x - i * 512]; c[0] |= 1; c[2] = groundblock.ROCK; d[1] = 1
+for q in S:
+    F_ = np.array([p for n, x, z in q['놓을 것'] for g in poly(n, x, z) for p in g])
+    if len(F_):
+        for reg in (0, 1): nooks += (k := nook(*F_.min(0), *F_.max(0), reg)); k and print('나올 수 없는 틈을 막음', q['번호'], q['이름'], '묘지' if reg else '땅', k, '칸')
+for f, (d, new) in D_.items():
+    if new: Image.fromarray(d).save(f'{W}/d_{f}.png', optimize=True)
 for k in LAID: R['land'][k] = stamp(k)
 keep(f'{W}/{KEY}.json', R)
-print(f'물건 {len(A)}가지, 놓은 것 {len(put)}, 뺀 것 {len(gone) - miss}, 못 찾은 것 {miss}, 새 쪽 {len(groups)}, 바뀐 블록 {len(O)}')
+print(f'물건 {len(A)}가지, 놓은 것 {len(put)}, 뺀 것 {sum(len(q['뺄 것']) for q in S) - miss}, 못 찾은 것 {miss}, 새 쪽 {len(groups)}, 바뀐 블록 {len(O)}')
