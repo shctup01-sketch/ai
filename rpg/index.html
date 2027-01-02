@@ -4369,13 +4369,16 @@ function csSeq(A, all) { let M = CSQ.get(A); if (!M) CSQ.set(A, M = {}); if (M[a
 function csAt(A, all, t) { const L = csSeq(A, all); for (let i = 0; i < L.length; i++) if (t < L[i][1] - 1e-6) return L[i][0]; return A.n - 1; }
 function csF(e, C) { const ka = e.ka || KA, A = ka[C.m]; if (!A) return frameOf({ ms: C.all * 1000 / (ka.skill.n || 8), n: ka.skill.n || 8 }, C.t * 1000)[0]; const f = csAt(A, C.all, C.t * 1000); return csKA(e) ? f : qkOld(ka, f, A); }
 function csGo(id, pay, fn) { const M = CSM[id], k = cspd(), A = KA[M[0]], m0 = P.mp; if (pay) pay(); P.csE = null; P.cool = Math.max(P.cool, csFr({ all: M[1], at: M[2] }) / k); P.anim = 'skill'; P.t = 0; P.done = { 4: 1, 2: 1, 5: 1 }; P.swing = id; P.csN = null; P.arT = 0;   /* the next marked spell may follow at once when this one is through */
-  P.csB = null; P.cst = { id, mp: pay ? m0 - P.mp : skMp(SKI[id]), m: M[0], all: M[1], at: M[2], k, t: 0, go: 0, aq: AUTOQ, nw: A && IMG['h_' + A.r] ? 1 : 0, fn }; csStrip(A); csSheet(M[0]); SND.play('cast', P.x, P.z, true); csTell(id, P.x, P.z, 1); }
-function csTell(id, x, z, b) { const k = SKNET.indexOf(id); if (k < 0 || !LIV || !LIV.ws) return; const o = { t: 'sk', s: lvNow(), k, x: Math.round(x * 100), z: Math.round(z * 100) }; if (b) { o.b = 1; const a = livAp(), j = JSON.stringify(a); if (LIV.up && j !== LIV.apK) { LIV.apK = j; livSend(Object.assign({ t: 'ap' }, a)); } }   /* how fast goes ahead of it if it has just changed: the others run the motion at it */ livSend(o); }
+  P.csB = csOwed(id); P.cst = { id, mp: pay ? m0 - P.mp : skMp(SKI[id]), m: M[0], all: M[1], at: M[2], k, t: 0, go: 0, aq: AUTOQ, nw: A && IMG['h_' + A.r] ? 1 : 0, fn }; csStrip(A); csSheet(M[0]); SND.play('cast', P.x, P.z, true); csTell(id, P.x, P.z, 1); }
+const drSeen = m => { if (m.g && m.q === LIV.id) P.drG = m.g; };   /* which drag I have seen last: said with every casting begun, the server compares it with its own */
+function csTell(id, x, z, b) { const k = SKNET.indexOf(id); if (k < 0 || !LIV || !LIV.ws) return; const o = { t: 'sk', s: lvNow(), k, x: Math.round(x * 100), z: Math.round(z * 100) }; if (b) { o.b = 1; o.g = P.drG || 0; const a = livAp(), j = JSON.stringify(a); if (LIV.up && j !== LIV.apK) { LIV.apK = j; livSend(Object.assign({ t: 'ap' }, a)); } }   /* how fast goes ahead of it if it has just changed: the others run the motion at it */ livSend(o); }
 /* mine, each frame. fn lets the spell go and says where it went (0: nowhere) */
-function csTick(dt) { csOne(); const E = P.csE; if (E && (P.anim !== 'idle' || P.dead || P.dash || (E.t += dt * E.k) >= E.all)) P.csE = null; const C = P.cst; if (!C) return; if (P.dead || P.dash || !csOn(P)) { const fr = C.t >= csFr(C) && !P.dead && !P.dash, q = fr ? P.csN : null; if (fr && C.go && P.anim === 'idle') P.csE = C; P.cst = P.csN = null; if (!C.go && !P.dead && P.dash) { P.cool = 0; P.csB = { id: C.id, mp: C.mp, t: clock }; if (!LIV || !LIV.on) csBack(C.id); } if (q && known(q)) useSkill(q); return; }
+function csTick(dt) { csOne(); const E = P.csE; if (E && (P.anim !== 'idle' || P.dead || P.dash || (E.t += dt * E.k) >= E.all)) P.csE = null; const C = P.cst; if (!C) return; if (P.dead || P.dash || !csOn(P)) { const fr = C.t >= csFr(C) && !P.dead && !P.dash, q = fr ? P.csN : null; if (fr && C.go && P.anim === 'idle') P.csE = C; P.cst = P.csN = null; if (!C.go && !P.dead && P.dash) { P.cool = 0; (P.csB = csOwed(C.id)).push({ id: C.id, mp: C.mp, t: clock }); if (!LIV || !LIV.on) csBack(C.id); } if (q && known(q)) useSkill(q); return; }
   C.t += dt * C.k; if (!C.go && C.t >= C.at) { C.go = 1; const a = AUTOQ; let q; AUTOQ = C.aq; try { q = C.fn(); } finally { AUTOQ = a; } /* one that cast itself says nothing, as at the press */ if (q) csTell(C.id, q.x, q.z); } P.t = C.t * 1000; }
 /* given back: the mana and the cooldown of one broken off before it was let go, once. The word of it may come before or after the chain itself */
-function csBack(id) { const C = P.cst, B = P.csB; let o = null; if (C && C.id === id && !C.go) { o = C; csOff(); } else if (B && B.id === id && clock - B.t < 3) o = B; if (!o) return; P.csB = null; P.mp = Math.min(ST.maxMp, P.mp + o.mp); if (SK[id]) SK[id].t = 0; }
+/* P.csB: what was broken off and may still come back, by spell, for 3 s; another spell cast meanwhile changes nothing of it */
+const csOwed = id => (P.csB || []).filter(b => b.id !== id && clock - b.t < 3);
+function csBack(id) { const C = P.cst, B = (P.csB || []).find(b => b.id === id); let o = null; if (C && C.id === id && !C.go) { o = C; csOff(); } else if (B && clock - B.t < 3) o = B; if (!o) return; P.csB = csOwed(id); P.mp = Math.min(ST.maxMp, P.mp + o.mp); if (SK[id]) SK[id].t = 0; }
 /* broken off: by a blink, or taken elsewhere */
 function csOff() { P.csE = null; if (!P.cst) return; if (csOn(P)) { P.anim = 'idle'; P.t = 0; P.cool = 0; } P.cst = P.csN = null; }
 /* another skill pressed meanwhile waits for the end of it: the last one pressed */
@@ -9686,8 +9689,8 @@ function livMsg(m) {
     case 'pd': { const q = SUM[m.i]; if (q && !q.dead) sumHurt(q, q.hp + 1, null); return; }   /* a summon fallen by the server's count */
     case 'pv': PVH.k = Math.max(0, Math.min(1, +m.k)); PVH.t = clock + (+m.s || 0); return;   /* fighting a player: the druid's own heals are worth k for s seconds */
     case 'fr': return supDone(m); case 'fn': return supNo(m); case 'fh': return supHeal(m); case 'fb': return supBuff(m);
-    case 'bd': return chainPc(m);   /* a person dragged by a knight's chain */
-    case 'bt': return btOn(m);   /* what a boss is about to do, and whom it dragged where */
+    case 'bd': drSeen(m); return chainPc(m);   /* a person dragged by a knight's chain */
+    case 'bt': drSeen(m); return btOn(m);   /* what a boss is about to do, and whom it dragged where */
     case 'db': if (DBF[m.k] && !(P.sb && P.sb.m_stop > 0)) dbApply(m.k, m.lv); return;
     case 'hp': return svmHp(m.v);
     case 'du': return duelMsg(m);

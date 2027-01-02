@@ -141,7 +141,7 @@ test('the chain drags a person to just before the knight and binds them three se
 });
 test('a mage dragged off begins no spell; bound after that, the mage may', () => {
   const W = world(), a = W.add('가', 30), b = W.add('나', 30); W.live.R = () => 0.99; a.x = FIELD[0]; a.z = b.z = FIELD[1]; b.x = a.x + 800; const o = chain(W, a, b, 100), f = o.f / 1000; b.clsS = 'mage'; b.skl = new Set(['m_judge']);
-  assert.equal(W.live.castBegin(b, 'm_judge', 100 + f - 0.05), false); assert.equal(W.live.castBegin(b, 'm_judge', 100 + f + 0.05), true); assert.ok(b.pullT > 102.9);
+  assert.equal(W.live.castBegin(b, 'm_judge', 100 + f - 0.05), false); assert.equal(W.live.castBegin(b, 'm_judge', 100 + f + 0.05), true); assert.ok(b.pullT > 102.9); assert.ok(o.g > 0); { const c = W.add('다', 30), e = W.add('라', 30); c.x = FIELD[0]; c.z = e.z = FIELD[1]; e.x = c.x + 800; const q = chain(W, c, e, 200), h = q.f / 1000; e.clsS = 'mage'; e.skl = new Set(['m_judge']); assert.equal(W.live.castBegin(e, 'm_judge', 200 + h + 0.1, o.g), false, 'the one before is not this one'); assert.equal(W.live.castBegin(e, 'm_judge', 200 + h + 0.1, q.g), true); }
 });
 test('no cast, a dodge, a fall, or too far: nobody is dragged', () => {
   const W = world(), a = W.add('가', 30), b = W.add('나', 30); W.live.R = () => 0.99; a.x = FIELD[0]; a.z = b.z = FIELD[1]; b.x = a.x + 800; const at = b.x;

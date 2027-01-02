@@ -189,7 +189,7 @@ class Live {
     this.all.add(p);
     p.helloT = setTimeout(() => { if (!p.id) ws.close(4001, 'hello timeout'); }, (c.HELLO_TIMEOUT_S || 10) * 1000);
     ws.on('pong', () => { p.alive = true; });
-    ws.on('message', (data, bin) => this.onMsg(p, data, bin));
+    ws.on('message', (data, bin) => { try { this.onMsg(p, data, bin); } catch (e) { this.odd(p, e); } });
     ws.on('close', () => this.leave(p));
     ws.on('error', () => {});
   }
@@ -198,6 +198,8 @@ class Live {
   send(p, o) { if (p.ws.readyState === 1) this.sendText(p, encode(o)); }
   sendText(p, s) { const ws = p.ws; if (ws.readyState !== 1) return; if (ws.bufferedAmount > (1 << 20)) { ws.terminate(); return; } ws.send(s); this.stats.out += s.length; }
   err(p, c) { this.send(p, { t: 'err', c }); }
+  // a word that could not be worked through is answered like one that could not be read; at most one a minute is written down
+  odd(p, e) { const now = Date.now() / 1000; this.stats.odd = (this.stats.odd || 0) + 1; if (now - (this.oddT || 0) > 60) { this.oddT = now; console.error('live:', e && e.stack || e); } this.err(p, 'bad_msg'); }
 
   onMsg(p, data, bin) {
     const now = Date.now() / 1000; p.last = now; this.stats.msgs++;
@@ -241,7 +243,7 @@ class Live {
       /* b: only begun (the mage's great spells): those about see the motion; the word itself follows when it leaves the staff, and only that one counts */
       const bg = m.b === 1 && !mg; if (bg && !(CAST[id] && p.clsS === 'mage')) return; if (id === 'm_blink') p.cgS = null; if (!bg) { if (!mg && HOLD[id]) this.holdOn(p, id, now); if (!mg && p.g) this.vt.cast(p, id, now); }
       if (!p.skB) p.skB = new Bucket(3, 6, now); if (!p.skB.take(now)) return; if (Math.abs(x - p.x) > 3000 || Math.abs(z - p.z) > 3000) return;
-      if (bg) { if (!this.castBegin(p, id, now)) return; } else if (!mg) this.cast(p, id, now, x / 100, z / 100); if (p.csT !== this.tk + 1) { p.cs = []; p.csT = this.tk + 1; } if (p.cs.length >= 3) p.cs.shift(); p.cs.push([bg ? k + 256 : k, Math.round(x), Math.round(z), tmIn(m.s)]); return; }   /* up to three in one beat, in their order */
+      if (bg) { if (!this.castBegin(p, id, now, m.g)) return; } else if (!mg) this.cast(p, id, now, x / 100, z / 100); if (p.csT !== this.tk + 1) { p.cs = []; p.csT = this.tk + 1; } if (p.cs.length >= 3) p.cs.shift(); p.cs.push([bg ? k + 256 : k, Math.round(x), Math.round(z), tmIn(m.s)]); return; }   /* up to three in one beat, in their order */
     if (m.t === 'df') return this.defs(p, m);
     if (m.t === 'af') return this.afSet(p, m.b | 0, now);
   }
@@ -305,7 +307,7 @@ class Live {
     if (C) { const L = p.ccS || (p.ccS = []); if (L.length > 12) L.shift(); L.push({ C, n: C.n, until: now + C.w, mob: null, x: Number.isFinite(x) ? x : p.x / 100, z: Number.isFinite(z) ? z : p.z / 100 }); } }
   // a great spell begun (CAST): paid for at once (cgS: what was paid, and until when it can still be on its way). Let go (cast), it is not paid for again.
   // Dragged off before that (castBreak: by a boss, by a knight's chain; the same way for whatever may stun a person one day), it is given back, here and on the page, once: cgS is gone with it
-  castBegin(p, id, now) { if (now < (p.dragT || 0)) { this.send(p, { t: 'cb', k: SKNET.indexOf(id) }); return false; } const was = (p.cdS || {})[id], S = this.castTake(p, id, now); p.cgS = { id, S, was, to: now + CAST[id] / 0.7 + 1 }; return true; }
+  castBegin(p, id, now, g) { if (now < (p.dragT || 0) || Number.isFinite(g) && g < (p.drG || 0) && now * 1000 - p.drG < 5000) { this.send(p, { t: 'cb', k: SKNET.indexOf(id) }); return false; } const was = (p.cdS || {})[id], S = this.castTake(p, id, now); p.cgS = { id, S, was, to: now + CAST[id] / 0.7 + 1 }; return true; }
   castBreak(p, now) { const c = p.cgS; if (!c) return false; p.cgS = null; now = now || Date.now() / 1000; if (now >= c.to) return false; if (c.S) { mpFill(p, now); p.mpB += c.S.mp; if (c.was === undefined) delete p.cdS[c.id]; else p.cdS[c.id] = c.was; } this.send(p, { t: 'cb', k: SKNET.indexOf(c.id) }); return true; }
   // how long this hit may stun, slow and root (w: which of the three it asks for): the most that a live allowance of a cast skill gives - each one it
   // draws on loses a use - or else the weapon's own chance effect, no oftener than three times its chance. Anything else: nothing.
@@ -443,8 +445,8 @@ class Live {
   // Never into a town or out of a duelling ground. bd: who, whom, from where to where (cm), how long the drag and the bond last (ms)
   chained(p, q, now, D) { const T = this.terrain, px = p.x / 100, pz = p.z / 100, x0 = q.x / 100, z0 = q.z / 100, d = Math.hypot(px - x0, pz - z0) || 1, ux = (px - x0) / d, uz = (pz - z0) / d; if (d > CHAIN_R + 1.5 || !D && p.safe) return; let n = 0;   /* a duelling ground lies inside its town: there the knight stands in safety and may still throw the chain */
     for (let s = 0.2; s <= d - CHAIN_TO + 1e-6; s += 0.2) { const x = x0 + ux * s, z = z0 + uz * s; if (T && T.blocked(x, z, 0.3) || (D ? this.duel.at(x, z) !== D : this.inTown(x, z))) break; n = s; }
-    const f = 0.28 + n * 0.032, L = heldFor(q, now, f + CHAIN_S, WHOLD), r = Math.max(0, L - f); q.x = Math.round((x0 + ux * n) * 100); q.z = Math.round((z0 + uz * n) * 100); this.castBreak(q, now); q.pullT = Math.max(q.pullT || 0, now + f + r); q.dragT = now + f;   /* dragT: to where the drag ends; bound after that, one may still cast */
-    stir(q); q.realm.place(q); q.mvB = 4; q.mvBT = now; q.grant = q.go = null; this.around(p.realm.id, x0, z0, 45, { t: 'bd', k: p.id, q: q.id, x0: Math.round(x0 * 100), z0: Math.round(z0 * 100), x: q.x, z: q.z, a: Math.round(Math.atan2(ux, uz) * 1000) / 1000, f: Math.round(f * 1000), r: Math.round(r * 1000) }); }
+    const f = 0.28 + n * 0.032, L = heldFor(q, now, f + CHAIN_S, WHOLD), r = Math.max(0, L - f); q.x = Math.round((x0 + ux * n) * 100); q.z = Math.round((z0 + uz * n) * 100); this.castBreak(q, now); q.pullT = Math.max(q.pullT || 0, now + f + r); q.dragT = now + f; q.drG = Math.round(now * 1000);   /* dragT: to where the drag ends; bound after that, one may still cast. drG: when it was dragged last. The page says with each casting it begins which drag it has seen last (g) */
+    stir(q); q.realm.place(q); q.mvB = 4; q.mvBT = now; q.grant = q.go = null; this.around(p.realm.id, x0, z0, 45, { t: 'bd', k: p.id, q: q.id, x0: Math.round(x0 * 100), z0: Math.round(z0 * 100), x: q.x, z: q.z, a: Math.round(Math.atan2(ux, uz) * 1000) / 1000, f: Math.round(f * 1000), r: Math.round(r * 1000), g: q.drG }); }
   // fighting a player: from here on for healT seconds the druid's heals are worth less on this one (told to its client, which counts its own heals; at 1 nothing is cut and nothing is sent)
   pvMark(p, now) { const S = this.pvp; p.pvT = now + S.healT; if (this.war.size > 4000) for (const [c, t] of this.war) if (now - t > 600) this.war.delete(c); this.war.set(p.cid, now); if (S.heal >= 1 || now - (p.pvS || -1e9) < 1) return; p.pvS = now; this.send(p, { t: 'pv', k: S.heal, s: S.healT + 1 }); }
   // for the altar (atone.js): is the name purple, and how many seconds ago did this one last fight a person. A new line to the server changes neither
