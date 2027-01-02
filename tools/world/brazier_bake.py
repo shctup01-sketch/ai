@@ -79,6 +79,11 @@ def shot(f,bx,q,exr=False,spp=SPP):
     bpy.ops.render.render(write_still=True); print('찍음',f[-14:],round(time.time()-T))
 def rd(f): i=bpy.data.images.load(f); a=np.empty(len(i.pixels),'f4'); i.pixels.foreach_get(a); a=a.reshape(i.size[1],i.size[0],-1)[::-1].copy(); bpy.data.images.remove(i); return a[...,:3]@np.array([.3,.59,.11],'f4')
 def light(on): [setattr(o,'hide_render',not on) for o in FL]; [setattr(o,'hide_render',on) for o in SUN]; BG.inputs[1].default_value=0 if on else B0; EMI.default_value=6 if on else 0
+if A[3:]==['땅빛']:   # 불이 둘레 땅에 비추는 빛만(firelight.py가 쓴다)
+    G4=(-140,140,-80,90); light(True); EMI.default_value=0; HO.hide_render=True; WH.hide_render=False
+    for i in range(len(V)):
+        build(i); FL[1].location.z+=.35; [setattr(o,'visible_camera',False) for o in CUR]; shot(OUT+f'/{i}_땅빛.exr',G4,1,True,160); np.save(OUT+f'/{i}_땅빛.npy',rd(OUT+f'/{i}_땅빛.exr'))
+    sys.exit()
 B1=(-60,60,-90,34); B3=(-110,150,-90,60); J={}
 for i in range(len(V)):
     J[i]=build(i); light(False); shot(OUT+f'/{i}_색.png',B1,4)

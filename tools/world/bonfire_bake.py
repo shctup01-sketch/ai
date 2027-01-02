@@ -40,6 +40,7 @@ def shot(f,bx,q,exr=False,spp=SPP):
     bpy.ops.render.render(write_still=True); print('찍음',f[-14:],round(time.time()-T))
 def rd(f): i=bpy.data.images.load(f); a=np.empty(len(i.pixels),'f4'); i.pixels.foreach_get(a); a=a.reshape(i.size[1],i.size[0],-1)[::-1].copy(); bpy.data.images.remove(i); return a[...,:3]@np.array([.3,.59,.11],'f4')
 def light(on): hid(FL,not on); hid(SUN,on); BG.inputs[1].default_value=0 if on else B0
+if A[2:]==['땅빛']: G4=(-220,220,-130,140); light(True); FL[2].location.z=2.2; FL[2].data.energy=260; HO.hide_render=True; WH.hide_render=False; hid(G,False); cam(G,False); shot(OUT+'/땅빛.exr',G4,1,True,160); a=rd(OUT+'/땅빛.exr'); np.save(OUT+'/땅빛.npy',a); print('끝 다',a.shape,float(a.max()),round(time.time()-T)); sys.exit()   # 불이 둘레 땅에 비추는 빛만(firelight.py가 쓴다)
 B1=(-90,90,-110,60); B3=(-150,220,-150,100); light(False); shot(OUT+'/색.png',B1,4)
 light(True); shot(OUT+'/빛.png',B1,4); light(False)
 FR=[o for o in G if o.name.startswith('앞 장작')]; RE=[o for o in G if o not in FR]; hid(RE,True); shot(OUT+'/앞.png',B1,4,False,16); hid(RE,False)
