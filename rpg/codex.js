@@ -1,10 +1,10 @@
-// 백과사전 (encyclopedia): 시나리오 · 아이템 · 몬스터 · 보스 · 스킬. Loaded by index.html the first time the window opens (cdxOpen),
+// 백과사전 (encyclopedia): 시나리오 · 아이템 · 몬스터 · 보스 · 스킬 · 음악. Loaded by index.html the first time the window opens (cdxOpen),
 // and reads the game's own tables (MT, DROP, DPOOL, XDROP, IT, SKD, WORLD), so what it shows is what the game does.
 // Pictures: monsters rpg/mobs/<spr>/full.webp (tools/codex/mobfull.py), chapters rpg/codex/c1..c7.webp, banner codex/cov.webp.
 window.CDX_MAKE = G => {   // G: the game's tables and helpers (index.html cdxLoad); G.WORLD / G.CID / G.UI are read live
 const MDB = G.MDB || {}, DBF = G.DBF || {};
-const { ELEM, elIcon, skEl, mobMag, nt, ntm, SHOP_USE, skTx, skSpk, AV, MT, DROP, BOSSDROP, GLVM, BOSS_HR, RCP, DUNG, CPART, MARKP, markDrop, TWN, townOf, canGet, bossIn, FARLAND, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg } = G;
-const CX = window.CX = { tab: 'story', sel: { story: 0, item: null, mob: null, boss: null, skill: null, craft: null }, cat: { item: 'all', mob: 'all', skill: null, craft: 'all' }, q: '' };
+const { ELEM, elIcon, skEl, mobMag, nt, ntm, SHOP_USE, skTx, skSpk, AV, MT, DROP, BOSSDROP, GLVM, BOSS_HR, RCP, DUNG, cpRate, MARKP, markDrop, TWN, townOf, canGet, bossIn, FARLAND, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg } = G;
+const CX = window.CX = { tab: 'story', sel: { bgm: 'title', story: 0, item: null, mob: null, boss: null, skill: null, craft: null }, cat: { item: 'all', mob: 'all', skill: null, craft: 'all' }, q: '' };
 const OLD = { mill: '풍차 들판', hills: '언덕 목초지', coast: '해안 모래밭', young: '바람결 초원', grey: '초원 안쪽', wolves: '초원 남쪽 끝' };
 const FLOOR = { boss: '바람결 초원 · 잿빛 송곳니의 굴', boss_goblin: '고블린 동굴 2층', boss_kobold: '코볼트 심층 굴 3층', boss_crypt: '망자의 지하 묘실 3층', boss_tower: '물안개 탑 10층',
   boss_glacier: '빙하 동굴 2층', boss_heart: '용의 심장 동굴 3층', boss_jailer: '성채 지하 감옥 3층', draen: '흑룡의 둥지 2층', boss_mantipus: '하르벤 지하 묘실 5층' };
@@ -169,11 +169,14 @@ const ST = document.createElement('style'); ST.textContent = `:where(.dlg.cxd) b
 .cx-card.of .cx-di, .cx-ihd.of .cx-bico, .cx-ofg .of .cx-di { box-shadow: inset 0 0 0 2px #b08d4c, inset 0 0 0 3px #3a2a12, 0 0 0 1px #000; } .cx-ofl.of b { color: #d9b978; } .dlg .cx-ofd { margin: 6px 0 0; font-size: 12.5px; color: #c9a866; } .dlg .cx-ofr { margin: 8px 0 0; display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: #d6ccb6; } .cx-ofr .btn { flex: none; } .cx-ofh { min-height: 0; }
 .cx-ofg { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 4px; } .cx-ofg button { padding: 7px 3px 5px; display: flex; flex-direction: column; align-items: center; gap: 3px; background: rgba(0,0,0,.35); border: 0; box-shadow: inset 0 0 0 1px rgba(160,132,82,.18); color: #d6ccb6; cursor: pointer; } .cx-ofg button:hover { background: rgba(80,60,30,.35); } .cx-ofg .cx-di { width: 50px; height: 50px; } .cx-ofg .cx-di .ico { width: 44px; height: 44px; } .cx-ofg button:not(.of) .ico { opacity: .62; } .cx-ofg i { font-style: normal; font-size: 11.5px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cx-ofg small { font-size: 10.5px; color: #a89c84; } .cx-ofg .of small { color: #c9a866; }
 .cx-ask { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(4,3,2,.72); } .cx-ask > div { width: min(380px, 92%); padding: 14px; background: linear-gradient(#1d1813, #0e0b09); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(160,132,82,.55), 0 12px 40px #000; } .cx-ask .kv { margin: 8px 0; } .cx-ask .no { color: #e07a62; }
+.cx-jk { display: flex; align-items: center; gap: 12px; margin: 8px 0; padding: 8px 12px 8px 8px; background: rgba(0,0,0,.4); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); } .cx-jk .btn { flex: none; min-width: 84px; } .cx-jt { flex: 1; min-width: 0; height: 28px; display: flex; align-items: center; } .cx-jk.on .cx-jt { cursor: pointer; } .cx-jt u { display: block; width: 100%; height: 5px; background: #0a0807; box-shadow: 0 0 0 1px #000, inset 0 1px 2px #000, 0 1px 0 1px rgba(160,132,82,.18); text-decoration: none; } .cx-jt i { display: block; width: 0; height: 100%; background: linear-gradient(#c9793f, #8a3e1c); } .cx-jk em { flex: none; min-width: 84px; text-align: right; font: 600 12.5px "Noto Sans KR", sans-serif; font-style: normal; font-variant-numeric: tabular-nums; color: #d6ccb6; }
+.cx-jh { display: flex; flex-wrap: wrap; gap: 2px 12px; } .cx-jh b { color: #e8d9b4; } .cx-song.air i { color: #ffb088; } .cx-song.far img, .cx-art.far img { filter: saturate(.45) brightness(.62); }
 @media (max-width: 660px) { .cx-tabs img, .cx-tabs .ico { display: none; } .cx-tabs button { gap: 0; padding: 0 2px; } }
 @media (max-height: 460px) {
   .dlg.cxd { width: 97vw; height: 96vh; padding: 0 10px 8px; } .cx-top { margin: 4px -6px 5px; padding: 6px 48px 6px 10px; min-height: 0; } .cx-ti b { font-size: 16px; } .cx-ti span { display: none; } .cx-cls button { gap: 4px; padding: 0 4px; }
   .cx-tabs { margin-bottom: 5px; } .cx-tabs button { height: 32px; font-size: 12px; gap: 5px; } .cx-tabs img, .cx-tabs .ico { width: 22px; height: 22px; }
   .cx-body, .cx-body.cx-story { grid-template-columns: 210px 1fr; gap: 7px; } .cx-card { min-height: 42px; padding: 3px 5px; } .cx-th { width: 34px; height: 34px; } .cx-ch { min-height: 50px; } .cx-cht { width: 66px; height: 38px; } .cx-ch b { font-size: 12px; }
+  .cx-bgm .cx-art img { aspect-ratio: auto; height: 172px; object-position: 50% 55%; } .cx-jk { margin: 5px 0; padding: 4px 10px 4px 5px; } .cx-jk .btn { min-width: 72px; } .cx-bgm .cx-desc { padding: 5px 9px; font-size: 12.5px; line-height: 1.55; } .cx-bgm .cx-jh { margin: 4px 0 0; }
   .cx-hero { height: 170px; } .cx-ht b { font-size: 17px; } .cx-stats { grid-template-columns: repeat(4, 1fr); } .cx-stats span { padding: 3px 6px; } .cx-stats b { font-size: 12.5px; }
   .cx-bico { width: 62px; height: 62px; } .cx-bico .ico, .cx-bico svg { width: 52px; height: 52px; } .cx-art b { font-size: 17px; } .cx-bc { width: 140px; } .cx-bimg { height: 96px; }
   .cx-cls button { font-size: 11.5px; } .cx-skg { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); } .cx-sk .ico { width: 32px; height: 32px; } .cx-sk b { font-size: 10.5px; } }
@@ -214,7 +217,7 @@ function rows(k) { const T = MT[k], D = dropT(k), R = [], put = (ids, p, n, lab,
     else put([key], p, n); }
   for (const [b, m] of G.LBF ? G.LBF.L : []) if (m === k || G.LBF.b.includes(k)) put([b], 1e-5, [1, 1]);   /* 전설 기술서: the week of the whole realm (server lbook.js); it stands with the rest, and like the rest without a number */
   for (const [id, c, n] of XDROP[k] || []) put([id], c, [n || 1, n || 1]);
-  if (markDrop(T)) put(['tp_mark'], MARKP, [1, 1]); for (const [d, n] of DUNG) if ((FLOOR[k] || '').startsWith(n) || (ZOF[k] || []).some(z => z.n.startsWith(n))) put(['cp_' + d], CPART, [1, 1]);   /* 축순 · 그 던전의 나침반 부품 */
+  if (markDrop(T)) put(['tp_mark'], MARKP, [1, 1]); for (const [d, n] of DUNG) if ((FLOOR[k] || '').startsWith(n) || (ZOF[k] || []).some(z => z.n.startsWith(n))) put(['cp_' + d], cpRate(), [1, 1]);   /* 축순 · 그 던전의 나침반 부품 */
   // same single item twice (a table entry and a boss extra) → one row
   const out = []; for (const r of R) { const o = r.ids && r.ids.length === 1 && !r.lab && out.find(x => x.ids && x.ids.length === 1 && !x.lab && x.ids[0] === r.ids[0]); if (o) o.p = Math.min(1, o.p + r.p); else out.push(r); }
   return out.map((r, i) => (r.i = i, r)).sort((a, b) => (b.p >= 1) - (a.p >= 1) || a.i - b.i); }   /* 확정 보상이 먼저, 나머지는 표의 순서대로 (확률은 보여 주지 않는다) */
@@ -245,6 +248,32 @@ function tintPass(root) { for (const im of root.querySelectorAll('img.cx-tn')) {
     c.toBlob(b => { if (!b) { im.style.visibility = ''; return; } const u = URL.createObjectURL(b); TC[tk] = u; im.classList.remove('cx-tn'); im.removeAttribute('loading'); im.src = u; im.style.visibility = ''; }, 'image/webp', 0.9); };
   im.classList.remove('cx-tn'); if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true }); } }
 const art = n => AV(`codex/${n}.webp`);
+// 음악: every piece of the game (rpg/snd/bgm, server/src/song.js), to be listened to in the book. [file, name, where it is heard, the town it belongs to, picture, seconds, what is told of it]
+const SONG = [
+  ['title', '잊힌 왕국', '시작 화면', '', 'm_title', 252, '문을 나서기 전에 흐르는 곡. 이 왕국의 이름을 기억하는 사람은 이제 얼마 남지 않았다.'],
+  ['town_harben', '안개 걷힌 아침', '하르벤 마을', '하르벤 마을', 'm_harben', 163, '밤새 낀 안개가 물러가면 대장간에 불이 붙고, 우물가에 사람이 하나둘 모인다.'],
+  ['field', '옛 숲의 속삭임', '사냥터와 들길', '', 'c1', 212, '바람이 불면 나무들이 먼저 안다. 길을 벗어난 사람은 그 소리를 듣고도 돌아보지 않는 편이 낫다.'],
+  ['battle', '그림자 사냥', '싸우는 동안', '', 'm_battle', 199, '칼을 뽑는 순간부터 상대가 쓰러질 때까지 이어진다. 누가 누구를 쫓는지는 끝나 봐야 안다.'],
+  ['dungeon', '묘실의 메아리', '지하 묘실 1층 ~ 5층', '', 'm_dungeon', 246, '내려간 발소리는 하나인데 돌아오는 소리는 여럿이다.'],
+  ['town_grad', '모닥불 곁에서', '그라드 야영지', '그라드 야영지', 'c2', 181, '천막 사이로 장작 타는 소리가 들린다. 먼 길을 온 사람들은 여기서 서로 이름을 묻지 않는다.'],
+  ['town_nebel', '호수에 뜬 등불', '네벨 마을', '네벨 마을', 'c4', 287, '물 위에 켜 둔 등불은 돌아오지 않은 배를 위한 것이다.'],
+  ['town_seria', '왕의 길', '왕도 세리아', '왕도 세리아', 'cov', 247, '행렬이 지나던 큰길. 성벽은 해마다 높아지는데, 돌바닥의 바퀴 자국은 그대로 남아 있다.'],
+  ['town_veska', '칼 가는 밤', '베스카 마을', '베스카 마을', 'c6', 172, '불탄 마을에서 살아남은 이들이 모였다. 해가 지면 집집마다 숫돌 소리가 들린다.'],
+  ['town_tarn', '마지막 망루', '타른 전초기지', '타른 전초기지', 'c7', 158, '망루의 불이 꺼지면 다음은 이 땅의 차례다. 그래서 아무도 먼저 잠들지 않는다.']];
+const JK = { n: null, at: -1e9, T: 0, h: 0, told: '', was: 0 }, mss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, songShut = s => !!s[3] && !(((G.WORLD || {}).zones || []).some(z => z.n === s[3])), heardN = id => JK.n ? `조회수 ${fmt(JK.n[id] || 0)}` : '';
+function jkSee() { if (!OFR.on() || performance.now() - JK.at < 20000) return; JK.at = performance.now(); OFR.op('bgsee', {}).then(r => { if (r && r.r) { JK.n = r.r.n; jkDraw(); } }, () => {}); }
+const songCard = s => `<button class="cx-card cx-ch cx-song${s[0] === CX.sel.bgm ? ' on' : ''}${songShut(s) ? ' far' : ''}" data-a="cxs_${s[0]}" data-song="${s[0]}"><img class="cx-cht" src="${art(s[4])}" alt="" loading="lazy"><span><b>${esc(s[1])}</b><i></i></span></button>`;
+const songDet = s => `<div class="cx-art${songShut(s) ? ' far' : ''}"><img src="${art(s[4])}" alt=""><div><small>${esc(s[2])}</small><b>${esc(s[1])}</b></div></div>
+  <div class="cx-jk" data-jk="${s[0]}"><button class="btn pri" data-a="cxj_${s[0]}"></button><div class="cx-jt"><u><i></i></u></div><em></em></div>
+  <div class="cx-desc">${esc(s[6])}</div>
+  <p class="hint cx-jh"><b></b>${songShut(s) ? '<span>아직 길이 열리지 않은 곳의 곡입니다.</span>' : ''}${SND.bgmOff && SND.bgmOff() ? '<span>설정에서 배경 음악을 꺼 두었어도 여기서는 들립니다.</span>' : ''}</p>`;
+/* what is heard now goes on the page without making it anew: the button, the line, the time, the mark in the list */
+function jkDraw() { const a = SND.jukeAt && SND.jukeAt(), b = document.querySelector('.cx-jk'); for (const c of document.querySelectorAll('.cx-song')) { const s = SONG.find(q => q[0] === c.dataset.song), on = !!a && a.id === s[0], i = c.querySelector('i'), t = on ? '듣는 중' : [heardN(s[0]), s[2]].filter(Boolean).join(' · '); c.classList.toggle('air', on); if (i.textContent !== t) i.textContent = t; }
+  if (!b) return; const s = SONG.find(q => q[0] === b.dataset.jk), on = !!a && a.id === s[0], d = on && a.d || s[5], t = on ? Math.min(a.t, d) : 0, B = b.querySelector('button'), say = !on ? '듣기' : '멈추기'; if (B.textContent !== say) B.textContent = say; b.classList.toggle('on', on); b.querySelector('.cx-jt i').style.width = (t / d * 100).toFixed(2) + '%'; b.querySelector('em').textContent = on && !a.on && !(a.t > 0) ? '불러오는 중' : mss(t) + ' / ' + mss(d); const h = document.querySelector('.cx-jh b'); if (h && h.textContent !== heardN(s[0])) h.textContent = heardN(s[0]); }
+/* while a piece is on: every quarter of a second. Shut the book, and the music of the place comes back. Ten seconds of listening are told to the server, once */
+function jkTick() { const a = SND.jukeAt(), open = $('modal').classList.contains('on') && !!document.querySelector('.cx-body'); if (a && !open) SND.juke(null); if (!a || !open) { clearInterval(JK.T); JK.T = 0; if (open) jkDraw(); return; }
+  if (a.on) { const n = performance.now(); JK.h += Math.min(500, n - JK.was); JK.was = n; if (JK.h >= 10000 && !JK.told) { JK.told = a.id; if (OFR.on()) OFR.op('bgplay', { id: a.id }).then(r => { if (r && r.r) { JK.n = r.r.n; jkDraw(); } }, () => {}); } } else JK.was = performance.now(); jkDraw(); }
+function jkPlay(id) { const a = SND.jukeAt && SND.jukeAt(); if (!SND.juke) return; if (a && a.id === id) { SND.juke(null); jkDraw(); return; } if (!SND.juke(id)) { OFR.toast('소리가 아직 켜지지 않았습니다. 화면을 한 번 누른 뒤 다시 눌러 주세요'); return; } JK.h = 0; JK.told = ''; JK.was = performance.now(); if (!JK.T) JK.T = setInterval(jkTick, 250); jkDraw(); }
 const lzI = id => iIcon(id).replace('<img ', '<img loading="lazy" ');   /* the long lists fetch only the icons in sight */
 const big = id => `<span class="cx-bico">${iIcon(id)}</span>`;
 
@@ -384,8 +413,9 @@ window.cdxHtml = function () { if (!MON) build(); if (!$('modal').classList.cont
     list = L.map(id => `<button class="cx-card cx-it${id === CX.sel.craft ? ' on' : ''}" data-a="cxs_${id}" data-n="${esc(IT[id].n + ' ' + RC[id].map(r => r.slice(4).map(([m]) => IT[m].n).join(' ')).join(' '))}"><span class="cx-di">${lzI(id)}</span><span><b class="${G.lgN(id)}">${esc(IT[id].n)}</b><i>${WHO[RC[id][0][0]]} · ${CRK[crCat(id)]}${crBand(id) ? ' · ' + crBand(id) : ''}</i></span></button>`).join('');
     det = CX.sel.craft ? (CX.sel.craft.slice(0, 2) === 'm:' ? matDet(CX.sel.craft.slice(2)) : craftDet(CX.sel.craft)) : ''; }
   else if (t === 'land') { const L = OF.P || []; if (!L.some(p => p[0] === CX.sel.land)) CX.sel.land = L.length ? L[0][0] : ''; list = L.map(p => { const n = ofN(p), full = p[3] || n >= p[2].length; return `<button class="cx-card cx-ofl${p[0] === CX.sel.land ? ' on' : ''}${full ? ' of' : ''}" data-a="cxs_${esc(p[0])}"><span><b>${esc(p[0])}</b><i>Lv ${p[1]}부터 · ${full ? '채움' : `${n} / ${p[2].length}`}</i></span></button>`; }).join(''); const p = L.find(p => p[0] === CX.sel.land); det = p ? ofPage(p) : `<p class="hint cx-no">${OF.P ? '아직 열린 사냥터가 없습니다.' : OF.bad && !OF.ld ? '불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.' : '불러오는 중입니다.'}</p>${!OF.P && OF.bad && !OF.ld ? '<div class="row"><button class="btn" data-a="cxo_load_">다시 불러오기</button></div>' : ''}`; }
+  else if (t === 'bgm') { jkSee(); const s = SONG.find(q => q[0] === CX.sel.bgm) || SONG[0]; list = SONG.map(songCard).join(''); det = songDet(s); }
   CX.det = det;
-  const TABS = [['story', '시나리오', art('cov')], ['item', '아이템', null, 'scrW'], ['land', '사냥터', null, 'm_hide'], ['craft', '제작', null, 'i_steel'], ['mob', '몬스터', null, null, 'wolf_grey'], ['boss', '우두머리', null, null, 'dreadfang'], ['skill', '스킬', null, null, null, 'skill_bash']];
+  const TABS = [['story', '시나리오', art('cov')], ['item', '아이템', null, 'scrW'], ['land', '사냥터', null, 'm_hide'], ['craft', '제작', null, 'i_steel'], ['mob', '몬스터', null, null, 'wolf_grey'], ['boss', '우두머리', null, null, 'dreadfang'], ['skill', '스킬', null, null, null, 'skill_bash'], ['bgm', '음악', null, null, null, 'skill_warcry']];
   return `<div class="cx-top"><div class="cx-ti"><b>드라엔 백과사전</b><span>보고 들은 것을 적어 둔 책</span></div></div>
   <div class="cx-tabs">${TABS.filter(q => q[0] === 'land' ? OFR.on() : q[0] !== 'boss' || BOSSES.length).map(([k, n, im, it, mob, ic]) => `<button class="${k === t ? 'on' : ''}" data-a="cxt_${k}">${im ? `<img src="${im}" alt="">` : it ? iIcon(it) : mob ? `<img src="${AV(`mobs/${mob}/port.webp`)}" alt="">` : ICO(ic)}<b>${n}</b></button>`).join('')}</div>
   <div class="cx-body cx-${t}"><div class="cx-side">${bar}<div class="cx-list" id="cxL">${list}</div></div><div class="cx-det" id="cxD">${det}</div></div>${ofAsk()}
@@ -411,18 +441,20 @@ ${((W() || {}).towns || []).filter(T => T.duel).map(T => `  <p class="hint">· �
   <p class="hint">· 이름 색: 먼저 공격한 모험가는 한동안 <b style="color:#c98bff">보라색</b>, 카오틱은 <b style="color:#ff7463">붉은색</b>, 라우풀은 <b style="color:#83b8ff">푸른색</b>입니다. 붉은색과 푸른색은 성향이 0에서 멀어질수록 짙어집니다. 보라색·붉은색 이름은 누가 공격해도 성향이 내려가지 않습니다.</p>
   <p class="hint">· 쓰러지면(몬스터에게 쓰러져도) 가방이나 몸에 지닌 물건 하나를 그 자리에 떨어뜨릴 수 있습니다. 캐시 상점 물건처럼 남에게 넘길 수 없는 물건은 떨어지지 않습니다. 카오틱은 반드시 떨어뜨립니다. 성향이 0 이상이면 낮은 확률로 떨어뜨리며, 성향이 높을수록 확률이 줄어 최대(32767)에 이르면 떨어뜨리지 않습니다. Lv15 이하는 떨어뜨리지 않습니다.</p>
   <p class="hint">· 쓰러지면 경험치도 잃습니다(현재 레벨에 필요한 경험치 기준): 성향 0 이상 5%, 카오틱 10%, 성향이 바닥(-32767)이면 15%. 레벨이 내려가지는 않으며, Lv15 이하는 잃지 않습니다.</p>`;
-window.cdxPost = function (d) { tintPass(d); if (CX.q) filt(d); const on = d.querySelector('.cx-list .on'); if (on && CX.scroll) { on.scrollIntoView({ block: 'nearest' }); CX.scroll = 0; } };
+window.cdxPost = function (d) { tintPass(d); if (CX.tab === 'bgm') jkDraw(); if (CX.q) filt(d); const on = d.querySelector('.cx-list .on'); if (on && CX.scroll) { on.scrollIntoView({ block: 'nearest' }); CX.scroll = 0; } };
 function filt(d) { const q = CX.q.trim(); for (const c of d.querySelectorAll('.cx-list .cx-card')) c.style.display = !q || (c.dataset.n || '').indexOf(q) >= 0 ? '' : 'none'; }
 window.cdxAct = function (k) {
   if (k.startsWith('cxt_')) { CX.tab = k.slice(4); CX.q = ''; SND.ui('click'); const d = $('dlg').querySelector('.cx-list'); if (d) d.scrollTop = 0; }
   else if (k.startsWith('cxo_')) { const [, w, ...r] = k.split('_'), id = r.join('_'); SND.ui('click'); if (w === 'load') { ofLoad(1); ofAgain(); return; } if (w === 'yes') { if (OF.ask === id) ofGive(id); return; } if (w === 'see') { OF.see = id; } else if (w === 'no') OF.ask = null; else { if (ofHas(id)) return; if (!OFR.bag(id)[0]) { const [, a, e] = OFR.bag(id); OFR.toast(OFR.say[a ? 'of_en' : e ? 'of_worn' : 'of_none']); return; } OF.ask = id; } ofAgain(); if (w === 'see') { const s = document.querySelector('.cx-ofs'); if (s) s.scrollIntoView({ block: 'nearest' }); } return; }
   else if (k.startsWith('cxc_')) { const c = k.slice(4); if (CX.tab === 'skill') CX.cat.skill = c; else CX.cat[CX.tab] = c; SND.ui('click'); const d = $('dlg').querySelector('.cx-list'); if (d) d.scrollTop = 0; }
+  else if (k.startsWith('cxj_')) { SND.ui('click'); jkPlay(k.slice(4)); return; }
   else if (k.startsWith('cxe_')) { CX.sel.elt = +k.slice(4); SND.ui('click'); }
   else if (k.startsWith('cxs_')) { const v = k.slice(4); CX.sel[CX.tab] = CX.tab === 'story' ? +v : v; SND.ui('click'); const dd = $('cxD'); if (dd) dd.scrollTop = 0; if (G.UI && !G.UI.pc) CX.scroll = 1; }
   else if (k.startsWith('cxgo_')) { const [, tab, ...r] = k.split('_'), v = r.join('_'); if (tab === 'item' && !inBook(v)) return; CX.tab = tab; CX.q = ''; if (tab === 'mob') CX.cat.mob = 'all'; if (tab === 'item') CX.cat.item = 'all'; if (tab === 'craft') CX.cat.craft = 'all'; CX.sel[tab] = v; CX.scroll = 1; SND.ui('click'); const dd = $('cxD'); if (dd) dd.scrollTop = 0; }
   /* a tap in the list changes the right side and the lit card only: the list itself (up to 1,900 elements) stays as it is */
   const L = $('cxL'), D = $('cxD'), at = k.startsWith('cxs_') && L && D && $('modal').classList.contains('on') && L.querySelector(`[data-a="${k}"]`);
-  if (at) { SND.ui('open'); cdxHtml(); for (const e of L.querySelectorAll('.on')) e.classList.remove('on'); at.classList.add('on'); D.innerHTML = CX.det; tintPass(D); if (CX.scroll) { at.scrollIntoView({ block: 'nearest' }); CX.scroll = 0; } return; }
+  if (at) { SND.ui('open'); cdxHtml(); for (const e of L.querySelectorAll('.on')) e.classList.remove('on'); at.classList.add('on'); D.innerHTML = CX.det; tintPass(D); if (CX.tab === 'bgm') jkDraw(); if (CX.scroll) { at.scrollIntoView({ block: 'nearest' }); CX.scroll = 0; } return; }
   openDlg('codex'); };
+$('dlg').addEventListener('click', e => { const t = e.target.closest && e.target.closest('.cx-jk.on .cx-jt'); if (!t) return; const b = t.getBoundingClientRect(); SND.jukeTo((e.clientX - b.left) / b.width); jkDraw(); });
 $('dlg').addEventListener('input', e => { if (e.target.id !== 'cxQ') return; CX.q = e.target.value.slice(0, 20); filt($('dlg')); });
 };

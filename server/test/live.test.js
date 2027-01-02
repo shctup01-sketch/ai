@@ -165,3 +165,8 @@ test('a full world: MAX_PLAYERS holds here too, the smaller of it and the operat
     B.live.wentT.clear(); B.live.cap = () => 1; assert.equal(B.live.limit(), 1); await no(A[3]); B.live.cap = () => 5; assert.equal(B.live.limit(), 2); B.live.cap = () => ''; assert.equal(B.live.limit(), 2); B.live.max = 0; assert.equal(B.live.limit(), 0); await B.join(A[3], 0, 0); await B.join(A[2], 0, 0); assert.equal(B.live.byAcc.size, 3); assert.ok(a2);
   } finally { B.stop(); }
 });
+
+test('words faster than the server takes them are dropped; a phone that says a second of them at once now and then stays, a flood is sent away', async () => {
+  const shut = [], L = Object.assign(Object.create(Live.prototype), { stats: { msgs: 0 }, cnt: { msgs: 0 } }), now = Date.now() / 1000; let t = now; const p = { id: 0, bucket: { take: () => false }, drops: 0, dropT: 0, last: 0, ws: { close: c => shut.push(c) } }; const real = Date.now; Date.now = () => t * 1000;
+  try { for (let k = 0; k < 30; k++) { for (let i = 0; i < 60; i++) L.onMsg(p, '{}', false); t += 40; } assert.deepEqual(shut, [], 'thirty times sixty, each well after the last'); for (let i = 0; i < 260; i++) L.onMsg(p, '{}', false); assert.equal(shut[0], 4008); } finally { Date.now = real; }
+});

@@ -181,7 +181,8 @@ function devRow(d, now) { const v = d.dv; let c = 'g', say = '매끄러워요'; 
   else if (v.f < 45) why = (!more ? `이 ${v.pc ? '컴퓨터가' : '휴대폰이'} 버거워해요. ` : v.c * v.f > 600 ? '게임 계산이 밀려 있어요. ' : '그림 그리기가 밀려 있어요. ') + low;
   else if (v.f >= 30 && net > 300) why = '연결이 느려요. 와이파이와 LTE를 바꿔 보게 해 주세요.';
   else if (stall) why = '평소에는 괜찮은데 가끔 뚝 멈춰요. 새 땅에 들어설 때라면 잠깐이에요.'; else if (/ 안$/.test(v.b)) why = '다른 앱 안의 창으로 열었어요. 크롬이나 삼성 인터넷으로 열면 더 빨라요.';
-  return `<div class="dev"><div class="row"><span><b>${esc(d.n)}</b> ${pill(c, say)}</span><span class="sample">${d.on ? '접속 중' : when(d.t * 1000) + '에 나감'}</span></div>${why ? `<p class="effect">${why}</p>` : ''}<p>1초에 <b>${num(v.f)}장</b> · 느릴 때 ${num(v.l)}장${more ? ` · 끊김 ${num(v.n)}번${v.x ? ', 가장 길게 ' + sec(v.x) : ''} · 계산 ${num(v.c)}ms` : ''} · 연결 ${net ? num(net) + 'ms' : '아직 모름'}</p><p class="sample">${esc([v.pc ? 'PC' : '휴대폰', v.m, v.o, v.b, v.g].filter(Boolean).join(' · '))} · 그림 크기 ${v.w}×${v.h}, 화질 ${v.q}%${more ? esc(`, 화면 ${v.d / 100}배 · 켠 지 ${num(v.u)}분${v.z ? ' · ' + v.z : ''}`) : ''}</p></div>`; }
+  const ago = m => m < 60 ? `${num(m)}분 전` : `${Math.floor(m / 60)}시간 전`, died = v.k ? `<p class="effect"><b>게임이 갑자기 꺼졌어요.</b> 하루 동안 ${num(v.k)}번, 마지막은 ${ago(v.kt)}에 켠 지 ${num(v.ku)}분 만에${v.kz ? ` ${esc(v.kz)}에서` : ''}.${v.lt ? ' 지금은 메모리를 아끼는 방식으로 돌고 있어요.' : ''}</p>` : '';
+  return `<div class="dev"><div class="row"><span><b>${esc(d.n)}</b> ${pill(c, say)}${v.k ? ' ' + pill('r', `꺼짐 ${num(v.k)}번`) : ''}</span><span class="sample">${d.on ? '접속 중' : when(d.t * 1000) + '에 나감'}</span></div>${died}${why ? `<p class="effect">${why}</p>` : ''}<p>1초에 <b>${num(v.f)}장</b> · 느릴 때 ${num(v.l)}장${more ? ` · 끊김 ${num(v.n)}번${v.x ? ', 가장 길게 ' + sec(v.x) : ''} · 계산 ${num(v.c)}ms` : ''} · 연결 ${net ? num(net) + 'ms' : '아직 모름'}</p><p class="sample">${esc([v.pc ? 'PC' : '휴대폰', v.m, v.o, v.b, v.rg ? `램 ${v.rg}GB${v.rg >= 8 ? ' 이상' : ''}` : '', v.g].filter(Boolean).join(' · '))} · 그림 크기 ${v.w}×${v.h}, 화질 ${v.q}%${more ? esc(`, 화면 ${v.d / 100}배 · 켠 지 ${num(v.u)}분${v.z ? ' · ' + v.z : ''}`) : ''}</p></div>`; }
 /* ---- 이상 징후 */
 const AK = { macro: ['쉬지 않고 접속 중 (매크로 의심)', '사람은 보통 서너 시간마다 쉬어요. 12시간 넘게 거의 쉬지 않으면 자동 프로그램일 수 있어요.'], same_ip: ['한 주소에서 여러 캐릭터', '같은 인터넷 주소에서 캐릭터 여러 개가 한꺼번에 들어와 있어요. PC방일 수도, 작업장일 수도 있어요.'], mob_rush: ['한 몬스터에 사냥이 몰림', '귀한 것을 주는 몬스터라면 작업장이 몰렸을 수 있어요. 다음 주 자동 조정이 확률을 낮춰요.'], big_trade: ['큰 루엔을 1:1로 넘김', '현금 거래나 작업장 물건 넘기기일 수 있어요. 같은 혈맹 지원처럼 정상인 경우도 많아요.'] };
 const AST = { new: '새로 뜸', watch: '지켜보는 중', done: '확인 끝남' };
@@ -271,17 +272,20 @@ $('invlist').addEventListener('click', e => { if (invPress(e)) return; const k =
 
 /* the test run: dates, ages, head counts, how long records stay; and erasing one account */
 Object.assign(ERR, { bad_dates: '끝나는 날이 시작일보다 빨라요.', bad_input: '넣은 값을 다시 확인해 주세요.', master: '이 계정은 지울 수 없어요. 지우면 다시 만들 수 없는 아이디예요.' });
-const TF = ['on', 'start', 'end', 'grade', 'under14', 'max', 'cap', 'keep', 'shop', 'free', 'tpk']; let TC = null;
-const TN = { on: '시험용 표시', start: '시작일', end: '끝나는 날', grade: '신청 등급', under14: '14세 미만 가입', max: '전체 참여 인원 상한', cap: '동시 접속 상한', keep: '기록 보관 기간(일)', shop: '캐시 상점', free: '시험 기간 캐시 무료', tpk: '사냥터 순간이동 값(100m마다 루엔)' };
-const TV = (k, v) => v === '' ? '정하지 않음' : k === 'on' ? (+v ? '시험 중' : '끔 (정식 오픈)') : k === 'shop' ? (+v ? '열기' : '닫기') : k === 'free' ? (+v ? '무료로 열기' : '끔') : k === 'tpk' ? (+v ? num(v) + ' 루엔' : '모두 무료') : k === 'under14' ? (+v ? '허용' : '받지 않음') : k === 'grade' ? (v === '19' ? '청소년이용불가' : v + '세이용가') : String(v);
+const TF = ['on', 'start', 'end', 'grade', 'under14', 'max', 'cap', 'keep', 'shop', 'free', 'tpk', 'cpk']; let TC = null;
+const TN = { on: '시험용 표시', start: '시작일', end: '끝나는 날', grade: '신청 등급', under14: '14세 미만 가입', max: '전체 참여 인원 상한', cap: '동시 접속 상한', keep: '기록 보관 기간(일)', shop: '캐시 상점', free: '시험 기간 캐시 무료', tpk: '사냥터 순간이동 값(100m마다 루엔)', cpk: '던전 나침반 부품(몇 마리에 하나)' };
+const TV = (k, v) => v === '' ? '정하지 않음' : k === 'on' ? (+v ? '시험 중' : '끔 (정식 오픈)') : k === 'shop' ? (+v ? '열기' : '닫기') : k === 'free' ? (+v ? '무료로 열기' : '끔') : k === 'tpk' ? (+v ? num(v) + ' 루엔' : '모두 무료') : k === 'cpk' ? (+v ? num(v) + '마리에 하나' : '나오지 않음') : k === 'under14' ? (+v ? '허용' : '받지 않음') : k === 'grade' ? (v === '19' ? '청소년이용불가' : v + '세이용가') : String(v);
 function trialShow(T) { TC = T.cfg; for (const k of TF) $('t_' + k).value = String(T.cfg[k]); const own = me.role === 'owner'; for (const k of TF) $('t_' + k).disabled = !own;
   $('tstate').innerHTML = (T.over ? '<div class="alert r"><h3>시험 기간이 끝났어요</h3><p>지금은 아무도 가입하거나 접속할 수 없어요. 다시 열려면 끝나는 날을 바꾸거나 비워 주세요.</p></div>' : '')
     + (T.todo.length ? `<div class="alert y"><h3>아직 정하지 않은 값이 ${T.todo.length}개 있어요</h3><p>${T.todo.map(esc).join(' · ')}</p></div>` : '') + (T.long ? `<div class="alert y"><h3>시험 기간이 ${T.long}일을 넘어요</h3><p>자료에는 ${T.long}일 이내로 적혀 있어요. 신청 조건을 확인해 주세요.</p></div>` : '');
-  TG = T.far || []; fares();
+  TG = T.far || []; fares(); parts();
   $('tnow').innerHTML = `<tr><td>지금까지 참여</td><td><b>${num(T.taken)}명</b> / ${num(T.cfg.max)}명</td><td>탈퇴한 ${num(T.left)}명도 세요.</td></tr><tr><td>지금 접속</td><td><b>${num(T.online)}명</b>${T.lim ? ' / ' + num(T.lim) + '명' : ''}</td><td>${T.lim ? (T.cfg.cap && +T.cfg.cap === T.lim ? '여기서 정한 상한이에요.' : `서버 한도(${num(T.srv)}명)예요.` + (T.cfg.cap ? ' 여기서 정한 상한보다 작아서 이 수를 따라요.' : '')) : '상한이 없어서 막지 않아요.'}</td></tr>`; stack(); }
 /* what each ground costs by the number in the box, before it is saved (the same sum as region.js fare) */
 let TG = []; function fares() { const k = +$('t_tpk').value || 0; $('tfare').textContent = TG.length ? '이 값이면: ' + TG.map(g => `${g[0]} ${g[1] && k > 0 ? num(Math.max(10, Math.round(g[1] * k / 1000) * 10)) : '무료'}`).join(' · ') : ''; }
 $('t_tpk').addEventListener('input', fares);
+/* what the number means: fifty parts make a compass */
+function parts() { const k = +$('t_cpk').value || 0; $('tpart').textContent = k > 0 ? `나침반 부품: ${num(k)}마리에 하나. 쉰 개를 모으려면 평균 ${num(k * 50)}마리를 잡아야 해요. 부품은 사람끼리 사고팔 수 있어요.` : '나침반 부품: 나오지 않아요.'; }
+$('t_cpk').addEventListener('input', parts);
 async function trial() { trialShow(await api('GET', 'trial')); }
 $('tf').addEventListener('submit', e => { e.preventDefault(); $('terr').textContent = ''; const b = {}, L = []; for (const k of TF) { const v = $('t_' + k).value.trim(); if (v !== String(TC[k])) { b[k] = v === '' || /^(start|end|grade|under14)$/.test(k) ? v : +v; L.push(`${TN[k]}: ${TV(k, TC[k])} → ${TV(k, v)}`); } }
   if (!L.length) { $('terr').textContent = '바꾼 값이 없어요.'; return; }

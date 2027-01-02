@@ -181,6 +181,10 @@ class Ops {
   op_tmgo(d, a, ctx) { const m = Array.isArray(d.tpm) ? d.tpm[Number(a.i)] : null; if (!m) return { err: 'tm_bad' }; if (!ctx.pos || !ctx.jump) return { err: 'net' }; if (this.tmNo(d, ctx.pos[0], ctx.pos[1]) || this.tmNo(d, m.x, m.z)) return { err: 'compass' };
     if (E.have(d, 'tp_mark') < 1) return { err: 'no_mark' }; const [x, z] = ctx.place ? ctx.place(m) : [m.x, m.z]; if (!ctx.jump(x, z)) return { err: 'tm_bad' }; E.take(d, 'tp_mark', 1); return { r: { x, z } }; }
 
+  /* to the place on the map that was pressed twice: the server looks for the nearest spot one can stand on (r: how far off the finger may be), and only then is a scroll gone */
+  op_tmto(d, a, ctx) { const x = Number(a.x), z = Number(a.z), r = Math.max(3, Math.min(40, Number(a.r) || 3)); if (!Number.isFinite(x) || !Number.isFinite(z)) return { err: 'tm_bad' }; if (!ctx.pos || !ctx.jump || !ctx.spot) return { err: 'net' }; if (this.tmNo(d, ctx.pos[0], ctx.pos[1]) || this.tmNo(d, x, z)) return { err: 'compass' };
+    if (E.have(d, 'tp_mark') < 1) return { err: 'no_mark' }; const p = ctx.spot(x, z, r); if (p.err) return { err: p.err }; if (this.tmNo(d, p[0], p[1])) return { err: 'compass' }; if (!ctx.jump(p[0], p[1])) return { err: 'tm_bad' }; E.take(d, 'tp_mark', 1); return { r: { x: p[0], z: p[1] } }; }
+
   // the teleporter: from the village to a hunting ground, for what the control room says (tpk, by the distance: region.js fare)
   op_tpgo(d, a, ctx) { if (!ctx.field || !ctx.jump) return { err: 'net' }; const p = ctx.field(String(a.n || '')); if (!p) return { err: 'tp_far' }; const c = REGION.fare({ tp: p, lv: p[2] }, p[3], p[4], int(ctx.tpk)); if (int(a.c) !== c) return { err: 'price', c };   /* the page shows another price than the one that counts now */ if (int(d.gold) < c) return { err: 'gold' };
     if (!ctx.jump(p[0], p[1])) return { err: 'tm_bad' }; d.gold = int(d.gold) - c; return { r: { x: p[0], z: p[1], c } }; }

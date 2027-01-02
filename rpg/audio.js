@@ -9,7 +9,7 @@
   let pref = { bgm: 2, sfx: 2 }; try { Object.assign(pref, JSON.parse(localStorage.getItem('rpg-audio') || '{}')); } catch (e) { }
   SND.label = k => LVN[pref[k]]; SND.cycle = k => { pref[k] = (pref[k] + 1) % 4; if (k === 'bgm' && A) bgSwap(); try { localStorage.setItem('rpg-audio', JSON.stringify(pref)); } catch (e) { } gains(); if (k === 'sfx' && pref.sfx) SND.ui('click'); };
   const rnd = (a, b) => a + Math.random() * (b - a), pick = L => L[Math.random() * L.length | 0], mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-  function gains() { if (!A) return; const t = A.currentTime; MUS.gain.setTargetAtTime(LV[pref.bgm] * 0.38, t, 0.3); if (BG) BG.gain.setTargetAtTime(LV[pref.bgm] * BGL, t, 0.3); SFX.gain.setTargetAtTime(LV[pref.sfx], t, 0.1); }
+  function gains() { if (!A) return; const t = A.currentTime; MUS.gain.setTargetAtTime(LV[pref.bgm] * 0.38, t, 0.3); if (BG) BG.gain.setTargetAtTime(bgLv(), t, 0.3); SFX.gain.setTargetAtTime(LV[pref.sfx], t, 0.1); }
 
   function init() {
     if (started) { if (A && A.state === 'suspended') A.resume(); if (BG) bgWake(); return; } started = true;
@@ -542,12 +542,14 @@
     if (e.mill > 0 && (creakT -= dt) <= 0) { creakT = rnd(2.2, 4.2); creak(t + 0.02, e.millPan || 0, 0.05 * e.mill); } }
 
   // ================= music: the owner's recorded pieces, one per place (snd/bgm/*.mp3) =================
-  // title: from the loading screen to the character screen · one piece for each town (its castle shares it) · field: everywhere else · battle: while fighting.
+  // title: from the loading screen to the character screen · one piece for each town (its castle shares it) · dungeon: under the ground · field: everywhere else · battle: while fighting.
+  // JK: the piece chosen in the book (codex.js, 음악). It goes before all of these until it is over, or the book is closed; it is heard too where the music is switched off in the settings.
   // The files are played as streams through <audio> elements (a 6-minute piece decoded into memory would take 140 MB). Pieces cross-fade; a piece left
   // for a moment (a fight, a step out of the gate) goes on where it was, so nobody hears the same first bars all day.
   const TOWN = { '하르벤 마을': 'town_harben', '하르벤 훈련장': 'town_harben', '사냥꾼 야영지': 'town_harben', '하르벤 성': 'town_harben', '드라엔 시장': 'town_harben', '그라드 야영지': 'town_grad', '네벨 마을': 'town_nebel',
     '왕도 세리아': 'town_seria', '세리아 성': 'town_seria', '베스카 마을': 'town_veska', '오르덴 성': 'town_veska', '타른 전초기지': 'town_tarn' };
-  const BGL = 0.36, URLS = {}, POS = {}, KEEPT = { battle: 60, title: 30 }; let BG = null, PL = [], reg = 'title', fight = false, aim = null, regT = 0;
+  const BGL = 0.36, URLS = {}, POS = {}, KEEPT = { battle: 60, title: 30 }; let BG = null, PL = [], reg = 'title', fight = false, aim = null, regT = 0, JK = null;
+  const bgLv = () => LV[pref.bgm || (JK ? 2 : 0)] * BGL;
   const HUSH = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';   // 1 ms of silence: iOS lets an element play later only if a touch has started it once
   try { const j = JSON.parse(sessionStorage.getItem('rpg-bgm') || 'null'); if (j) Object.assign(POS, j); } catch (e) { }   // choosing a character reloads the page: the title piece goes on
   const bgUrl = id => { const u = URLS[id] || (URLS[id] = { p: (SND.later ? SND.later('snd/bgm/' + id + '.mp3') : snd('snd/bgm/' + id + '.mp3').then(r => { if (!r.ok) throw r.status; return r.blob(); })).then(b => URL.createObjectURL(b.type.startsWith('audio') ? b : new Blob([b], { type: 'audio/mpeg' }))) }); u.at = Date.now(); u.p.catch(() => { if (URLS[id] === u) delete URLS[id]; }); return u.p; };
@@ -559,24 +561,29 @@
   const bgPlay = p => { const r = p.el.play(); if (r && r.catch) r.catch(() => { }); };   // refused before the first touch: tried again at every touch (bgWake)
   const bgWake = () => { if (document.hidden) return; for (const p of PL) if (p.id && !p.out && p.el.paused && !p.gap) bgPlay(p); };
   function bgInit() {
-    BG = A.createGain(); BG.gain.value = LV[pref.bgm] * BGL; BG.connect(OUT);
+    BG = A.createGain(); BG.gain.value = bgLv(); BG.connect(OUT);
     for (let i = 0; i < 3; i++) { const el = new Audio(), g = A.createGain(), p = { el, g, id: null, out: 0, gap: 0, tm: 0 }; el.preload = 'auto'; el.src = HUSH; g.gain.value = 0; A.createMediaElementSource(el).connect(g); g.connect(BG); bgPlay(p);
-      el.addEventListener('ended', () => { if (!p.id || p.out) return; p.gap = setTimeout(() => { p.gap = 0; if (p.id && !p.out) { el.currentTime = 0; if (!document.hidden) bgPlay(p); } }, 1500); });   // a breath, then again from the top
+      el.addEventListener('ended', () => { if (!p.id || p.out) return; if (JK && p.id === JK) { SND.juke(null); return; } p.gap = setTimeout(() => { p.gap = 0; if (p.id && !p.out) { el.currentTime = 0; if (!document.hidden) bgPlay(p); } }, 1500); });   // a breath, then again from the top
       PL.push(p); }
     document.addEventListener('visibilitychange', () => { if (document.hidden) PL.forEach(p => p.id && p.el.pause()); else bgWake(); });
     bgSwap();
   }
   function bgOut(p, tc) { if (p.out) return; bgKeep(p); p.out = Date.now(); clearTimeout(p.gap); p.gap = 0; const t = now(); p.g.gain.cancelScheduledValues(t); p.g.gain.setTargetAtTime(0, t, tc); p.tm = setTimeout(() => bgStop(p), tc * 5000); }
   function bgStop(p) { clearTimeout(p.tm); clearTimeout(p.gap); p.gap = 0; p.el.pause(); p.g.gain.cancelScheduledValues(now()); p.g.gain.value = 0; p.id = null; p.out = 0; bgTrim(); }
-  function bgSwap() { if (!A || !BG) return; const id = !pref.bgm ? null : fight ? 'battle' : reg; if (id === aim) return; aim = id; if (!id) { PL.forEach(p => p.id && bgOut(p, 0.15)); return; }
+  function bgSwap() { if (!A || !BG) return; const id = JK || (!pref.bgm ? null : fight ? 'battle' : reg); if (id === aim) return; aim = id; if (!id) { PL.forEach(p => p.id && bgOut(p, 0.15)); return; }
     bgUrl(id).then(u => { if (aim === id) bgStart(id, u); }).catch(() => { setTimeout(() => { if (aim === id) { aim = null; bgSwap(); } }, 8000); }); }   // the old piece plays on until the new one is here
   function bgStart(id, u) { const quick = id === 'battle', t = now(); for (const p of PL) if (p.id && p.id !== id) bgOut(p, quick ? 0.22 : 0.8);
     let p = PL.find(q => q.id === id); if (p) { clearTimeout(p.tm); p.out = 0; }
-    else { p = PL.find(q => !q.id); if (!p) { p = PL.slice().sort((a, b) => a.out - b.out)[0]; bgStop(p); } p.id = id; p.out = 0; const k = POS[id], el = p.el, at = k && Date.now() - k.at < (KEEPT[id] || 240) * 1000 ? k.t : 0; el.src = u; if (at > 1) el.addEventListener('loadedmetadata', () => { if (p.id === id && at < el.duration - 8) el.currentTime = at; }, { once: true }); }
+    else { p = PL.find(q => !q.id); if (!p) { p = PL.slice().sort((a, b) => a.out - b.out)[0]; bgStop(p); } p.id = id; p.out = 0; const k = JK === id ? null : POS[id], el = p.el, at = k && Date.now() - k.at < (KEEPT[id] || 240) * 1000 ? k.t : 0; el.src = u; if (at > 1) el.addEventListener('loadedmetadata', () => { if (p.id === id && at < el.duration - 8) el.currentTime = at; }, { once: true }); }
     p.g.gain.cancelScheduledValues(t); p.g.gain.setTargetAtTime(1, t + (quick ? 0 : 0.35), quick ? 0.1 : 0.7); if (!document.hidden) bgPlay(p); }
   // the game says where the player is: m = the zone's kind ('title' at the gate), n = its name. A step over a border and back changes nothing
-  SND.mood = (m, n) => { const id = m === 'title' ? 'title' : TOWN[n] || (m === 'town' || m === 'camp' ? 'town_harben' : 'field'); clearTimeout(regT); if (id === reg) return;
-    regT = setTimeout(() => { reg = id; bgSwap(); bgDrop(); if (id === 'field' && pref.bgm) setTimeout(() => { if (reg === 'field' && pref.bgm) bgUrl('battle').catch(() => { }); }, 4000); }, reg === 'title' || id === 'title' ? 0 : 900); };
+  SND.mood = (m, n) => { const id = m === 'title' ? 'title' : m === 'dungeon' ? 'dungeon' : TOWN[n] || (m === 'town' || m === 'camp' ? 'town_harben' : 'field'); clearTimeout(regT); if (id === reg) return;
+    regT = setTimeout(() => { reg = id; bgSwap(); bgDrop(); if ((id === 'field' || id === 'dungeon') && pref.bgm) setTimeout(() => { if (reg === id && pref.bgm) bgUrl('battle').catch(() => { }); }, 4000); }, reg === 'title' || id === 'title' ? 0 : 900); };
+  /* the book of music: id: this piece from its beginning, null: back to the music of the place. jukeAt: what is heard of it, { id, t, d, on } (on: it sounds; not yet while it is being fetched), or null */
+  SND.juke = id => { if (!A || !BG) return false; id = id || null; if (!id && !JK) return true; const was = aim; JK = id; BG.gain.setTargetAtTime(bgLv(), now(), 0.1); if (id && was === id) { const p = PL.find(q => q.id === id && !q.out); if (p) { clearTimeout(p.gap); p.gap = 0; p.el.currentTime = 0; bgPlay(p); } return true; } bgSwap(); if (id && SND.soon) setTimeout(() => SND.soon('snd/bgm/' + id + '.mp3'), 60); return true; };
+  SND.jukeAt = () => { if (!JK) return null; const p = PL.find(q => q.id === JK && !q.out); return { id: JK, t: p ? p.el.currentTime : 0, d: p && isFinite(p.el.duration) ? p.el.duration : 0, on: !!p && !p.el.paused && p.el.readyState > 2 }; };
+  SND.jukeTo = k => { const p = JK && PL.find(q => q.id === JK && !q.out); if (p && isFinite(p.el.duration)) p.el.currentTime = Math.max(0, Math.min(0.995, k)) * p.el.duration; };
+  SND.bgmOff = () => !pref.bgm;
   SND.battle = on => { on = !!on; if (on === fight) return; fight = on; bgSwap(); };
   addEventListener('pagehide', () => { PL.forEach(p => p.id && !p.out && bgKeep(p)); try { sessionStorage.setItem('rpg-bgm', JSON.stringify(POS)); } catch (e) { } });
   // the loading screen: the piece is fetched early, and starts by itself where the browser allows sound before a touch (a returning player, the installed app); otherwise with the first touch
