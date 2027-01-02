@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const RPG = path.join(__dirname, '../../rpg'), src = fs.readFileSync(path.join(RPG, 'index.html'), 'utf8').replace(/\r/g, ''), CH = JSON.parse(fs.readFileSync(path.join(RPG, 'chars/chars.json'), 'utf8'));
 const V = JSON.parse(fs.readFileSync(path.join(RPG, 'world/world.json'), 'utf8')).view, one = (re, n) => { const m = re.exec(src); assert.ok(m, n); return m[1]; };
-const WSPD = +one(/\nconst WSPD = ([\d.]+);/, 'WSPD'), CELL = +one(/\nconst CELL = (\d+)/, 'CELL'), HERO = +one(/\nconst SZ = \{ hero: ([\d.]+)/, 'SZ'), HS = +one(/, HS = ([\d.]+) \* SZ\.hero;/, 'HS') * HERO, SP = Math.sin(V.PITCH), body = one(/\n(function walkMs\(mx, mz\) \{[^\n]*\})/, 'walkMs');
+const WSPD = +one(/\nconst WSPD = ([\d.]+);/, 'WSPD'), CELL = +one(/\nconst CELL = (\d+)/, 'CELL'), HERO = +one(/\nconst SZ = \{ hero: ([\d.]+)/, 'SZ'), HS = +one(/, HS = ([\d.]+) \* SZ\.hero;/, 'HS') * HERO, SP = Math.sin(V.PITCH), body = one(/\n(function walkMs\(mx, mz[^)]*\) \{[^\n]*\})/, 'walkMs');
 const dirOf = (x, z) => (Math.round(Math.atan2(x, z) / (Math.PI / 4)) + 8) % 8;
 test('the standing foot and the ground keep step in all eight directions, for every character', () => { let n = 0;
   for (const id in CH) { const c = CH[id]; if (!c.walk) continue; const ms = new Function('WALK_D', 'dirOf', 'CELL', 'HS', 'PPM', 'SP', 'WSPD', 'KA', body + 'return walkMs;')(c.walk, dirOf, CELL, HS, V.PPM, SP, WSPD, c.ka);
