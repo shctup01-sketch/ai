@@ -358,7 +358,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
-.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=430) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=431) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: min(42px, 100%); height: min(42px, 100%); object-fit: contain; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
 .cell .pxl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: rgba(0,0,0,.75); border-radius: 2px; overflow: hidden; pointer-events: none; } .cell .pxl u { display: block; height: 100%; background: #8ff0d2; } .cell .pxt { position: absolute; right: 2px; bottom: 6px; font: 700 9px/1 var(--nf); color: #d8fff2; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell .mid u { background: #f2c14e; } .cell .pxt.mid { color: #ffd98a; } .cell .low u { background: #ff5a3c; } .cell .pxt.low { color: #ff9a86; animation: pxlow 1s ease-in-out infinite; } @keyframes pxlow { 50% { opacity: .45; } }
 .bufs i.bi.px { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(143,240,210,.75); } .bufs i.bi.px.low { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff5a3c; animation: pxlow 1s ease-in-out infinite; }
@@ -1207,7 +1207,7 @@ var DGC = { s: 0, f: [], see: null, put: function (on) { document.documentElemen
   then: function (f) { if (DGC.s === 1) f(); else if (!DGC.s) DGC.f.push(f); }, ok: function () { DGC.s = 1; DGC.f.splice(0).forEach(function (f) { f(); }); },
   no: function (e, n) { var u = e.href; e.remove(); if (!n) DGC.put(false); if (n > 6) { DGC.s = -1; DGC.f = []; return; }
     setTimeout(function () { var k = document.createElement('link'); k.rel = 'stylesheet'; k.onload = DGC.ok; k.onerror = function () { DGC.no(k, n + 1); }; k.href = u; document.head.appendChild(k); }, Math.min(6000, 500 * Math.pow(2, n))); } };
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=430" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=431" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -1346,8 +1346,8 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=430"></script>
-<script src="element.js?v=430"></script>
+<script src="audio.js?v=431"></script>
+<script src="element.js?v=431"></script>
 <script>
 (() => {
 'use strict';
@@ -1356,7 +1356,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 430;
+const CELL = 80, AX = 40, AY = 60, V = 431;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -3835,7 +3835,7 @@ function lgPlate(id, was) { let e = $('lgw'); if (e) { LGQ.push([id, was]); retu
 /* at: it lies just there (1), or it was thrown there from [x, z]. d.l: how many seconds it still lies */
 function gdPut(d, x, z, w, at) { const was = drops.find(q => q.sd === d.d); if (was) { if (d.l > 0) was.life = was.t + d.l; if (!(w > 0) && was.g === 2) { was.g = 1; was.no = 0; } return; } dropItem(d.id, d.n, d.id === 'gold' ? (d.j ? 1 : 0) : d.e, x, z); const o = drops[drops.length - 1]; o.sd = d.d; o.g = 1; if (d.l > 0) o.life = d.l; if (TSB.mine.has(d.d)) o.mine = 1; if (at) { if (at === 1) { if (d.s) { o.tx = x; o.tz = z; } o.x = o.ox = o.tx; o.z = o.oz = o.tz; o.h = 0; o.t = DPOP; } else { o.tx = x; o.tz = z; o.x = o.ox = at[0]; o.z = o.oz = at[1]; } } if (w > 0) gdWait(o, w); }
 function gdWait(o, w) { o.g = 2; o.no = 1; o.gT = clock + w; setTimeout(() => { if (o.g === 2) { o.g = 1; o.no = 0; } }, w * 1000 + 300); }
-function gdShow(m) { if (!Array.isArray(m.L)) return; if (m.q) { for (const d of m.L.slice(0, 60)) if (d && (d.id === 'gold' || IT[d.id])) gdPut(d, +d.x, +d.z, +d.w || 0, 1); return; }   /* what lay there already when one came near */ const n0 = drops.length; for (const d of m.L.slice(0, 60)) if (d && (d.id === 'gold' || IT[d.id])) gdPut(d, +m.x, +m.z, 0, m.ty === 'ts' ? [+m.fx, +m.fz] : 0); if (drops.length > n0) { if (m.ty === 'ts') { SND.play('pickup', +m.x, +m.z, 'item'); return; } SND.play('coins', +m.x, +m.z, 12); log(m.ty === 'pk' ? '쓰러진 모험가의 물건이 바닥에 떨어졌습니다. 누구나 주울 수 있습니다.' : `${(MT[m.ty] || {}).name || '우두머리'}의 전리품이 바닥에 떨어졌습니다. 가장 큰 피해를 준 쪽이 ${m.w | 0}초 동안 먼저 주울 수 있습니다.`); } }
+function gdShow(m) { if (!Array.isArray(m.L)) return; if (m.q) { for (const d of m.L.slice(0, 60)) if (d && (d.id === 'gold' || IT[d.id])) gdPut(d, +d.x, +d.z, +d.w || 0, 1); return; }   /* what lay there already when one came near */ const n0 = drops.length; for (const d of m.L.slice(0, 60)) if (d && (d.id === 'gold' || IT[d.id])) gdPut(d, +m.x, +m.z, 0, m.ty === 'ts' ? [+m.fx, +m.fz] : 0); if (drops.length > n0) { if (m.ty === 'ts') { const T = TSB.o, d = drops[n0]; if (T && T.busy && d.id === T.id && Math.hypot(+m.fx - P.x, +m.fz - P.z) < 2) { d.mine = 1; TSB.mine.add(d.sd); }   /* it lies there before the answer has come */ SND.play('pickup', +m.x, +m.z, 'item'); return; } SND.play('coins', +m.x, +m.z, 12); log(m.ty === 'pk' ? '쓰러진 모험가의 물건이 바닥에 떨어졌습니다. 누구나 주울 수 있습니다.' : `${(MT[m.ty] || {}).name || '우두머리'}의 전리품이 바닥에 떨어졌습니다. 가장 큰 피해를 준 쪽이 ${m.w | 0}초 동안 먼저 주울 수 있습니다.`); } }
 function gdTaken(m) { const i = drops.findIndex(q => q.sd === m.d); if (i >= 0) { const d = drops[i]; if (P.pick === d) P.pick = null; addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); drops.splice(i, 1); } }
 // picking up: the server hands the drop over (or says the bag is full / it is gone)
 // one's own drops asked for while an earlier request is still on its way go together in the next one (each used to be a request of its own, the whole save up and down for every coin).
@@ -8637,7 +8637,7 @@ if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm 
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
   // ui/dragon.js begins when its style sheet is here, and sets the class dg itself. One that fails is asked for again with the waits of loadScript; until it comes the older interface stands whole: never the new sheet without its bars
   let was = document.documentElement.classList.contains('dg'); DGC.see = () => { const on = document.documentElement.classList.contains('dg'); if (on === was) return; was = on; resize(); invFit(); };
-  const go = n => loadScript('ui/dragon.js?v=430', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
+  const go = n => loadScript('ui/dragon.js?v=431', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
   DGC.then(() => setTimeout(go, 0, 0)); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 $('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = startAt(); else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
@@ -8711,7 +8711,7 @@ const tsOf = c => { if (c[0] === 'c') { const id = c.slice(2), n = cGet(id); ret
 function tsOut(x, y) { const a = DND.src; if (!a || a.bagI == null || DND.bov || NET) return false; const has = (e, d) => { const r = e && e.getBoundingClientRect(); return !!r && r.width > 0 && x > r.left - d && x < r.right + d && y > r.top - d && y < r.bottom + d; }; const cs = document.querySelector('#dlg .cw .cs'), bs = document.querySelector('#dlg .cw .bs'); if (!UI.pc && has(cs, 0)) return true; return !has(cs, 8) && !has(bs || $('dlg'), 8) && !has(document.querySelector('#hud .act'), 0) && dndOff(x, y); }
 function tsShut() { if (TSB.el) TSB.el.remove(); TSB.el = TSB.o = null; }
 function tsOpen(c, side, iid) { const o = tsOf(c); if (!o || P.dead || NET || iid && o.id !== iid) return; tsShut(); TSB.o = { c, id: o.id, max: o.n, u: o.b && o.b.u, nm: o.b ? iname(o.b) : IT[o.id].n, side: side < 0 ? -1 : 1, lies: tsLies(o.id, o.b), hot: isLg(o.id) || !!(o.b && (o.b.en > 0 || o.b.mg)), sure: 0, busy: 0 };
-  const e = TSB.el = document.createElement('div'); e.id = 'tsw'; for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'touchstart', 'wheel', 'keydown', 'keyup', 'click']) e.addEventListener(ev, v => { v.stopPropagation(); if (ev === 'keydown') { if (v.key === 'Escape') tsShut(); else if (v.key === 'Enter') { v.preventDefault(); tsGo(); } } });
+  const e = TSB.el = document.createElement('div'); e.id = 'tsw'; for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'touchstart', 'wheel', 'keydown', 'click']) e.addEventListener(ev, v => { v.stopPropagation(); if (ev === 'keydown') { if (v.key === 'Escape') tsShut(); else if (v.key === 'Enter') { v.preventDefault(); tsGo(); } } });
   e.addEventListener('click', v => { const b = v.target.closest('[data-t]'); if (!b) return; const k = b.dataset.t, q = e.querySelector('input'); if (k === 'x') tsShut(); else if (k === 'go') tsGo(); else if (q) q.value = k === 'all' ? TSB.o.max : Math.max(1, Math.min(TSB.o.max, (Math.floor(+q.value) || 0) + +k)); });
   document.body.appendChild(e); tsDraw(); SND.ui('click'); const q = e.querySelector('input'); if (q && UI.pc) { q.focus(); q.select(); } }
 function tsDraw() { const T = TSB.o, e = TSB.el; if (!T || !e) return; const q = e.querySelector('input'), v = q ? q.value : 1;
@@ -8719,8 +8719,8 @@ function tsDraw() { const T = TSB.o, e = TSB.el; if (!T || !e) return; const q =
 function tsGo() { const T = TSB.o; if (!T || T.busy) return; const o = tsOf(T.c); if (!o || o.id !== T.id || o.b && o.b.u !== T.u) { tsShut(); toast('가방이 달라졌습니다. 다시 골라 주세요'); return; }
   const q = TSB.el.querySelector('input'), w = q ? Math.floor(+q.value) : 1; if (!(w >= 1)) { toast('버릴 수량을 적어 주세요'); return; } const n = Math.min(o.n, w);
   if ((T.hot || !T.lies) && !T.sure) { T.sure = performance.now(); tsDraw(); return; } if (T.sure && performance.now() - T.sure < 500) return;   /* an enchanted or 전설급 piece, or what would be gone: asked once more, and a double press is not two answers */
-  const done = (m, gone) => { log(`${T.nm}${m > 1 ? ' ' + fmt(m) + '개' : ''}을(를) ${gone ? '버렸습니다' : '바닥에 버렸습니다'}.`); INV.sel = ''; tsShut(); if ($('modal').classList.contains('on') && /^(menu|bag|char)$/.test(dlgKind)) openDlg(dlgKind); };
-  if (ONL) { T.busy = 1; svOp('toss', { c: T.c, id: T.id, n, f: T.side * 1.5708, gone: T.lies ? 0 : 1 }).then(x => { T.busy = 0; if (x.err === 'toss_gone') { T.lies = false; T.sure = 0; if (TSB.o === T) tsDraw(); return; } if (x.err) { if (TSB.o === T) tsShut(); svErr(x); return; } if (x.r.d) { TSB.mine.add(x.r.d); const d = drops.find(d => d.sd === x.r.d); if (d) d.mine = 1; } done(x.r.n, x.r.gone); }); return; }
+  const done = (m, gone) => { log(`${m > 1 ? T.nm + ' ' + fmt(m) + '개를' : jo(T.nm + '을(를)')} ${gone ? '버렸습니다' : '바닥에 버렸습니다'}.`); INV.sel = ''; tsShut(); if ($('modal').classList.contains('on') && /^(menu|bag|char)$/.test(dlgKind)) openDlg(dlgKind); };
+  if (ONL) { T.busy = 1; svOp('toss', { c: T.c, id: T.id, en: o.b && !IT[T.id].st ? o.b.en | 0 : undefined, mg: o.b && o.b.mg || undefined, n, f: T.side * 1.5708, gone: T.lies ? 0 : 1 }).then(x => { T.busy = 0; if (x.err === 'toss_gone') { T.lies = false; T.sure = 0; if (TSB.o === T) tsDraw(); return; } if (x.err) { if (TSB.o === T) tsShut(); svErr(x); return; } if (x.r.d) { TSB.mine.add(x.r.d); const d = drops.find(d => d.sd === x.r.d); if (d) d.mine = 1; } done(x.r.n, x.r.gone); }); return; }
   const e = o.b && !IT[o.id].st ? Object.assign({}, o.b) : null; if (e) { delete e.id; delete e.n; delete e.u; } tsTake(T.c, n); if (T.lies) { dropItem(T.id, n, e, P.x, P.z); const d = drops[drops.length - 1]; d.mine = 1; for (const r of [1.6, 1.1]) if (!blocked(P.x + T.side * r, P.z, 0.25)) { d.tx = P.x + T.side * r; d.tz = P.z; break; } SND.play('pickup', P.x, P.z, 'item'); } done(n, !T.lies); save(); }
 function tsTake(c, n) { const b = c[0] === 'c' ? null : S.bag[+c.slice(1)]; if (!b) cAdd(c.slice(2), -n); else if ((b.n || 1) > n) b.n -= n; else S.bag.splice(S.bag.indexOf(b), 1); wUpd(); }
 const DND = { on: false, arm: null, gh: null, over: null, pgT: 0 };
@@ -9190,7 +9190,7 @@ function pvBar(e) { let b = PV.bar; PV.sel = e || null; PV.selK = e ? pvBarK(e) 
    It is off at every start and changes nothing of what the server allows */
 const pvMay = e => !!e && !e.dead && !e.gone && !ptMate(e) && !(e.gd && S.gd && S.gd.n === e.gd) && pvCan() && pvWhy(e) === '';
 function pvNext() { let b = null, bd = Math.max(9, (CC.range || 0) + 2); for (const e of others) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd && pvMay(e)) { bd = d; b = e; } } return b; }
-function pvMode(v) { if (!PV.md) { const no = !(LIV && LIV.on && PV.on) ? PVNO.off : (S.lv | 0) < PV.ml ? PVNO.low.replace('{ml}', PV.ml) : ''; if (no) { toast(no); return; } } PV.md = v == null ? !PV.md : !!v; if (!PV.md && P.target && P.target.kind === 'pc') { P.target = null; P.engage = false; } pvBar(null); pvHud(); SND.ui('click'); const t = PV.md ? 'PvP 모드를 켰습니다. 다른 모험가를 누르면 바로 공격합니다.' : 'PvP 모드를 껐습니다.'; log(t); toast(t.replace(/\.$/, '')); }
+function pvMode(v) { if (!PV.md) { const no = !(LIV && LIV.on && PV.on) ? PVNO.off : (S.lv | 0) < PV.ml ? PVNO.low.replace('{ml}', PV.ml) : ''; if (no) { toast(no); return; } } PV.md = v == null ? !PV.md : !!v; if (!PV.md && P.target && P.target.kind === 'pc') { P.target = null; P.engage = false; } pvBar(null); pvHud(); SND.ui('click'); const t = PV.md ? 'PvP 모드를 켰습니다. 다른 모험가를 누르면 바로 공격합니다.' : 'PvP 모드를 껐습니다.'; log(t); toast(PV.md ? 'PvP 모드를 켰습니다' : 'PvP 모드를 껐습니다'); }
 function pvHud() { const b = $('pvB'); if (!b) return; b.hidden = !(LIV && LIV.on && PV.on && (S.lv | 0) >= PV.ml); b.classList.toggle('on', PV.md); b.setAttribute('aria-pressed', PV.md ? 'true' : 'false'); }
 function pvPick(e) { if (PV.ctrl && pvCan()) { PV.ctrl = false; return pvAttack(e); } if (PV.md && pvMay(e)) { pvBar(null); return pvAttack(e); } if (DU.in && LIV && LIV.on && !ptMate(e) && !e.dead && pvWhy(e) === '') { pvBar(null); return pvAttack(e); }   /* both on the duelling ground: a tap names the opponent at once */ if (!(LIV && LIV.on && PV.on)) { if (S.job === 'd') ftPick(e); return; } pvBar(PV.sel === e ? null : e); }
 function pvAttack(e) { if (!e || e.dead || e.gone || P.dead) return; const no = PVNO[pvWhy(e)]; if (no) { toast(no.replace('{ml}', PV.ml)); return; }
@@ -9305,6 +9305,7 @@ function livMsg(m) {
     case 'kill': return svmKill(m);
     case 'lg': return lgSay(m);
     case 'gd': return gdShow(m);
+    case 'gl': m.q = 1; return gdShow(m);
     case 'pg': return ptLoot(m);
     case 'pty': return ptMsg(m);
     case 'gx': return gdTaken(m);
@@ -9378,22 +9379,23 @@ const SVM = { on: 0, ids: new Map(), hq: new Map(), hT: 0, dfK: '', dfT: 0 };
 function svmOn() { if (SVM.on) return; SVM.on = 1; for (let i = mobs.length - 1; i >= 0; i--) if (mobs[i].kind === 'wolf') { if (P.target === mobs[i]) P.target = null; mobs.splice(i, 1); } for (const s of SF.fixed) s.mob = null; SF.cells.clear(); }
 function svmClear() { if (!SVM.on) return; for (let i = mobs.length - 1; i >= 0; i--) if (mobs[i].sv) { if (P.target === mobs[i]) P.target = null; mobs.splice(i, 1); } SVM.ids.clear(); SVM.hq.clear(); }
 function svmAdd(r) { const [id, type, x0, z0, d, a, hp, max, fl, old, up] = r, T = MT[type]; if (!T || SVM.ids.has(id)) return; const m = spawnMob(type, [x0 / 100, z0 / 100]);
-  Object.assign(m, { sv: id, name: T.name, hp, max, lhp: hp, dir: d & 7, nx: m.x, nz: m.z, code: a, sentT: -9, state: 'idle' }); if (old) { m.lv = old[0]; m.ac = old[1]; m._mg = { mr: old[2] }; }   /* born before the owner changed its kind: its own numbers */
+  Object.assign(m, { sv: id, name: T.name, hp, max, lhp: hp, dir: d & 7, nx: m.x, nz: m.z, code: a, sentT: -9, state: 'idle', row: [id, x0, z0, d, a, hp, fl & 4 ? 1 : 0, fl & 8 ? 1 : 0, fl >> 4] }); if (old) { m.lv = old[0]; m.ac = old[1]; m._mg = { mr: old[2] }; }   /* born before the owner changed its kind: its own numbers */
   if (a === 3) { m.dead = true; m.anim = 'die'; m.t = 1e5; m.hp = m.lhp = 0; } else if (a === 2) { m.anim = 'atk'; m.t = 0; m.done = {}; }
   if (fl & 4) m.chF = 1; if (fl & 8) m.on = 1; m.afs = fl >> 4; if (up > 0 && a !== 3) rsAdd(m, up / 10); else mobs.push(m); SVM.ids.set(id, m); if (BTECH[type]) mciGet(); }
 const SVM_AV = { 4: 'skill', 5: 'breath', 6: 'claw', 7: 'tail' };   /* 8 and up: BTECH's skills, shown by 'bt' */
-function svmUpd(r) { const m = SVM.ids.get(r[0]); if (!m) return; if (!m.dead) svmHit(m);   /* a blow that landed since the last look goes on its way before the server's HP is taken: the word of a moment ago used to wipe it out, and the bar filled up again in mid-fight */
+function svmUpd(r) { const m = SVM.ids.get(r[0]); if (!m) return; m.row = r; if (!m.dead) svmHit(m);   /* a blow that landed since the last look goes on its way before the server's HP is taken: the word of a moment ago used to wipe it out, and the bar filled up again in mid-fight */
   if (m.ani) { const v = Math.hypot(r[1] / 100 - m.nx, r[2] / 100 - m.nz) / Math.max(0.08, clock - (m.uT || 0)); if (v > mobPace(MT[m.type]) * 0.75) m.runT = clock + 0.4; m.uT = clock; }
   m.nx = r[1] / 100; m.nz = r[2] / 100; const a = r[4], hp = r[5];
   // HP: the server's, except that hits sent in the last second (not counted there yet) stay off it: only those. A boss that heals in the fight used never to show it to one who kept striking, and could fall on that screen alone
   while (m.sd && m.sd.length && clock - m.sd[0][0] > 1) m.sd.shift();
   m.hp = m.nb || clock - m.sentT > 1 ? hp : Math.max(hp - (m.sd || []).reduce((a, q) => a + q[1], 0), Math.min(m.hp, hp)); m.lhp = m.hp; if (a !== 2 || m.anim !== 'atk') m.dir = r[3] & 7;
-  if (a === 3) { if (!m.dead) svmDie(m); } else if (m.dead) { m.dead = false; m.deadT = 0; m.anim = 'idle'; m.t = 0; fkBack(m); }   // a kill this client foresaw that the server did not count (the blow was over the hit size)
+  if (a === 3) { if (!m.dead) svmDie(m); } else if (m.dead) { if (clock - m.sentT <= FKW) { m.hp = m.lhp = 0; m.code = a; return; }   /* said before the last blow had got there: wait for the next word */ m.dead = false; m.deadT = 0; m.anim = 'idle'; m.t = 0; fkBack(m); }   // a kill this client foresaw that the server did not count (the blow was over the hit size)
   else if (a >= 8 || m.bt) { if (a < 8 && m.bt.t > 0.4) btOff(m); }
   else if (a >= 2 && a !== 3 && m.code !== a && m.anim !== 'atk') { m.anim = 'atk'; m.t = 0; m.done = {}; m.av = SVM_AV[a] || null; if (m.av === 'breath') m.bg = Math.max(DRJ.fwd * HS * (MT[m.type].dsc || 1) + 1.6, Math.min(13, Math.hypot(P.x - m.x, P.z - m.z) + 1)); }   /* 4-7: the dragon's roar, breath, claw, tail */
   if (m.chF && !r[6]) m.chillT = Math.min(m.chillT || 0, 0.3); m.chF = r[6] ? 1 : 0; m.on = r[7] ? 1 : 0; m.afs = r[8] | 0; m.code = a; }   /* r[6]: frozen stiff (someone's ice arrow); r[7]: it is after somebody; r[8]: what else clings to it, whoever did it (AF) */
 /* the kill was foreseen here and the server says it still stands: whoever was at it goes on striking it, instead of letting it mend */
-function fkBack(m) { const k = m.fk; m.fk = null; if (!k || !k.tg || P.dead || clock - k.t > 4 || P.target === m || !P.auto && (P.goal || P.target && !P.target.dead)) return; P.target = m; P.engage = k.eg || !!P.auto; }
+const FKW = 1.3;   /* seconds: what the server says of a monster the page has just felled counts only after that; if it has said nothing since, its last word is taken up again (svmTick) */
+function fkBack(m) { const k = m.fk, T = P.target; m.fk = null; if (!k || !k.tg || P.dead || clock - k.t > 5 || T === m || T && !T.dead && !(P.auto && T.sv && T.hp >= T.max) || !P.auto && P.goal) return; P.target = m; P.engage = k.eg || !!P.auto; }
 /* blows that do not count (a boss that cannot get at the hero): its HP stays the server's, and the numbers, those just risen too, read 막힘 until a blow counts again */
 function svmNo(o) { if (!o.ok && !o.q) toast('우두머리가 닿을 수 없는 자리에서는 공격이 통하지 않습니다'); const m = SVM.ids.get(o.id); if (!m) return; if (!o.pt) { m.nb = !o.ok; for (const n of nums) if (n.m === m && n.age < 0.7) n.nb = m.nb; }
   if (o.ok || !(o.h > 0)) return; m.hp = m.lhp = o.h; if (m.dead && m.code !== 3) { m.dead = false; m.deadT = 0; m.anim = 'idle'; m.t = 0; } }
@@ -9422,7 +9424,7 @@ function svmHp(v) { if (P.dead) return; if (v > 0) { P.hp = Math.min(P.hp, v); r
 // what the server did not grant, or has let go, is taken off the picture too: the row's own word is r[8] (stunned, held by the feet) and r[6] (frozen)
 function svmHeld(m, dt) { const n = m.nh || (m.nh = [0, 0, 0]), no = [m.stunT > 0 && !(m.afs & AF.stun), m.rootT > 0 && !(m.afs & AF.root) && !m.pl, m.chillT > 0.3 && !m.chF]; for (let i = 0; i < 3; i++) n[i] = no[i] ? n[i] + dt : 0; if (n[0] > 0.7) { m.stunT = 0; if (!(m.afs & AF.ice)) m.frzT = 0; } if (n[1] > 0.7) { m.rootT = 0; m.kbU = 0; for (const o of fx) if (o.t === 'kbind' && o.m === m) o.life = Math.min(o.life, (o.age || 0) + 0.1); } if (n[2] > 0.7) m.chillT = 0.3; }
 function svmTick(dt) {
-  for (let i = 0; i < mobs.length; i++) { const m = mobs[i]; m.t += dt * (m.chillT > 0 && !m.dead ? 300 : 1000) * (m.anim === 'idle' && !m.dead ? m.br || (m.br = 0.88 + Math.random() * 0.24) : 1);   /* br: each one breathes at its own pace: those that stop together do not stay in step */
+  for (let i = 0; i < mobs.length; i++) { const m = mobs[i]; if (m.dead && m.fk && clock - m.fk.t > FKW + 0.1 && m.sv) { if (m.row && m.row[4] !== 3) { m.sentT = m.fk.t; svmUpd(m.row); } m.fk = null; } m.t += dt * (m.chillT > 0 && !m.dead ? 300 : 1000) * (m.anim === 'idle' && !m.dead ? m.br || (m.br = 0.88 + Math.random() * 0.24) : 1);   /* br: each one breathes at its own pace: those that stop together do not stay in step */
     m.hitT = Math.max(0, (m.hitT || 0) - dt); mobHark(m);
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; } continue; }
     if (!m.sv) continue; svmHit(m);
