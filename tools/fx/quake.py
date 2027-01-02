@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""어스퀘이크 (n_quake): the ground broken and driven up, self-made, rendered with Cycles. blender -b -P tools/fx/quake.py -- <outdir> <rock dir> <mud dir> <paving dir, from quake_paving.py> <picture of the grass> [n=a,b]
+"""어스퀘이크 (n_quake): the ground broken and driven up, self-made, rendered with Cycles. blender -b -P tools/fx/quake.py -- <outdir> <rock dir> <mud dir> <paving dir, from quake_paving.py> <picture of the grass> <of the thin dry grass> <of the straw> [n=a,b]
 st_<v>_<f>: a piece of the paving, lifted step by step (v 0..5, f 0..6). It is the floor's own scan, broken off along its joints and through a stone or two; below the stones their bed of earth
 so_<v>_<f>: a piece of bare earth · gr_<v>_<f>: what grows on that piece, turf and torn roots, to be laid over so_ where the ground is green
-rs_, ro_: the upper edge alone, white on black, for the night · qs_0..5: single broken stones
+dr_<v>_<f>: the same turf where the meadow is dry: thin grass with straw matted in it · sa_<v>_<f>: loose sand pushed up, with a wet break in it from which it runs down, and what is left of its crust · sa_flat: the same sand lying flat, to match its brightness by
+rs_, ro_, ra_: the upper edge alone, white on black, for the night · qs_0..5: single broken stones
 The hole a piece leaves, its shadow and the crumbs at its foot are in the picture. Uses the helpers of earth.py beside it"""
 import os, sys
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'earth.py'), encoding='utf-8').read().split('# ---- roots')[0], 'earth', 'exec'))
-ROCK, MUDD = BARK, MUD; PAVE, GRASS = A[3:5]
+ROCK, MUDD = BARK, MUD; PAVE, GRASS, THIN, GOLD = A[3:7]
 TM = 25 / 4 / math.sqrt(2); PX = TM / 512   # the scan is as large here as on the floor itself, and lies as there, at 45 degrees
 #        the piece in the scan (512 wide, y down); 1 after a point: from there to the next it is broken through the stone
 STONE = (((152, 3), (333, 3), (334, 103), (392, 104), (391, 206, 1), (304, 199, 1), (262, 166, 1), (226, 171, 1), (196, 143, 1), (116, 158), (115, 104), (152, 103)),
@@ -99,12 +100,16 @@ def foot(s, d, stone, bits, soil):   # the hole, and what broke off: heaped alon
     for j in range(150):
         i = q.randint(n); low = E[i] @ d['u'] < d['piv'] + .3 * d['span']; e = c + (E[i] - c) * q.uniform(.95, 1.22 if low else 1.10) + q.normal(size=2) * .06; r = q.uniform(.014, .045) * (1 if j % 9 else 2.) * (1.2 if low else .8); sd = q.randint(1 << 30); ro = q.uniform(0, 6, 3)
         if low or j % 5 == 0: cutoff(rock(s, (*e, r * .35 + (.05 * q.rand() if low else 0)), r * min(1, .5 + k * .6), bits if stone and j % 3 == 0 or j % 11 == 0 else soil[0], sd, ro, .8))
-def turf(s, d, root):
+def turf(s, d, root, hay=0):
     q = np.random.RandomState(90 + d['n']); E, n = d['E'], d['n']; lo, hi = E.min(0), E.max(0); N = int((hi - lo).prod() * 5200); P = q.uniform(lo, hi, (N, 2)); P = P[inside(E, P)]; i = q.randint(n, size=int(n * 9)); P = np.vstack([P, E[i] + d['inw'][i] * q.uniform(-.01, .05, (len(i), 1))]); m = len(P)
     from mathutils.kdtree import KDTree
     t = KDTree(len(d['C'])); [t.insert((*c, 0), j) for j, c in enumerate(d['C'])]; t.balance(); near = np.array([t.find((*p, 0))[1] for p in P]); z = d['z'][near] - .006; de = d['de'][near]
     cl = np.sin(P @ np.array([[5.1, 3.3], [-4.2, 6.1], [9.7, -7.9]]).T + 1.3).sum(1) / 3; keep = q.rand(m) < .95 + .20 * cl; P, z, de, cl = P[keep], z[keep], de[keep], cl[keep]; m = len(P)   # thinner here and there
     L = q.uniform(.045, .105, m) * (1 + .35 * cl); a = q.uniform(0, math.tau, m); be = q.uniform(.25, 1.05, m); rm_ = de < .05; kk = np.argmin(np.linalg.norm(P[rm_][:, None] - E[None], axis=2), 1); o_ = -d['inw'][kk]; a[rm_] = np.arctan2(o_[:, 1], o_[:, 0]) + q.normal(size=rm_.sum()) * .7; L[rm_] *= 1.15; be[rm_] = q.uniform(.9, 1.7, rm_.sum()); g = pic(GRASS)[..., :3]; gh, gw = g.shape[:2]; lin = np.where(g <= .04045, g / 12.92, ((g + .055) / 1.055) ** 2.4); col = lin[q.randint(gh, size=m), q.randint(gw, size=m)]; col = (col + lin.mean((0, 1)) * .6) / 1.6 * 2.3 * q.uniform(.7, 1.35, (m, 1)); dry = q.rand(m) < .05; col[dry] = col[dry] * np.array([1.9, 1.35, 1.2])
+    if hay:   # straw in mats and wisps, pale and bent flat, between it the thin grass
+        lz = lambda f: (lambda g: np.where(g <= .04045, g / 12.92, ((g + .055) / 1.055) ** 2.4))(pic(f)[..., :3]); tc, gc = lz(THIN), lz(GOLD); gc = gc.reshape(-1, 3); gc = gc[gc.mean(1) > np.quantile(gc.mean(1), .55)]
+        w2 = np.sin(P @ np.array([[8.3, 4.9], [-7.1, 9.6], [15.7, -11.2], [3.1, 17.]]).T + np.array([.4, 2., 4., 1.])).sum(1) / 4 + q.normal(size=m) * .22; st = w2 > -.02
+        col = tc[q.randint(tc.shape[0], size=m), q.randint(tc.shape[1], size=m)] * 2.1 * q.uniform(.7, 1.3, (m, 1)); col[st] = gc[q.randint(len(gc), size=st.sum())] * 2.5 * q.uniform(.65, 1.35, (st.sum(), 1)); L[st] = q.uniform(.07, .19, st.sum()); be[st] = q.uniform(1.0, 1.75, st.sum()); a[st] = .5 + 1.1 * np.sin(P[st, 0] * 4.1 + P[st, 1] * 2.7) + q.normal(size=st.sum()) * .75; a[rm_ & st] = np.arctan2(*(-d['inw'][np.argmin(np.linalg.norm(P[rm_ & st][:, None] - E[None], axis=2), 1)]).T[::-1]) + q.normal(size=(rm_ & st).sum()) * .6
     wd = q.uniform(.0045, .0080, m); dx = np.stack([np.cos(a), np.sin(a)], 1); nx = np.stack([-dx[:, 1], dx[:, 0]], 1); V = []; Cc = []
     for h, wf in ((0, 1.), (.45, .9), (.8, .55), (1., .08)):
         out = np.sin(be * h) * h * L; up = np.cos(be * h * .8) * h * L; c = P + dx * out[:, None]
@@ -113,6 +118,32 @@ def turf(s, d, root):
     o = mesh(s, d['pose'](V), F, np.zeros((len(V), 2)), blades('bl')); attr(o, 'tint', np.column_stack([Cc, np.ones(len(Cc))])); cutoff(o)
     for j in range(70):   # roots torn off, out of the side just under the turf; they hang
         i = q.randint(n); L0 = .07 + .36 * q.rand() ** 2.2; a0 = np.array([[*(E[i] + d['inw'][i] * .03), -q.uniform(.03, .5) * d['T']], [*(E[i] - d['inw'][i] * .97), -.3 * d['T']]]); p0, p1 = d['pose'](a0); o_ = (p1 - p0) * q.uniform(.15, .6) + np.append(q.normal(size=2) * .25, 0); h = np.linspace(0, 1, 9)[:, None]; w = np.cumsum(q.normal(size=(9, 3)) * .013, 0) * h; cutoff(tube(s, p0 + o_ * h ** .7 * L0 + np.array([0, 0, -1.]) * h ** 1.6 * L0 + w, np.linspace(1, .35, 9) * q.uniform(.0035, .0095), root, 6, .1, j))
+def grain(n='sand'):   # its colour is on the mesh: dry on top, dark where it has broken open; grains in the relief; toward its rim it thins out into the ground
+    m = bpy.data.materials.new(n); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; b = next(x for x in N if x.type == 'BSDF_PRINCIPLED'); a = N.new('ShaderNodeVertexColor'); a.layer_name = 'tint'; g = N.new('ShaderNodeNewGeometry'); z = N.new('ShaderNodeTexNoise'); z.inputs['Scale'].default_value = 55; z.inputs['Detail'].default_value = 6; L.new(g.outputs['Position'], z.inputs['Vector'])
+    r = N.new('ShaderNodeMapRange'); L.new(z.outputs[0], r.inputs[0]); r.inputs[1].default_value = .3; r.inputs[2].default_value = .7; r.inputs[3].default_value = .78; r.inputs[4].default_value = 1.22; x = N.new('ShaderNodeVectorMath'); x.operation = 'SCALE'; L.new(a.outputs[0], x.inputs[0]); L.new(r.outputs[0], x.inputs['Scale']); L.new(x.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = .95; b.inputs['Specular IOR Level'].default_value = .1
+    u = N.new('ShaderNodeBump'); u.inputs['Distance'].default_value = .012; L.new(z.outputs[0], u.inputs['Height']); L.new(u.outputs[0], b.inputs['Normal']); f = N.new('ShaderNodeVertexColor'); f.layer_name = 'fade'; k = N.new('ShaderNodeMixShader'); L.new(f.outputs[0], k.inputs[0]); L.new(N.new('ShaderNodeBsdfTransparent').outputs[0], k.inputs[1]); L.new(b.outputs[0], k.inputs[2]); L.new(k.outputs[0], next(y for y in N if y.type == 'OUTPUT_MATERIAL').inputs[0]); return m
+DRY, WET = np.array([.225, .165, .078]), np.array([.052, .033, .015])
+#        half its length along the break, how far back it reaches, how high, the way the break looks (degrees; 270: at the viewer)
+DUNE = ((1.25, 1.18, .36, 246), (1.08, 1.02, .34, 302), (.88, .90, .24, 218), (1.16, .98, .34, 284), (.92, .84, .26, 322), (.76, .76, .22, 236))
+def plate(s, q, at, r, yaw, tilt, mt):   # a piece of the crust, thin, pale above and damp below
+    c = np.sort(q.uniform(0, math.tau, 6) * .35 + np.arange(6) / 6 * math.tau); R = r * q.uniform(.62, 1.15, 6); O = np.stack([np.cos(c) * R, np.sin(c) * R * .72], 1); E = np.vstack([O[i] + (O[(i + 1) % 6] - O[i]) * (np.arange(7) / 7)[:, None] for i in range(6)]) + q.normal(size=(42, 2)) * r * .022; n = 42; T = q.uniform(.030, .050); V = [(0, 0, .004)]; C = [DRY * 1.02]
+    for h, k, cl in ((.55, .55, DRY), (0, .97, DRY * 1.08), (-.25, 1., DRY * .62), (-.7, .96, WET * 1.5), (-1.1, .80, WET)): V += [(*(e * k * (1 + q.normal() * .012)), (h * .006 if h > 0 else h * T) + q.normal() * .0025) for e in E]; C += [cl * q.uniform(.9, 1.1) for _ in E]
+    V = np.array(V); F = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)] + [(1 + l * n + i, 1 + (l + 1) * n + i, 1 + (l + 1) * n + (i + 1) % n, 1 + l * n + (i + 1) % n) for l in range(4) for i in range(n)]; ct, sy_ = math.cos(tilt), math.sin(tilt); V = np.stack([V[:, 0] * ct - V[:, 2] * sy_, V[:, 1], V[:, 0] * sy_ + V[:, 2] * ct], 1); cy, s_ = math.cos(yaw), math.sin(yaw); V = np.stack([V[:, 0] * cy - V[:, 1] * s_, V[:, 0] * s_ + V[:, 1] * cy, V[:, 2]], 1) + np.array(at)
+    o = mesh(s, V, F, np.zeros((len(V), 2)), mt); o.data.polygons.foreach_set('use_smooth', [False] * len(F)); attr(o, 'tint', np.column_stack([np.array(C), np.ones(len(C))])); attr(o, 'fade', np.ones(len(V))); attr(o, 'rim', np.zeros(len(V))); return cutoff(o)
+def dune(s, v, f, mt, more=True):
+    A_, B_, H, face = DUNE[v]; k = STEP[f]; q = np.random.RandomState(840 + v); st = .019; ax = np.arange(-1.5, 1.5, st); n = len(ax); X, Y = np.meshgrid(ax, ax); b = math.radians(face); U = X * math.cos(b) + Y * math.sin(b); W_ = -X * math.sin(b) + Y * math.cos(b); ph = q.uniform(0, 6, 12); wv = lambda x, *fa: sum(a * np.sin(x * f_ + ph[i]) for i, (f_, a) in enumerate(fa))
+    lip = .30 + wv(W_, (2.3, .07), (5.3, .05), (11, .028), (23, .014), (47, .006)); D = lip - U; w1 = np.clip(1 - (np.abs(W_ + wv(D, (3, .05), (9, .02))) / (A_ * (1 - .25 * np.clip(D / B_, 0, 1)))) ** 2, 0, 1); top = H * k * w1 ** .8 * np.clip(1 - np.clip(D, 0, 9) / B_, 0, 1) ** 1.15 * (1 + wv(W_, (4.1, .10), (9.7, .07)) + wv(D, (7, .06)))   # it rises from the back to the break
+    run = np.clip(-D, 0, 9); lob = 1 + wv(W_, (8.3, .28), (17, .20), (37, .12)); tal = H * k * w1 ** .7 * .62 * np.clip(1 - run / (.34 * np.clip(lob, .35, 2)), 0, 1) ** 1.25   # what has run down out of it, in tongues
+    e = 1 / (1 + np.exp(-np.clip(D / .014, -40, 40))); rip = .0075 * np.sin((X * .35 + Y) * 30 + 1.6 * np.sin(X * 2.1 + v) + .8 * np.sin(Y * 3.7)) * np.clip(D / .25, 0, 1) * np.clip(top / .06, 0, 1); Z = top * e + tal * (1 - e) + rip + q.normal(size=X.shape) * .0016 * (top + tal > .004)
+    gy_, gx = np.gradient(Z, st); sl = np.hypot(gx, gy_); wet = np.clip((sl - .75) / .7, 0, 1) * (D < .10); damp = np.clip(1.15 - run / .34, 0, 1) * (D < 0) * np.clip(tal / .03, 0, 1) * (.78 + .20 * np.sin(W_ * 23 + ph[3]) * np.sin(run * 9 + ph[4])); m = np.clip(np.maximum(wet, damp), 0, 1)[..., None]; col = (DRY * (1 - m) + WET * 1.25 * m) * q.uniform(.94, 1.06, X.shape)[..., None]
+    fade = np.clip((Z - .005) / .050 + q.normal(size=X.shape) * .13 * (Z > .005), 0, 1); I = np.arange(n * n).reshape(n, n); ok = Z > .0015; F = np.stack([I[:-1, :-1], I[:-1, 1:], I[1:, 1:], I[1:, :-1]], -1)[ok[:-1, :-1] | ok[1:, 1:] | ok[:-1, 1:] | ok[1:, :-1]]
+    o = mesh(s, np.stack([X, Y, Z], -1).reshape(-1, 3), F.reshape(-1, 4), np.zeros((n * n, 2)), mt); attr(o, 'tint', np.column_stack([col.reshape(-1, 3), np.ones(n * n)])); attr(o, 'fade', fade.ravel()); attr(o, 'rim', (np.clip(1 - np.abs(D - .02) / .035, 0, 1) * np.clip(Z / (.55 * H), 0, 1)).ravel())
+    if not more: return
+    hz = lambda x, y: Z[min(n - 1, max(0, round((y + 1.5) / st))), min(n - 1, max(0, round((x + 1.5) / st)))]; un, wn = np.array([math.cos(b), math.sin(b)]), np.array([-math.sin(b), math.cos(b)]); N_ = (6, 5, 4, 5, 4, 3)[v]
+    for j in range(N_):   # the crust rode up with it and broke over the edge
+        ww = (-.72 + 1.44 * (j + q.uniform(.25, .75)) / N_) * A_; lp = lip[min(n - 1, max(0, round(((un * .3 + wn * ww)[1] + 1.5) / st))), min(n - 1, max(0, round(((un * .3 + wn * ww)[0] + 1.5) / st)))]; over = j % 3 == 1; uu = lp + (q.uniform(.10, .22) if over else -q.uniform(.06, .22)); p = un * uu + wn * ww; r = q.uniform(.13, .25) * (.8 if over else 1); ti = (-.55 if over else q.uniform(.12, .42)) * k; plate(s, q, (*p, hz(*p) + .022 + abs(math.sin(ti)) * r * .45), r * min(1, .6 + .5 * k), b + q.uniform(-.5, .5), ti, mt)
+    for j in range(64):   # lumps of it that held together a little way
+        ww = q.uniform(-.85, .85) * A_; u_ = .30 - q.uniform(-.55, .02) ; p = un * u_ + wn * ww; r = .010 + .040 * q.rand() ** 2.4; c = (WET * 1.7 if q.rand() < .6 else DRY * .8); sd = q.randint(1 << 30); ro = q.uniform(0, 6, 3); o = rock(s, (*p, hz(*p) + r * .3), r * min(1, .4 + .7 * k), mt, sd, ro, .8); nv = len(o.data.vertices); attr(o, 'tint', np.tile([*c, 1], (nv, 1))); attr(o, 'fade', np.ones(nv)); attr(o, 'rim', np.zeros(nv)); cutoff(o)
 def only(n): return ONLY is None or n in ONLY
 def shoot(s, n): camera(s, 4.2, 288, 232, .5, .35); go(s, n)
 def floor(s): bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, 0)); bpy.context.object.is_shadow_catcher = True; min((o for o in s.collection.all_objects if o.type == 'LIGHT'), key=lambda o: o.data.energy).data.use_shadow = False
@@ -124,6 +155,10 @@ for v in range(6):
                 floor(s); put(s, d, (top, wet), stone); foot(s, d, stone, bits, (wet, hole)); shoot(s, f'{a}_{v}_{f}')
             if only(f'{r}_{v}_{f}'):
                 s = reset(16); s.world.node_tree.nodes['Background'].inputs[1].default_value = 0; d = build(s, v, f, stone); put(s, d, (glow('gl'), glow('g2')), stone); shoot(s, f'{r}_{v}_{f}')
+        if only(f'sa_{v}_{f}'): s = reset(64); floor(s); dune(s, v, f, grain()); shoot(s, f'sa_{v}_{f}')
+        if only(f'ra_{v}_{f}'): s = reset(16); s.world.node_tree.nodes['Background'].inputs[1].default_value = 0; dune(s, v, f, glow('gl'), False); shoot(s, f'ra_{v}_{f}')
+        if only(f'dr_{v}_{f}'): s = reset(64); d = build(s, v, f, 0); o = put(s, d, (plain('p', (0, 0, 0)), plain('p2', (0, 0, 0))), 0); o.is_holdout = True; turf(s, d, tile('rt', ROCK, (1, 3), (1, .74, .50), .70, .6, .01), 1); shoot(s, f'dr_{v}_{f}')
         if only(f'gr_{v}_{f}'): s = reset(64); d = build(s, v, f, 0); o = put(s, d, (plain('p', (0, 0, 0)), plain('p2', (0, 0, 0))), 0); o.is_holdout = True; turf(s, d, tile('rt', ROCK, (1, 3), (1, .74, .50), .70, .6, .01)); shoot(s, f'gr_{v}_{f}')
+if only('sa_flat'): s = reset(32); mesh(s, [(-3, -3, 0), (3, -3, 0), (3, 3, 0), (-3, 3, 0)], [(0, 1, 2, 3)], np.zeros((4, 2)), grain()); o = s.collection.all_objects[-1]; o = next(x for x in s.collection.all_objects if x.type == 'MESH'); attr(o, 'tint', np.tile([*DRY, 1], (4, 1))); attr(o, 'fade', np.ones(4)); shoot(s, 'sa_flat')
 for f in range(6): s = reset(48); mt, so = tile('rk', ROCK, (1, 1), (1, .98, .95), 1.25, .34, .05), mud(val=1.15, sat=.45, tint=(1, .96, .90), bump=.05); rock(s, (0, 0, 0), .40, mt if f < 4 else so, 300 + f, (f, f * 2, 1), 1 if f % 2 else .7); only(f'qs_{f}') and camera(s, 1.05, 72, 72, .5); go(s, f'qs_{f}')
 print('QUAKE DONE')
