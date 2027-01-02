@@ -2485,7 +2485,7 @@ const CTTL = { t1: ['새벽의 수호자', '#e8d9a8'], t2: ['잿빛 사냥꾼', 
 const CBL = { xp: 20, gd: 20 }, CBLW = 300, DAY = 864e5, CBUFF_ON = false;
 if (!CBUFF_ON) for (const id of ['c_exp', 'c_luck', 'c_gold']) if (IT[id]) IT[id].d += ' · 지금은 효과가 꺼져 있습니다';   /* 가방과 백과사전의 설명에도 보이게 */
 /* 속죄의 제단: where its middle is (the one place both the page and the server take it from: gamedata.json), and whether it stands there yet. Until it does nothing of it is seen or sold */
-const BONF = { p: [18.75, -207.5], on: 1 };   /* 함께 켜는 화톳불: where it stands (server/src/bonfire.js) */
+const BONF = { p: [21.25, -203.75], on: 1 };   /* 함께 켜는 화톳불: where it stands (server/src/bonfire.js) */
 const ALTAR = { p: [119.625, -183.5], on: 1 }, ATONE = { up: 3000, day: 1 };
 const CSP = {
   newbie: { tab: 'rec', n: '신규 모험가 꾸러미', ic: 'c_newbie', pr: 3000, lim: 1, bd: '1회 한정', hot: 1, s: '여우 펫 · 가방 +8칸', d: '떨어진 물건을 대신 주워 오는 황금 여우와 가방 확장 한 번이 들어 있습니다. 황금 여우가 이미 있으면 대신 캐시 1,500을 돌려드립니다.', got: [['pet_fox', 1], ['@bag', 1]] },
@@ -3908,7 +3908,7 @@ function flgDraw(q) { const u = PPM / FLG.ppm, s = q.sh ? FLG.sh[q.v] : null, [d
   g.drawImage(q.flg, f * w, s ? 0 : q.v * h, w, h, X, Y, W, H); return [X, X + W, Y, Y + H]; }
 /* ---- 함께 켜는 화톳불 (server/src/bonfire.js): cold wood by the road inside the north gate. Everyone may add to it, and once enough is there it burns till six the next morning; while it does, the braziers of BFR.road burn too.
    t: until when it burns (ms, 0: out). fx/bonfire.webp: 5 by 3 pictures of w x h dots, the first one cold, then n of it burning, [dx, dy] from where it stands to the upper left; fx/bonfire_sh.webp its shade. st: what the server answered last */
-const BFR = { t: 0, im: {}, ppm: 40.84, w: 180, h: 250, off: [-90, -190], sh: [-78, -33, 143, 70], n: 14, ms: 74, c: 5, l: [13, 1.1, 255, 150, 70, 2.8, 0], st: null, busy: 0, road: [[-166.375, -738.875], [-178.625, -803.375], [-177.875, -649.125], [-686.125, -706.375], [-701.375, -645.625], [-490.625, -468.625], [-183.375, -716.625], [-398.125, -476.375], [-165.125, -777.625], [-652.875, -506.375], [-171.625, -672.375], [-546.875, -461.125], [-720.375, -628.875]] };
+const BFR = { t: 0, im: {}, ppm: 40.84, w: 180, h: 250, off: [-90, -190], sh: [-78, -33, 143, 70], n: 14, ms: 74, c: 5, l: [15, 1.4, 255, 150, 70, 2.8, 0], st: null, busy: 0, road: [[-166.375, -738.875], [-178.625, -803.375], [-177.875, -649.125], [-686.125, -706.375], [-701.375, -645.625], [-490.625, -468.625], [-183.375, -716.625], [-398.125, -476.375], [-165.125, -777.625], [-652.875, -506.375], [-171.625, -672.375], [-546.875, -461.125], [-720.375, -628.875]] };
 const bfLit = () => BFR.t > Date.now(), bfShown = () => dlgKind === 'bonfire' && $('modal').classList.contains('on');
 function bfSet(m) { BFR.t = m.l > 0 ? Date.now() + m.l : 0; if (m.on) { const s = '화톳불이 타올랐습니다. 오늘 밤 묘지 길과 들길이 밝습니다.'; log(s); toast(s, 4000); if (Math.hypot(BONF.p[0] - P.x, BONF.p[1] - P.z) < 30) SND.play('pillar', BONF.p[0], BONF.p[1]); } if (bfShown() && !BFR.busy) bfAsk(); }
 function bfIm(k) { return shIm(BFR.im[k] || (BFR.im[k] = { im: null, ok: 0 }), `fx/${k}.webp`); }
