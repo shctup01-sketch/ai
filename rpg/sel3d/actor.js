@@ -4,7 +4,7 @@
 import * as THREE from './lib/three.js'; import { limbs, path, CURL } from './nock.js';
 import { hang } from './hang.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), WP = (o, v = V()) => o.getWorldPosition(v), sm = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-const BOWS = { bw_app: 'wood-bow', bw_hunter: 'moonwood-bow', bow: 'moonwood-bow', bw_orc: 'shadow-thorn-bow', bw_harpy: 'dragon-fang-bow', bw_frost: 'frost-fang-bow', bw_silver: 'sky-dragon-bow', bw_obsid: 'void-crystal-bow', bw_siren: 'jade-crescent-bow' };
+const BOWS = { bw_app: 'wood-bow', bw_hunter: 'moonwood-bow', bow: 'moonwood-bow', bw_orc: 'shadow-thorn-bow', bw_harpy: 'dragon-fang-bow', bw_frost: 'frost-fang-bow', bw_silver: 'oath-bow', bw_obsid: 'void-crystal-bow', bw_siren: 'jade-crescent-bow' };
 const itemFile = (body, k) => k === 'staff' ? 'st-app' : /^archer/.test(body) && BOWS[k] ? BOWS[k] : k === 'bow' ? 'bw-hunter' : k.replace(/_/g, '-');
 // metres a second of each walk (measured on the planted foot), so nobody skates; how dark the materials are set (as in tools/autorig/studio_jobs.py)
 const WALK = { knight_m: 1.56, knight_f: 1.61, archer_m: 1.65, archer_f: 1.71, mage_m: 1.84, mage_f: 1.88, druid_m: 1.88, druid_f: 1.83 }, DARK = { knight: 0.95, archer: 0.86, mage: 0.88, druid: 0.88 };
