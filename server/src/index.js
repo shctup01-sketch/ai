@@ -13,7 +13,7 @@ const { Admin } = require('./admin');
 const { Stats } = require('./stats');
 const { Tune } = require('./tune');
 const { SkillCfg } = require('./skillcfg');
-const { ownAll } = require('./ownall'), { Align } = require('./align');
+const { ownAll } = require('./ownall'), { Align } = require('./align'), { codexFill } = require('./codexfill');
 const { Control } = require('./control');
 const { Invite } = require('./invite');
 const { Trial } = require('./trial');
@@ -33,6 +33,7 @@ async function main() {
   const skc = new SkillCfg({ db, audit: (...x) => gw.admin.audit(...x) });
   const own = ownAll({ db, audit: (...x) => gw.admin.audit(...x), tune, skc, stats, live: gw.live });
   const align = new Align({ db, own, tune, skc, audit: (...x) => gw.admin.audit(...x) }); { const n = align.run(); if (n) console.log(`[align] ${n} lines set by the owner were moved aside, the first values hold`); }
+  try { const n = codexFill({ db, own }); if (n) console.log(`[codex] ${n} things put on the empty leaf`); } catch (e) { console.error('[codex]', e.message); }
   gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req), live: gw.live, stats, tune, skc, own }); own.K.drop.weekly = own.K.week.weekly = gw.api.weekly;
   { const h3 = gw.api.h3 = new Hero3d({ dir: path.join(cfg.DATA_DIR, 'hero3d'), max: cfg.H3_MAX, pin: require('../shared/hero3d.json').sum }), A = gw.admin;
     h3.put1 = i => A.audit('game', 'hero3d.put', i.tag, '', i.tag, `이 버전에 딸린 3D 캐릭터 파일 ${i.n}개가 들어옴`);

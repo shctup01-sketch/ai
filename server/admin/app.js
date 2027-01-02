@@ -219,7 +219,7 @@ function drawSkill() { if (!SK) return; const own = me.role === 'owner', [c, , j
   const L = SK.skills.filter(o => o.cls === c && (!j || o.job === j)).sort((a, b) => a.lv - b.lv);
   $('skills').innerHTML = L.map(o => { const v = skNow(o.key), how = skHow(v), ch = skDiff(o), dis = own && !o.lock && !o.far ? '' : ' disabled';
     /* what it will be once applied is said of a book that is only now made to drop; one that is by drop already and has no place left, all of them set to 0, comes from nowhere */
-    const pl = o.places.map(p => esc(p.n) + (p.boss ? ' (우두머리)' : p.one ? ` <i>${num(p.one)}마리에 하나</i>` : p.wk ? ' <i>주간</i>' : p.lb ? ' <i>한 주 몫</i>' : '')).concat(how === 'drop' && skHow(o) !== 'drop' && o.places.every(p => p.own) ? `적용하면 ${SK.bands[v.grade]}` : []).join(', ') || '-';
+    const pl = o.places.map(p => esc(p.n) + (p.boss ? ' (우두머리)' : p.one ? ` <i>${num(p.one)}마리에 하나</i>` : p.wk ? ' <i>주간</i>' : p.lb ? ' <i>한 주 몫</i>' : '')).concat(how !== 'drop' || !o.places.every(p => p.own) ? [] : o.wait ? (o.places.length ? [] : '아직 열리지 않은 땅의 책이라 나오는 곳이 없어요. 몬스터 드랍 화면에서 몬스터를 정하면 그때부터 나와요') : skHow(o) !== 'drop' ? `적용하면 ${SK.bands[v.grade]}` : []).join(', ') || '-';
     return `<div class="card sk${ch ? ' ch' : ''}" data-k="${esc(o.key)}"><h3>${esc(o.n)} ${pill('n', SK.grades[o.grade].n)} ${pill(o.base ? 'g' : 'n', HOWN[skHow(o)] + (o.shop && !o.base ? ' ' + num(o.price) : ''))}${o.changed ? ' ' + pill('y', '바꿈 · ' + esc(o.changed.by)) : ''}</h3>
       ${o.lock ? '<p class="sample">처음부터 가지고 시작하는 스킬이라 바꿀 수 없어요.</p>' : `<div class="skrow"><label>등급 <select data-f="grade"${dis}>${SK.grades.map(g => `<option value="${g.k}"${g.k === v.grade ? ' selected' : ''}>${esc(g.n)}</option>`).join('')}</select></label>
       <label>얻는 방법 <select data-f="how"${dis}>${Object.keys(HOWN).map(h => `<option value="${h}"${h === how ? ' selected' : ''}>${HOWN[h]}</option>`).join('')}</select></label>
@@ -234,7 +234,7 @@ $('skills').addEventListener('change', e => { const f = e.target.dataset.f, card
 $('skills').addEventListener('click', e => { const d = e.target.dataset.do, card = e.target.closest('.sk'); if (!d || !card) return; const k = card.dataset.k, o = SK.skills.find(x => x.key === k);
   if (d === 'undo') { delete skEd[k]; return drawSkill(); }
   const v = d === 'reset' ? o.def : skNow(k); if (v.shop && !v.base && !(v.price >= 1)) return toast('상점 값을 1 루엔 이상으로 넣어 주세요.');
-  confirmBox(`${o.n} 을(를) 이렇게 바꿀까요?`, ['지금: ' + skSay(o), '바꾼 뒤: ' + skSay(v), v.base ? '이 스킬의 책은 더 나오지도, 상점에서 팔지도 않아요.' : skHow(v) === 'drop' && skHow(o) !== 'drop' ? '상점에서 사라지고 사냥으로만 얻게 돼요.' : '책이 나올 확률은 등급 표를 따라요.'], '바로 적용되고 기록에 남아요.', '적용하기',
+  confirmBox(`${o.n} 을(를) 이렇게 바꿀까요?`, ['지금: ' + skSay(o), '바꾼 뒤: ' + skSay(v), v.base ? '이 스킬의 책은 더 나오지도, 상점에서 팔지도 않아요.' : skHow(v) === 'drop' && skHow(o) !== 'drop' ? o.wait && !o.places.length ? '상점에서 사라져요. 아직 나오는 곳이 없는 책이라, 몬스터를 정하기 전에는 얻을 수 없어요.' : '상점에서 사라지고 사냥으로만 얻게 돼요.' : '책이 나올 확률은 등급 표를 따라요.'], '바로 적용되고 기록에 남아요.', '적용하기',
     async () => { await api('POST', d === 'reset' ? 'skills/reset' : 'skills/set', Object.assign({ key: k }, v)); delete skEd[k]; toast('바꿨어요.'); await skill(); await OW.omagen(); }); });
 
 /* ---- 결제·설정 + 작업 기록 */

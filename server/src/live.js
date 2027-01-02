@@ -120,7 +120,7 @@ class Live {
   constructor({ cfg, db, ipOf, tickets, terrain }) {
     this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.tickets = tickets || null;
     if (this.tickets && terrain === undefined) { try { terrain = new Terrain(); } catch (e) { console.error('[live] no terrain, monsters stay on the clients:', e.message); terrain = null; this.tickets = null; } }
-    this.terrain = terrain || null; this.lastPos = new Map(); this.lay = new Map(); this.posQ = null;   /* lay: who left lying dead, and when */
+    this.terrain = terrain || null; this.lastPos = new Map(); this.lay = new Map(); this.posQ = null;   /* lay: who left lying dead (1; 2: and their own screen had not shown it yet; 0: in a duel) */
     if (db && db.d) { try { db.d.exec('CREATE TABLE IF NOT EXISTS char_pos (cid TEXT PRIMARY KEY, x INTEGER NOT NULL, z INTEGER NOT NULL)');
       /* map: which world the place is of (world.json "mapv"; none: 0). A place of another world means nothing here: its hero starts in the first town */ if (!db.d.prepare('PRAGMA table_info(char_pos)').all().some(c => c.name === 'map')) db.d.exec('ALTER TABLE char_pos ADD COLUMN map INTEGER NOT NULL DEFAULT 0');
       this.posQ = { get: db.d.prepare('SELECT x, z, map FROM char_pos WHERE cid = ?'), set: db.d.prepare('INSERT INTO char_pos (cid, x, z, map) VALUES (?, ?, ?, ?) ON CONFLICT (cid) DO UPDATE SET x = excluded.x, z = excluded.z, map = excluded.map') }; } catch (e) { console.error('[live] positions are not kept:', e.message); } }   /* where each character was last seen, kept over a restart */ this.bossSt = null; if (db && db.d) { try { this.bossSt = new BossState(db); } catch (e) { console.error('[live] boss times are not kept:', e.message); } }
@@ -440,7 +440,7 @@ class Live {
     this.around(k.realm.id, q.x / 100, q.z / 100, 45, { t: 'pk', k: k.nm, v: q.nm, f: fair ? 1 : 0 }); this.fights.end(k.cid, q.cid); this.down(q, now, null); }
   // a fall, by anyone's hand or a monster's: one thing may drop where they fell (카오틱 always, full 라우풀 never: pvp.js), and part of the level's EXP is lost (more for a 카오틱). Once per fall
   fell(p, now) { if (!this.pvp.on || !p.realm || !p.realm.wild || (p.lvS || 1) < this.pvp.minLv || now - (p.fellT || -1e9) < 5) return; p.fellT = now;
-    if (!p.up) { const t = this.lay.get(p.cid); if (t != null && now - t < 600) return; }   /* back on the line still lying where it fell: that one is paid for */
+    if (!p.up && this.lay.has(p.cid)) return;   /* back on the line still lying as it left, however long ago: that fall is paid for */
     const out = this.alSave(p, d => PVP.fall(d, this.pvp, this.R)); if (!out || (!out.exp && !out.drop)) return;
     this.send(p, { t: 'pl', exp: out.exp, id: out.drop ? out.drop.id : '', n: out.drop ? out.drop.n : 0 });
     if (out.drop && this.onFall) this.onFall(p.realm.id, p.x / 100, p.z / 100, out.drop); }
@@ -466,23 +466,26 @@ class Live {
     // A character the server has never seen starts where new characters and arrivals do (the client's word only if it is such a place), else at the first town.
     let lp = this.lastPos.get(row.cid), moved = false; if (!lp && this.posQ) { const r = this.posQ.get.get(row.cid); if (r && (this.terrain ? this.terrain.keeps(r.map, r.x / 100, r.z / 100) : !(r.map | 0))) lp = [Number(r.x), Number(r.z)]; }
     if (lp && this.terrain && !this.terrain.ground(lp[0] / 100, lp[1] / 100)) lp = null;
-    if (this.terrain && !this.jumpOk(1e9, 1e9, p.x / 100, p.z / 100)) {
+    // who left lying dead gets up in the town, as the button does: never again where they fell (there the same monster felled them anew, and each fall cost EXP)
+    const H = this.terrain ? this.startCm() : null, off = H ? Math.hypot(H[0] - p.x, H[1] - p.z) : 0, was = this.lay.get(row.cid), lay = !H ? 0 : was > 0 ? was : lp && lp[0] === H[0] && lp[1] === H[1] && off > 3000 ? 1 : 0;
+    if (lay) { this.lay.set(row.cid, lay); if (off > 100) { p.x = H[0]; p.z = H[1]; moved = true; } }
+    else if (this.terrain && !this.jumpOk(1e9, 1e9, p.x / 100, p.z / 100)) {
       if (lp) { if (Math.hypot(lp[0] - p.x, lp[1] - p.z) > 3000) { p.x = lp[0]; p.z = lp[1]; moved = true; } }
       else { const h = this.terrain.start(); p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; } }
     if (this.terrain && this.terrain.lockLv && this.terrain.locked(p.x / 100, p.z / 100)) { const h = this.terrain.home(); p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; }   /* enters at a closed ground: the first town */
     if (m.hv === 1) this.vt.begin(p);
     { p.morS = null; p.frS = ''; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); if (p.px) this.send(p, { t: 'px', on: 1, l: p.px.l }); }
     p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++; if (this.rec) this.rec.sessStart(p.cid, row.srv, p.ip);
-    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0, rq: 1 }); if (this.ownPub) this.send(p, Object.assign({ t: 'own' }, this.ownPub())); if (this.flagsOf) for (const f of this.flagsOf(row.srv)) this.send(p, f); if (this.fireOf) { const f = this.fireOf(row.srv); if (f) this.send(p, f); } if (this.downAt) this.downSay(p); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
+    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0, rq: 1 }); if (this.ownPub) this.send(p, Object.assign({ t: 'own' }, this.ownPub())); if (this.flagsOf) for (const f of this.flagsOf(row.srv)) this.send(p, f); if (this.fireOf) { const f = this.fireOf(row.srv); if (f) this.send(p, f); } if (this.downAt) this.downSay(p); if (moved) this.send(p, Object.assign({ t: 'pos', x: p.x, z: p.z, j: 1 }, lay ? { up: lay } : null));   /* up: one who still lies there on their own screen gets up; 2: they fell while the line was down and are told so */
     this.party.back(p);
   }
 
   leave(p) {
     if (p.id && p.px && this.all.has(p)) { try { this.pxCount(p); } catch (e) { console.error('[live] pixie:', e.message); } }
     if (!this.all.delete(p)) return; clearTimeout(p.helloT); if (!p.id) return; this.dev.left(p, Date.now() / 1000); if (p.g) this.vt.out(p); if (p.hold) this.holdEnd(p, Date.now() / 1000);
-    if (p.dead || p.down) { this.lay.set(p.cid, Date.now() / 1000); if (this.lay.size > 5000) this.lay.delete(this.lay.keys().next().value); } else if (p.up) this.lay.delete(p.cid);
+    const lies = (p.dead || p.down) && !p.du; if (p.dead || p.down) { this.lay.set(p.cid, p.du ? 0 : p.down && !p.sawDead ? 2 : 1); if (this.lay.size > 5000) this.lay.delete(this.lay.keys().next().value); } else if (p.up) this.lay.delete(p.cid);
     if (this.rec) this.rec.sessEnd(p.cid);
-    this.party.gone(p, Date.now() / 1000); this.duel.gone(p); const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); this.posKeep(p); if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
+    this.party.gone(p, Date.now() / 1000); this.duel.gone(p); const r = p.realm, at = lies && this.terrain ? this.startCm() : [p.x, p.z]; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, at); this.posKeep(p, at); if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
     if (this.byAcc.get(p.acc) === p) { this.byAcc.delete(p.acc); this.went(p.acc); }
     const k = r.id + ':' + p.nm.toLowerCase(); if (this.byName.get(k) === p) this.byName.delete(k);
     this.slots.push(p.sl); for (const q of r.ps.values()) if (p.sl << 2 < q.sn.length && q.sn[p.sl << 2] === p.id) q.sn[p.sl << 2] = 0; for (const q of r.ps.values()) if (q.seen.delete(p.id)) (q.gone || (q.gone = [])).push(p.id);
@@ -545,7 +548,10 @@ class Live {
     { const t = Date.now(); for (const p of this.all) if (p.px && (t - p.px.t >= p.px.l || t - p.px.t > 60000)) this.pxCount(p); }   /* 빛나는 픽시요정: the end of a life, and a count once a minute */
   }
   // where everyone stands, written down now and then (every 30 s, those who moved) and all at once before the server goes down: a crash or a hurried stop then loses half a minute of walking at most
-  posKeep(p) { if (!this.posQ || !p.cid) return; const x = Math.round(p.x), z = Math.round(p.z); if (p.pkx === x && p.pkz === z) return; try { this.posQ.set.run(p.cid, x, z, this.mapNo()); p.pkx = x; p.pkz = z; } catch (e) {} }
+  // where new characters start (and the dead get up), in cm; and where a character is to be found again: one who lies dead, there
+  startCm() { const h = this.terrain.start(); return [Math.round(h[0] * 100), Math.round(h[1] * 100)]; }
+  restCm(p) { return (p.dead || p.down) && !p.du && this.terrain ? this.startCm() : [p.x, p.z]; }
+  posKeep(p, at) { if (!this.posQ || !p.cid) return; const A = at || this.restCm(p), x = Math.round(A[0]), z = Math.round(A[1]); if (p.pkx === x && p.pkz === z) return; try { this.posQ.set.run(p.cid, x, z, this.mapNo()); p.pkx = x; p.pkz = z; } catch (e) {} }
   saveAll() { const L = [...this.all].filter(p => p.id); if (!this.posQ || !L.length) return 0; try { this.db.d.exec('BEGIN'); } catch (e) { for (const p of L) this.posKeep(p); return L.length; } try { for (const p of L) this.posKeep(p); } finally { try { this.db.d.exec('COMMIT'); } catch (e) {} } return L.length; }
   // the server is about to go down for a new version (farewell.js): the seconds left, to everyone or to one who has just come in
   devices() { const L = []; for (const r of this.realms.values()) for (const p of r.ps.values()) L.push(p); return this.dev.view(L, Date.now() / 1000); }

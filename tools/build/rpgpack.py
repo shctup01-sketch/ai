@@ -44,7 +44,7 @@ for f in sorted(os.listdir(W)):
     if not m: continue
     k = m.group(1); fs = ['world/g_%s.webp' % k, 'world/x_%s.webp' % k, 'world/t_%s.webp' % k, 'world/d_%s.png' % k, 'world/o_%s.bin' % k, 'world/h_%s.webp' % k] + ['world/' + w for w in WATERS if w[3:].startswith(k + '_')]
     groups['world/b_%s.pak' % k] = [x for x in fs if os.path.exists(os.path.join(ROOT, x))]
-# the ground materials: those of the open country (MAT0 in index.html) open the game, the others are asked for when a block of ground wants one of them
+# the ground materials of the old land (a few blocks wear them still): those of its open country lie in one pack, the others are asked for one by one. The game asks when it reads such a block
 MAT0 = ('soil', 'grass', 'sand', 'rock', 'water', 'farm', 'swamp', 'litter')
 groups['world/m.pak'] = ['world/m_%s.webp' % n for n in MAT0 if os.path.exists(os.path.join(W, 'm_%s.webp' % n))]
 

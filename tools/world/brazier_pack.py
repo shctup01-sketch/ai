@@ -1,4 +1,4 @@
-# 길가의 쇠화로 여섯을 한 장(rpg/world/p66.webp)으로: 몸, 불빛만 받은 몸(더하기), 그늘(반 크기), 재와 그을음, 불꽃 14장. 자리표는 index.html의 BFB로 찍는다
+# 길가의 쇠화로 여섯을 한 장(rpg/world/p899.webp)으로: 몸, 불빛만 받은 몸(더하기), 그늘(반 크기), 재와 그을음, 불꽃 14장. 자리표는 index.html의 BFB로 찍는다
 import sys,json,numpy as np; from PIL import Image,ImageFilter
 H=sys.argv[1]; UI=sys.argv[2]; ASH=sys.argv[3]; sys.path.insert(0,UI+'/../tools/world'); import flame
 SH=.88; K=40.84; SE=.47943; Z=json.load(open(H+'/칸.json',encoding='utf-8')); x0,x1,y0,y1=Z['몸']; X0,X1,Y0,Y1=Z['그늘']; P=[]
@@ -21,7 +21,7 @@ for j in sorted(range(len(P)),key=lambda j:-P[j][0].height):
     pos[j]=(x+1,y+1); x+=w_+2; h=max(h,h_)
 S=Image.new('RGBA',(W,y+h+2),(0,0,0,0)); R=lambda j:[*pos[j],*P[j][0].size,round(float(P[j][1]),1),round(float(P[j][2]),1)]
 for j,q in pos.items(): S.paste(P[j][0],q)
-S.save(UI+'/world/p66.webp',quality=88,alpha_quality=92,method=6); import os; print('장',S.size,os.path.getsize(UI+'/world/p66.webp'))
+S.save(UI+'/world/p899.webp',quality=88,alpha_quality=92,method=6); import os; print('장',S.size,os.path.getsize(UI+'/world/p899.webp'))
 out=dict(v=[[R(b),R(g),R(s),R(r),[round(Z['불'][str(i)][0],1),round(Z['불'][str(i)][1],1),round(Z['불'][str(i)][3],2)]] for b,g,s,r,i in V],f=[R(j) for j in FL]); print(json.dumps(out,separators=(',',':'))); json.dump(out,open(H+'/bfb.json','w'),separators=(',',':'))
 C=Image.new('RGBA',(6*360,620),(74,78,62,255))
 for i,(b,g,s,r,fi) in enumerate(out['v']):
