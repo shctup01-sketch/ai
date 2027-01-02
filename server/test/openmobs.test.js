@@ -20,14 +20,14 @@ test('every monster the server puts on the open land, every form and every summo
 // a small site of its own: the real lists, and two files in every folder
 const site = edit => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'openmobs-')), put = (f, s) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), s); };
   const W = J('world/world.json'), F = { 'world/world.json': W, 'mobs/mobs.json': MOB }; for (const r in W.add) F[`world/${r}.json`] = J(`world/${r}.json`); if (edit) edit(W, F); for (const f in F) put(f, JSON.stringify(F[f]));
-  put('audio.js', fs.readFileSync(path.join(RPG, 'audio.js'))); for (const s in MOB) if (s !== '_readme') { for (const f of ['0.webp', '0b.webp', 'port.webp', 'full.webp']) put(`mobs/${s}/${f}`, s); put(`snd/mob/${s}/k1.mp3`, s); } return d; };
+  put('audio.js', fs.readFileSync(path.join(RPG, 'audio.js'))); for (const s in MOB) if (s !== '_readme') { for (const f of ['0.webp', '0b.webp', 'port.webp', 'full.webp']) put(`mobs/${s}/${f}`, s); put(`snd/mob/${s}/k1.mp3`, s); } put('snd/mob/door_drag/c1.mp3', 'x'); return d; };
 const has = (d, f) => fs.existsSync(path.join(d, f)), wipe = d => fs.rmSync(d, { recursive: true, force: true });
 
 test('closed land goes out of the site: sheets, voice and line; the portraits stay, and nothing of what is open is touched', () => {
   const d = site(), o = close(d, SHARED), M = JSON.parse(fs.readFileSync(path.join(d, 'mobs/mobs.json'), 'utf8'));
   try { assert.ok(o.gone.length > 40 && o.gone.includes('boss_heart'), String(o.gone.length));
     for (const s in MOB) if (s !== '_readme') { const g = o.gone.includes(s); assert.equal(has(d, `mobs/${s}/0.webp`), !g, s); assert.equal(has(d, `mobs/${s}/0b.webp`), !g, s); assert.equal(s in M, !g, s); assert.ok(has(d, `mobs/${s}/port.webp`) && has(d, `mobs/${s}/full.webp`), s); if (!g) assert.deepEqual(M[s], MOB[s]); }
-    assert.ok(has(d, 'snd/mob/leech_bog/k1.mp3'), 'the voice another monster borrows'); assert.ok(!has(d, 'snd/mob/boss_heart/k1.mp3')); } finally { wipe(d); }
+    assert.ok(has(d, 'snd/mob/leech_bog/k1.mp3'), 'the voice another monster borrows'); assert.ok(!has(d, 'snd/mob/boss_heart/k1.mp3')); assert.ok(has(d, 'snd/mob/door_drag/c1.mp3'), 'a sound that is no monster\'s'); } finally { wipe(d); }
 });
 
 test('what opens brings its pictures along: a boss that is set up, a ground that gets a new kind, a region; what a region holds back stays out', () => {

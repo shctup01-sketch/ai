@@ -25,9 +25,9 @@ function open(rpg, shared = SHARED) {
   const V = /const MOVA = (\{[^}]*\})/.exec(fs.readFileSync(path.join(rpg, 'audio.js'), 'utf8')); if (!V) throw new Error('audio.js: MOVA'); const lent = Object.fromEntries([...V[1].matchAll(/(\w+): '(\w+)'/g)].map(m => [m[1], m[2]]));
   return { keep: [...keep].sort(), voice: [...new Set([...keep].map(s => lent[s] || s))].sort() }; }
 const FACE = ['port.webp', 'full.webp'];
-function close(rpg, shared) { const O = open(rpg, shared), out = { keep: O.keep.length, gone: [], bytes: 0 };   /* the list comes first: if it cannot be made, nothing has been touched */
+function close(rpg, shared) { const O = open(rpg, shared), ALL = JSON.parse(fs.readFileSync(path.join(rpg, 'mobs/mobs.json'), 'utf8')), out = { keep: O.keep.length, gone: [], bytes: 0 };   /* the list comes first: if it cannot be made, nothing has been touched */
   for (const [top, stay, face] of [['mobs', O.keep, FACE], ['snd/mob', O.voice, []]]) { const D = path.join(rpg, top); if (!fs.existsSync(D)) continue;
-    for (const d of fs.readdirSync(D).sort()) { const p = path.join(D, d); if (stay.includes(d) || !fs.statSync(p).isDirectory()) continue; if (top === 'mobs') out.gone.push(d);
+    for (const d of fs.readdirSync(D).sort()) { const p = path.join(D, d); if (stay.includes(d) || top !== 'mobs' && !ALL[d] /* a sound that is no monster's voice (the iron dragged before the boss's door) */ || !fs.statSync(p).isDirectory()) continue; if (top === 'mobs') out.gone.push(d);
       for (const f of fs.readdirSync(p)) if (!face.includes(f)) { out.bytes += fs.statSync(path.join(p, f)).size; fs.unlinkSync(path.join(p, f)); } } }
   const f = path.join(rpg, 'mobs/mobs.json'), M = JSON.parse(fs.readFileSync(f, 'utf8')); for (const k in M) if (k !== '_readme' && !O.keep.includes(k)) delete M[k]; fs.unlinkSync(f); fs.writeFileSync(f, JSON.stringify(M)); return out; }
 module.exports = { open, close };
