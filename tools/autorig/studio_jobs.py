@@ -4,7 +4,7 @@
 import sys, json, subprocess, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 SW = 'sword-basic sw-wind sw-oath sw-miner sw-frost sw-dk sw-sand sw-obsid sw-witch shield-wood-round sd-big sd-bone sd-orc sd-steel sd-lizard sd-fsilver sd-garg'.split()
-BA = 'wood-bow moonwood-bow shadow-thorn-bow dragon-fang-bow frost-fang-bow sky-dragon-bow void-crystal-bow jade-crescent-bow bw-bone'.split()
+BA = 'wood-bow moonwood-bow shadow-thorn-bow dragon-fang-bow frost-fang-bow oath-bow void-crystal-bow jade-crescent-bow bw-bone'.split()
 ST = 'st-app st-oak st-crystal st-silver st-spirit st-frost st-flame st-obsid st-dark st-skull st-orc'.split()
 MAGE = [.12, .24, .34, .42, .49, .55, .60, .66, .73, .81, .90, .98]
 BOW = [.1, .2, .26, .335, .46, .66, .70, .74, .79, .85, .92, .98]; LH = 'mixamorig_LeftHandMiddle1'

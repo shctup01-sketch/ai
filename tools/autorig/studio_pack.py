@@ -9,7 +9,7 @@ from pix2 import pixelate
 # the plain default weapon of a class is drawn with this item's model
 ALIAS = {'st_app': ['staff'], 'bw_hunter': ['bow']}
 # the archers' bows carry the names of the workshop
-BOWS = dict(wood_bow='bw_app', moonwood_bow='bw_hunter', shadow_thorn_bow='bw_orc', dragon_fang_bow='bw_harpy', frost_fang_bow='bw_frost', sky_dragon_bow='bw_silver', void_crystal_bow='bw_obsid', jade_crescent_bow='bw_siren')
+BOWS = dict(wood_bow='bw_app', moonwood_bow='bw_hunter', shadow_thorn_bow='bw_orc', dragon_fang_bow='bw_harpy', frost_fang_bow='bw_frost', oath_bow='bw_silver', void_crystal_bow='bw_obsid', jade_crescent_bow='bw_siren')
 
 
 def fade(im, C=192, N=9):   # a long shadow that would end in a straight line at the edge of its cell runs out softly instead
