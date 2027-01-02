@@ -4188,7 +4188,7 @@ function ghostCast(r) { const e = LIV.ents.get(r[0]), id = SKNET[r[1]]; if (!e |
     case 'm_hole': so({ t: 'hole', x, z, r: 20, life: 6, snd: 0.4 }); break;
     case 'm_gale': { const m = mobs.concat(others, P).filter(q => q !== e && !q.dead && Math.hypot(q.x - x, q.z - z) < 2.5).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] || { x, z }, a0 = Math.atan2(dz, dx); GALE.forEach((t, i) => { if (!lite || i === 1) skAfter(t, () => galeFx(m, a0, i, g)); }); break; }
     case 'm_tempest': { const o = tempest(x, z, g); o.e = e; so(o); break; }
-    case 'n_quake': { e.qkU = clock + QKE.all + 0.2; const o = quake(x, z, QKE.cast, g); o.e = e; so(o); break; }
+    case 'n_quake': { e.qkU = clock + QKE.all + 0.2; const o = quake(x, z, QKE.cast / qkOf(e), g); o.e = e; so(o); break; }
     case 'm_blizzard': iceTex(); snowTex(); so({ t: 'bliz', x: e.x, z: e.z, r: 18, life: 4.6, tick: 0.45, snd: 1.4 }); break;
     case 's2': if (/^knight/.test(e.type || '') && d > 0.8) { let m = null, bd = 2.5; for (const q of mobs) { if (q.dead || q.kind !== 'wolf') continue; const dd = Math.hypot(q.x - x, q.z - z); if (dd < bd) { bd = dd; m = q; } } const th = 0.1 + d * 0.016; add({ t: 'kchain', src: e, m, x: e.x, z: e.z, x1: x, z1: z, life: th + (lite ? 0.75 : 1.0), th, st: 0, gh: 1 }); } break;
     case 'k_taunt': add({ t: 'taunt', x: e.x, z: e.z, life: 1.0 }); break;
@@ -4292,6 +4292,7 @@ const QKH = { go: 0, t: 0, f: '' };
 function qkSheet() { const q = KA.quake; QKH.t = clock; if (!q || IMG['h_' + q.r] || QKH.go) return; const n = compN, r = q.r; QKH.go = 1; compPlan(LK, myLayers()).one(r, 1, () => 1).then(im => { QKH.go = 0; if (n !== compN || KA.quake !== q) { shut(im); return; } GHC.clear(); IMG['h_' + r] = im; }, () => { QKH.go = 0; }); }
 function qkAhead() { if (!KA.quake || !known('n_quake') || !(P.engage || P.auto)) return; const L = compPlan(LK, myLayers()).files(KA.quake.r), k = L.join(); if (QKH.f === k) return; QKH.f = k; const a = AHEAD; AHEAD = 1; for (const f of L) blobOf(f).catch(() => { QKH.f = ''; }); AHEAD = a; }
 function qkDrop(now) { if (!now && clock >= QKH.t && clock - QKH.t < 60) return; for (const c in CHL) { const q = CHL[c].ka && CHL[c].ka.quake; if (q && IMG['h_' + q.r]) { const im = IMG['h_' + q.r]; IMG['h_' + q.r] = null; GHC.clear(); shut(im); } } }
+const qkOf = e => 1 + lvFast(e.lv);   /* another's: as fast as their level casts, so that staff, ground and hurt keep together on every screen */
 const qkRate = () => qkKA(P) ? cspd() / swSp() : P.anim === 'skill' && P.swing === 'n_quake' && P.f < QKF.length && Array.isArray(KA.skill.ms) ? KA.skill.ms[P.f] / QKF[P.f] : 1;
 function quake(x, z, t0, g) { quIm(); const sd = Math.floor(Math.random() * 9999), end = t0 + QKE.at[2]; if (!g || DEC.length < 14) { if (DEC.length >= 26) DEC.splice(0, 1); DEC.push({ qk: 1, g: g || 0, x, z, r: QKE.r, sd, t0, age: 0, life: end + QKE.stay + 1.2 }); } SND.play('rootcast', x, z); return { t: 'quake', x, z, r: QKE.r, t0, sd, n: 0, age: 0, life: end + 2.4 }; }
 function quakeTick(o) { if (!o.g && P.dead && o.age < o.t0) { o.life = 0; const i = DEC.findIndex(d => d.qk && d.sd === o.sd); if (i >= 0) DEC.splice(i, 1); return; }   /* whoever falls before the blow does not strike it */ while (o.n < 3 && o.age >= o.t0 + QKE.at[o.n]) quakeHit(o, o.n++); }
@@ -9642,7 +9643,7 @@ function livTrim() { const safe = calm(); if (!safe) for (const k in SHEETS) { c
 function livDrop(s) { for (const bm of s.im) if (bm) { LSH.px -= livPx(bm); shut(bm); } s.im.length = 0; }
 function livTick(dt) {
   const now = performance.now(), rt = now / 1000 - (LIV.off || 0) - NET_DELAY;
-  for (let i = 0; i < others.length; i++) { const o = others[i]; if (!o.live) continue; netPos(o, rt, dt); o.t += dt * 1000; const ka = o.ka || KA; let A = anKA(o) || ka.idle;
+  for (let i = 0; i < others.length; i++) { const o = others[i]; if (!o.live) continue; netPos(o, rt, dt); o.t += dt * 1000 * (qkKA(o) ? qkOf(o) : 1); const ka = o.ka || KA; let A = anKA(o) || ka.idle;
     if (o.anim === 'walk') { A = o.wa; A.r = ka.walk.r; A.n = ka.walk.n; A.ms = walkMs(DSX[o.dir], DSZ[o.dir]) / Math.max(0.7, Math.min(1.6, o.spd / WSPD || 1)); }
     o.f = frameN(A, o.t); if (FEND && !A.hold && o.anim !== 'death') { o.anim = (o.code & 7) === 1 ? 'walk' : 'idle'; o.t = 0; } }
   if (!LIV.on) return; ptTick(now);
