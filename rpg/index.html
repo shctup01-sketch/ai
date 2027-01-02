@@ -3927,7 +3927,7 @@ function bfDark(n) { const d = clock - BFR.at, k = bfNear() ? 1 : 0; BFR.at = cl
 const bfLit = () => BFR.t > Date.now(), bfShown = () => dlgKind === 'bonfire' && $('modal').classList.contains('on');
 function bfSet(m) { BFR.t = m.l > 0 ? Date.now() + m.l : 0; if (m.on) { if (BFR.busy) BFR.on = 1; else bfOn(); } else if (bfShown() && !BFR.busy) bfAsk(); }
 /* it has caught: said once (to the one who gave the last of it after what was given), and the window by the wood closes, for the fire to be seen */
-function bfOn() { BFR.on = 0; const s = '화톳불이 타올랐습니다. 내일 아침 6시까지 묘지 길과 들길이 밝습니다.'; log(s); toast(s, 4000); if (Math.hypot(BONF.p[0] - P.x, BONF.p[1] - P.z) < 30) SND.play('pillar', BONF.p[0], BONF.p[1]); if (bfShown()) closeDlg(); }
+function bfOn() { BFR.on = 0; const s = '화톳불이 타올랐습니다. 내일 아침 6시까지 묘지 길과 들길이 밝습니다.'; log(s); toast('화톳불이 타올랐습니다', 4000); if (Math.hypot(BONF.p[0] - P.x, BONF.p[1] - P.z) < 30) SND.play('pillar', BONF.p[0], BONF.p[1]); if (bfShown()) closeDlg(); }
 function bfIm(k) { return shIm(BFR.im[k] || (BFR.im[k] = { im: null, ok: 0 }), `fx/${k}.webp`); }
 /* what a fire throws on the ground about it, warm within two or three metres and soon lost (tools/world/firelight.py: cast by the fire itself, with the logs, the stones and the bowl in its way). fx/firelight.webp: for the great fire (0) and each of the six
    braziers its light twice, to multiply the ground by and to lift it with, so that the grass turns to the colour of the fire and keeps its grain. [x, y, w, h] in the picture, where the second lies, [dx, dy] of the upper left, all in half dots */
