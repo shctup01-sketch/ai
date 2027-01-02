@@ -145,6 +145,8 @@ class Live {
   posOf(cid) { for (const p of this.all) if (p.id && p.cid === cid) return [p.x / 100, p.z / 100]; return null; }
   // one jump to a place the hero had remembered (op tmgo): false if nobody can stand there
   jumpTo(cid, x, z) { const T = this.terrain, p = [...this.all].find(q => q.id && q.cid === cid); if (!p || p.dead || T && (T.blocked(x, z, 0.05) || T.lockLv && T.locked(x, z))) return false; p.go = { x, z, t: Date.now() / 1000 + 6 }; return true; }
+  // the place nearest to a point of the map where the blessed scroll may set one down (op tmto): [x, z] or { err }
+  spotAt(x, z, r) { const T = this.terrain; if (!T) return { err: 'tm_bad' }; if (T.lair(x, z)) return { err: 'tm_boss' }; if (T.locked(x, z)) return { err: 'tm_shut' }; const p = x > 12000 && z > 12000 ? null : T.stand(x, z, r); return !p ? { err: 'tm_bad' } : T.lair(p[0], p[1]) ? { err: 'tm_boss' } : T.locked(p[0], p[1]) ? { err: 'tm_shut' } : p; }
   // the teleporter's trip to a hunting ground (op tpgo): where one lands there ("tp" of the zone in world.json), if the hero stands by a teleporter. null: no such ground, or nobody to take them
   fieldAt(cid, n) { const T = this.terrain, q = this.posOf(cid); if (!T || !q) return null; const z = T.world.zones.find(o => o.tp && o.n === n && !o.lk); if (!z) return null;
     for (const t of T.world.towns || []) for (const c of t.npcs || []) if (c[0] === 'teleporter' && Math.hypot(c[1] - q[0], c[2] - q[1]) <= 14) return [z.tp[0], z.tp[1], z.lv, c[1], c[2]]; return null; }   /* and the level of the ground and where the teleporter stands: the price (ops.js op_tpgo) */

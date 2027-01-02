@@ -3,7 +3,7 @@
 // Pictures: monsters rpg/mobs/<spr>/full.webp (tools/codex/mobfull.py), chapters rpg/codex/c1..c7.webp, banner codex/cov.webp.
 window.CDX_MAKE = G => {   // G: the game's tables and helpers (index.html cdxLoad); G.WORLD / G.CID / G.UI are read live
 const MDB = G.MDB || {}, DBF = G.DBF || {};
-const { ELEM, elIcon, skEl, mobMag, nt, ntm, SHOP_USE, skTx, skSpk, AV, MT, DROP, BOSSDROP, GLVM, BOSS_HR, RCP, DUNG, CPART, MARKP, markDrop, TWN, townOf, canGet, bossIn, FARLAND, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg } = G;
+const { ELEM, elIcon, skEl, mobMag, nt, ntm, SHOP_USE, skTx, skSpk, AV, MT, DROP, BOSSDROP, GLVM, BOSS_HR, RCP, DUNG, cpRate, MARKP, markDrop, TWN, townOf, canGet, bossIn, FARLAND, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg } = G;
 const CX = window.CX = { tab: 'story', sel: { bgm: 'title', story: 0, item: null, mob: null, boss: null, skill: null, craft: null }, cat: { item: 'all', mob: 'all', skill: null, craft: 'all' }, q: '' };
 const OLD = { mill: '풍차 들판', hills: '언덕 목초지', coast: '해안 모래밭', young: '바람결 초원', grey: '초원 안쪽', wolves: '초원 남쪽 끝' };
 const FLOOR = { boss: '바람결 초원 · 잿빛 송곳니의 굴', boss_goblin: '고블린 동굴 2층', boss_kobold: '코볼트 심층 굴 3층', boss_crypt: '망자의 지하 묘실 3층', boss_tower: '물안개 탑 10층',
@@ -217,7 +217,7 @@ function rows(k) { const T = MT[k], D = dropT(k), R = [], put = (ids, p, n, lab,
     else put([key], p, n); }
   for (const [b, m] of G.LBF ? G.LBF.L : []) if (m === k || G.LBF.b.includes(k)) put([b], 1e-5, [1, 1]);   /* 전설 기술서: the week of the whole realm (server lbook.js); it stands with the rest, and like the rest without a number */
   for (const [id, c, n] of XDROP[k] || []) put([id], c, [n || 1, n || 1]);
-  if (markDrop(T)) put(['tp_mark'], MARKP, [1, 1]); for (const [d, n] of DUNG) if ((FLOOR[k] || '').startsWith(n) || (ZOF[k] || []).some(z => z.n.startsWith(n))) put(['cp_' + d], CPART, [1, 1]);   /* 축순 · 그 던전의 나침반 부품 */
+  if (markDrop(T)) put(['tp_mark'], MARKP, [1, 1]); for (const [d, n] of DUNG) if ((FLOOR[k] || '').startsWith(n) || (ZOF[k] || []).some(z => z.n.startsWith(n))) put(['cp_' + d], cpRate(), [1, 1]);   /* 축순 · 그 던전의 나침반 부품 */
   // same single item twice (a table entry and a boss extra) → one row
   const out = []; for (const r of R) { const o = r.ids && r.ids.length === 1 && !r.lab && out.find(x => x.ids && x.ids.length === 1 && !x.lab && x.ids[0] === r.ids[0]); if (o) o.p = Math.min(1, o.p + r.p); else out.push(r); }
   return out.map((r, i) => (r.i = i, r)).sort((a, b) => (b.p >= 1) - (a.p >= 1) || a.i - b.i); }   /* 확정 보상이 먼저, 나머지는 표의 순서대로 (확률은 보여 주지 않는다) */

@@ -10,17 +10,18 @@
 //   shop     1: the cash shop is open during the test
 //   free     1: during the test the shop is open and filling up costs nothing (no money moves). Only while "on" is 1, so the official opening ends it by itself
 //   tpk      what the teleporter asks for a trip to a hunting ground: so many ruen for every 100 m (region.js fare; the first ground is always free, 0: all are). Counts after the test as well
+//   cpk      one part of a dungeon's compass falls in so many kills there (0: none). Counts after the test as well
 //   GET  /api/trial                          (anyone)     what the first screen needs to know
 //   POST /api/leave {id, pw, ok: 1}          (the player) the account and everything that points at it is erased; also after the end date
 //   GET  trial · POST trial {...}            (viewer · owner)     GET accounts/look?id= · POST accounts/delete {id}   (owner)
-const { guildOut } = require('./chardel');
+const { guildOut } = require('./chardel'), { GD } = require('./econ');
 const DAY = 86400e3, KST = 9 * 3600e3, LONG = 60;
-const DEF = { on: 1, start: '', end: '', grade: '', under14: '', max: 20000, cap: '', keep: '', shop: 0, free: 1, tpk: 60 };
+const DEF = { on: 1, start: '', end: '', grade: '', under14: '', max: 20000, cap: '', keep: '', shop: 0, free: 1, tpk: 60, cpk: 1000 };
 const dateOk = s => /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
 const at = s => Date.parse(s + 'T00:00:00Z') - KST;   // that day's first moment in Seoul
 const whole = (v, a, b) => { const n = Number(v); return Number.isInteger(n) && n >= a && n <= b ? n : null; };
 const FIELD = {
-  on: v => whole(v, 0, 1), shop: v => whole(v, 0, 1), free: v => whole(v, 0, 1), tpk: v => whole(v, 0, 1e5), start: v => v === '' || dateOk(v) ? v : null, end: v => v === '' || dateOk(v) ? v : null,
+  on: v => whole(v, 0, 1), shop: v => whole(v, 0, 1), free: v => whole(v, 0, 1), tpk: v => whole(v, 0, 1e5), cpk: v => v === 0 || v === '0' ? 0 : whole(v, 50, 1e6), start: v => v === '' || dateOk(v) ? v : null, end: v => v === '' || dateOk(v) ? v : null,
   grade: v => ['', '12', '15', '19'].includes(String(v)) ? String(v) : null, under14: v => ['', '0', '1'].includes(String(v)) ? String(v) : null,
   max: v => whole(v, 1, 1e6), cap: v => v === '' ? '' : whole(v, 1, 1e5), keep: v => v === '' ? '' : whole(v, 30, 3650),
 };
@@ -33,7 +34,7 @@ class Trial {
     this.c = Object.assign({}, DEF); for (const r of d.prepare('SELECT k, v FROM trial_cfg').all()) if (FIELD[r.k]) { const v = FIELD[r.k](JSON.parse(r.v)); if (v !== null) this.c[r.k] = v; }
     this.left = Number((d.prepare("SELECT v FROM trial_meta WHERE k = 'left'").get() || { v: 0 }).v);
     const g = db.gate; db.gate = acc => this.over() || !!(g && g(acc));   // after the end no login opens anything any more
-    if (this.live) { this.live.cap = () => this.c.cap; this.live.isMaster = this.isMaster; }
+    this.part(); if (this.live) { this.live.cap = () => this.c.cap; this.live.isMaster = this.isMaster; }
     this.audit = admin ? (...x) => admin.audit(...x) : () => {};
     if (admin) {
       admin.route('GET', 'trial', 'viewer', () => this.page());
@@ -44,6 +45,7 @@ class Trial {
     }
   }
   // ---- what follows from the settings
+  part() { GD.CPART = this.c.cpk ? 1 / this.c.cpk : 0; }   /* econ.js loot reads it */
   over(t) { const c = this.c; return !!(c.on && c.end) && (t || this.now()) >= at(c.end) + DAY; }
   taken() { return this.nAcc.get().n + this.left; }
   shut() { return !!this.c.on && this.taken() >= this.c.max; }
@@ -55,7 +57,7 @@ class Trial {
   // why nobody may sign up right now
   joinWhy() { return this.over() ? { err: 'test_over' } : this.shut() ? { err: 'test_full' } : null; }
   // acc: who asks, if logged in - busy is whether the door would be shut to this one. top: the world holds as many as it takes
-  pub(acc) { const c = this.c; return { on: c.on, start: c.start, end: c.end, grade: c.grade, min: this.minAge(), over: this.over() ? 1 : 0, full: this.shut() ? 1 : 0, busy: this.live && this.live.full(acc) ? 1 : 0, top: this.live && this.live.full() ? 1 : 0, shop: this.shopOpen() ? 1 : 0, free: this.free() ? 1 : 0, tpk: this.c.tpk, inv: this.invite && this.invite.only ? 1 : 0 }; }
+  pub(acc) { const c = this.c; return { on: c.on, start: c.start, end: c.end, grade: c.grade, min: this.minAge(), over: this.over() ? 1 : 0, full: this.shut() ? 1 : 0, busy: this.live && this.live.full(acc) ? 1 : 0, top: this.live && this.live.full() ? 1 : 0, shop: this.shopOpen() ? 1 : 0, free: this.free() ? 1 : 0, tpk: this.c.tpk, cpk: this.c.cpk, inv: this.invite && this.invite.only ? 1 : 0 }; }
 
   // ---- the control room
   /* the hunting grounds the teleporter knows and how far each is from the first town's (0: free) */
@@ -65,7 +67,7 @@ class Trial {
   change(a, b) { const n = Object.assign({}, this.c); for (const k in b) { if (!FIELD[k]) continue; const v = FIELD[k](b[k]); if (v === null) return { code: 400, err: 'bad_input', k }; n[k] = v; }
     if (n.start && n.end && n.end < n.start) return { code: 400, err: 'bad_dates' };
     const was = {}, is = {}; for (const k in n) if (n[k] !== this.c[k]) { was[k] = this.c[k]; is[k] = n[k]; } if (!Object.keys(is).length) return this.page();
-    this.db.tx(() => { for (const k in is) this.set1.run(k, JSON.stringify(is[k])); }); this.c = n; this.gcT = 0; this.audit(a.id, 'trial.set', '', was, is); this.tick(); return this.page(); }
+    this.db.tx(() => { for (const k in is) this.set1.run(k, JSON.stringify(is[k])); }); this.c = n; this.part(); this.gcT = 0; this.audit(a.id, 'trial.set', '', was, is); this.tick(); return this.page(); }
   look(id) { const a = this.db.account(id); if (!a) return { code: 404, err: 'no_acc' }; return { id, created: a.created, cash: a.cash, master: this.isMaster(id) ? 1 : 0, chars: this.db.chars(id).map(c => ({ nm: c.nm, lv: c.lv })) }; }
 
   // ---- once a minute: everyone out when the last day is over; now and then the old records go

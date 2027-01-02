@@ -53,6 +53,11 @@ class Terrain {
   keeps(map, x, z) { const v = this.world.mapv | 0; return (map | 0) === v || !!this.world.was && (map | 0) === v - 1 && !this.inWas(x, z); }
   /* is there anything to stand on here, or within r metres? Nothing where a land has been closed again: whoever was last seen in it starts in the first town */
   ground(x, z, r = 3) { for (let d = 0; d <= r; d += 0.5) for (let k = d ? 16 : 1; k--;) if (!this.cellB(x + Math.cos(k * Math.PI / 8) * d, z + Math.sin(k * Math.PI / 8) * d)) return true; return false; }
+  /* the nearest place within r metres of (x, z) where one can stand and walk off: null where there is none. A nook shut in by rocks does not count (the blessed scroll's landing: live.js spotAt) */
+  stand(x, z, r) { for (let d = 0; d <= r; d++) for (let n = d ? Math.ceil(d * 6.3) : 1, k = 0; k < n; k++) { const a = x + Math.cos(k / n * 2 * Math.PI) * d, b = z + Math.sin(k / n * 2 * Math.PI) * d; if (!this.blocked(a, b, 0.4) && this.roomy(a, b)) return [Math.round(a * 100) / 100, Math.round(b * 100) / 100]; } return null; }
+  roomy(x, z, n = 700) { const i0 = Math.floor(x * 2), j0 = Math.floor(z * 2), seen = new Set(['0_0']), q = [[0, 0]]; while (q.length && seen.size < n) { const [i, j] = q.pop(); for (const [u, v] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { const k = u + '_' + v; if (!seen.has(k) && !this.cellBD((i0 + u + 0.5) / 2, (j0 + v + 0.5) / 2)) { seen.add(k); q.push([u, v]); } } } return seen.size >= n; }
+  /* a dungeon room kept by a boss: nobody is set down in it */
+  lair(x, z) { const Z = this.zoneAt(x, z); return !!Z && Z.k === 4 && (this.world.bosses || []).some(b => this.zoneAt(b[1], b[2]) === Z); }
   inOld(x, z, m) { return this.old && inOld(x, z, m || 0); }
   wBlocked(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB), b = this.block(bi, bj); return !b || (b.R[at(b, (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0))] & 1) === 1; }
   solid(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB), b = this.block(bi, bj); return !!b && (b.R[at(b, (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0))] & 1) === 1; }   /* as wBlocked, but where the world has no block nothing stands */

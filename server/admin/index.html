@@ -277,8 +277,10 @@
       <label>캐시 상점<select id="t_shop"><option value="0">닫기 (시험 기간에는 이용할 수 없음)</option><option value="1">열기</option></select></label>
       <label>시험 기간 캐시 무료<select id="t_free"><option value="1">무료로 열기 (돈 없이 채움, 상점도 열림)</option><option value="0">끔</option></select></label>
       <label>사냥터 순간이동 값 (100m마다 루엔, 0은 모두 무료)<input id="t_tpk" type="number" inputmode="numeric" min="0" step="10"></label>
+      <label>던전 나침반 부품, 몇 마리에 하나 (50 이상, 0은 나오지 않음)<input id="t_cpk" type="number" inputmode="numeric" min="0" max="1000000"></label>
     </div>
     <p class="sample" id="tfare" role="status"></p>
+    <p class="sample" id="tpart" role="status"></p>
     <p class="err" id="terr" role="alert"></p>
     <div class="btns own"><button class="main" type="submit">적용하기</button></div>
   </form>
