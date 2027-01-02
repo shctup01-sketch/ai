@@ -5782,10 +5782,11 @@ function cellBD(x, z) { if (!WORLD || inOld(x, z, 6.5)) return cellB(x, z) || ce
   const k = wCell(x, z); if (k < 0) return 1; const B = wcB, D = B.dil || (B.dil = new Uint8Array(262144)), v = D[k]; if (v) return v - 1; let un = 0;
   const t = (x2, z2) => { const q = wCell(x2, z2); if (q < 0) { un = 1; return true; } return (wcB.R[q] & 1) === 1 || WZL[wcB.G[q]] === 1; }, r = (B.R[k] & 1) === 1 || WZL[B.G[k]] === 1 || t(x - 0.3, z) || t(x + 0.3, z) || t(x, z - 0.3) || t(x, z + 0.3);
   if (!un) D[k] = r ? 2 : 1; return r ? 1 : 0; }
-function wPath(ax, az, tx, tz) { const d = Math.hypot(tx - ax, tz - az), lim = NW * 0.5 * 0.42; if (d > lim) { tx = ax + (tx - ax) * lim / d; tz = az + (tz - az) * lim / d; }
-  if (!NAVW) NAVW = { c: 0.5, W: NW, H: NW, b: new Uint8Array(NW * NW), g: new Float32Array(NW * NW), fr: new Int32Array(NW * NW), st: new Uint32Array(NW * NW), cl: new Uint32Array(NW * NW), stamp: 0, hp: new Int32Array(NW * NW), hf: new Float32Array(NW * NW) };
+const navGrid = w => ({ c: 0.5, W: w, H: w, b: new Uint8Array(w * w), g: new Float32Array(w * w), fr: new Int32Array(w * w), st: new Uint32Array(w * w), cl: new Uint32Array(w * w), stamp: 0, hp: new Int32Array(w * w), hf: new Float32Array(w * w) });
+function wPath(ax, az, tx, tz, own) { const d = Math.hypot(tx - ax, tz - az), lim = NW * 0.5 * 0.42; if (d > lim) { tx = ax + (tx - ax) * lim / d; tz = az + (tz - az) * lim / d; }
+  if (!own && !NAVW) NAVW = navGrid(NW);
   // the grid only as big as the trip needs (a monster's few-metre chase looks at a tenth of the cells a long walk does), with room to go round
-  const n = Math.min(NW, Math.max(96, Math.ceil(Math.min(d, lim) * 2 * 2.4 + 64) & ~1)), N = NAVW; N.W = N.H = n; N.x0 = Math.floor((ax + tx) / 2 - n * 0.25) + 0; N.z0 = Math.floor((az + tz) / 2 - n * 0.25); N.b.fill(0, 0, n * n);   /* 0: not looked at yet, 1: open, 2: shut. findPath looks a cell up when it gets there: most of the window is never reached */
+  const n = Math.min(NW, Math.max(96, Math.ceil(Math.min(d, lim) * 2 * 2.4 + 64) & ~1)), N = own ? own.g && own.g.length >= n * n ? own : Object.assign(own, navGrid(n)) : NAVW; N.W = N.H = n; N.x0 = Math.floor((ax + tx) / 2 - n * 0.25) + 0; N.z0 = Math.floor((az + tz) / 2 - n * 0.25); N.b.fill(0, 0, n * n);   /* 0: not looked at yet, 1: open, 2: shut. findPath looks a cell up when it gets there: most of the window is never reached */
   return [N, tx, tz]; }
 // ================= rendering =================
 /* willReadFrequently: false, said out loud. Without it Chrome may move a screen to the processor when its size changes (a phone turned, the address bar folding, the picture quality lowered) and leaves it there:
@@ -6729,15 +6730,14 @@ function fgDraw(x, ox, oy, W, H) { for (const [q, w] of FOGZ.w) if (q) { if (q.t
 function drawClouds() { const dun = !!WORLD && (under() && !inMkt() || dunLit()), fog = zMix(FOGZ, WORLD ? fgOf(ZN) : null); if (dun && !fog) { if (CEL && CEL.style.display !== 'none') CEL.style.display = 'none'; return; }
   if (!CLOUD) { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); for (let i = 0; i < 18; i++) { const px = Math.random() * 256, py = Math.random() * 256, r = 25 + Math.random() * 45; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { const gr = x.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, r); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(px + ox - r, py + oy - r, r * 2, r * 2); } } CLOUD = c; }
   // the drifting cloud shadows are a blended full-screen layer: dropped only on 낮음
-  // painted at an eighth of the world's pixels on its own canvas that the compositor scales up and slides with the camera: the same soft shadows without a full-screen blend on the game canvas (that pass alone cost phones about half their frame rate)
+  // painted at an eighth of the world's pixels on its own canvas that the compositor scales up: the same soft shadows without a full-screen blend on the game canvas (that pass alone cost phones about half their frame rate)
   { const el = CEL || (CEL = $('cloud')); if (lowFx()) { if (el.style.display !== 'none') el.style.display = 'none'; }
-    else { const D = 8, ox = Math.floor(cam.x / D) * D - 2 * D, oy = Math.floor(cam.y / D) * D - 2 * D, mw = Math.ceil(VW / D) + 5, mh = Math.ceil(VH / D) + 5;
+    else { const D = 8, ox = cam.x, oy = cam.y, mw = Math.ceil(VW / D) + 1, mh = Math.ceil(VH / D) + 1;
       if (el.width !== mw || el.height !== mh) { el.width = mw; el.height = mh; el.k = ''; CX = el.getContext('2d'); CPAT = CX.createPattern(CLOUD, 'repeat'); }
       if (el.sc !== SC || el.style.display === 'none') { el.sc = SC; el.style.width = (mw * D * SC) + 'px'; el.style.height = (mh * D * SC) + 'px'; el.style.display = 'block'; }
-      el.style.transform = `translate(${((ox - cam.x) * SC).toFixed(2)}px,${((oy - cam.y) * SC).toFixed(2)}px)`;
       if (!dun) GRV += ((ZN && ZN.n === '망자의 묘지' && !ZN.fog ? 1 : 0) - GRV) * Math.min(1, camDt * 0.9);
-      /* the shadows drift slowly: repainted every other frame (the layer still slides with the camera every frame) */
-      const ck = ox + ',' + oy; if (el.k !== ck || !(fno & 1)) { el.k = ck;
+      /* the layer lies still over the screen and is painted anew every frame, shifted by the camera. It was slid by its style before: each time that changes, the browser lays out every layer of the page again, the bars and buttons too, and leaves some 25 KB of waste a frame */
+      {
       const x = CX; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, mw, mh); x.setTransform(1 / D, 0, 0, 1 / D, -ox / D, -oy / D); x.imageSmoothingEnabled = true;
       if (!dun) { CPAT.setTransform(new DOMMatrix().translate(clock * 6, clock * 2.5).scale(3.2)); x.globalAlpha = 0.32; x.fillStyle = CPAT; x.fillRect(ox, oy, mw * D, mh * D); }
       /* the graveyard: a cold gloom over the ground and two sheets of pale mist crawling across it at different speeds */
@@ -7981,10 +7981,16 @@ let NHOT = null;   // the warmth of an open fire, pale at its heart
 const MNEAR = 0.5;   // how much of the night a near monster loses
 /* what a pixie's wide light takes of the night at q (0 her place, 1 its end): all of it over the first half, then sinking with no edge. NWIDE: the same as a picture */
 const nwide = q => 1 - smt((q - 0.42) / 0.58); let NWIDE = null;
+/* A sheet over the whole screen that follows the camera. c: what was worked out for the ground, one point a cell of D world px, its corner at world px x, y; s: what is seen, one point for LYP world px. s lies still and c is laid into it each
+   frame, shifted by the camera. s was c itself before, slid by its style: each time that changes, the browser lays out every layer of the page again, the bars and buttons too, and leaves some 25 KB of waste a frame.
+   LYP as fine as this, or the light would swell and shrink on the ground as one walks (it is smoothed twice) */
+const LYP = 2;
+function layIn(s, c, D, x, y) { const w = Math.ceil(VW / LYP) + 1, h = Math.ceil(VH / LYP) + 1, k = w + ',' + h + ',' + SC; if (s.lk !== k || s.style.display === 'none') { s.lk = k; if (s.width !== w || s.height !== h) { s.width = w; s.height = h; } s.style.width = (w * LYP * SC) + 'px'; s.style.height = (h * LYP * SC) + 'px'; s.style.display = 'block'; }
+  const g = s.g || (s.g = s.getContext('2d')); g.globalCompositeOperation = 'copy'; g.imageSmoothingEnabled = true; g.drawImage(c, (x - cam.x) / LYP, (y - cam.y) / LYP, c.width * D / LYP, c.height * D / LYP); }
 function drawNight() {
   // The night is its own small canvas laid between the world and the effects layer and scaled up by the browser's compositor
   // (no extra full-screen pass on the game canvas): navy at night, amber at dusk/dawn, with soft holes where the lantern, fires and
-  // lamps are. It is redrawn every other frame (the flicker is slow) and slid with the camera in between. Glows and fireflies go on the fx layer.
+  // lamps are. It is redrawn every other frame (the flicker is slow) and laid into the sheet that is seen every frame (layIn). Glows and fireflies go on the fx layer.
   const el = NEL || (NEL = $('night')); NPOOL.length = 0; NL = 0;
   /* the crypt under the graveyard is always dark: a cold black that only the lantern (a short reach down here) and the wall torches push back */
   const CR = WORLD && under() && ZN && !ZN.light && ZN.n.indexOf('지하 묘실') >= 0 ? 1 : 0; NCR = CR;
@@ -7992,12 +7998,10 @@ function drawNight() {
   if (off) { if (el.style.display !== 'none') el.style.display = 'none'; NMUL = 0; lzEl(); return; }
   const mix = (a, b, k) => a + (b - a) * k, cr = CR ? 5 : mix(255, 8, n), cg = CR ? 7 : mix(130, 14, n), cb = CR ? 12 : mix(50, 40, n), ca = lzNight(Math.max(0.17 * w * (1 - n), (CR ? 0.86 : PIXIE.dark * bfDark(n)) * n), LUM([cr, cg, cb]) / 255);
   const D = 6, ox = Math.floor(cam.x / D) * D - 2 * D, oy = Math.floor(cam.y / D) * D - 2 * D, mw = Math.ceil(VW / D) + 5, mh = Math.ceil(VH / D) + 5;
-  if (el.width !== mw || el.height !== mh) { el.width = mw; el.height = mh; el.k = ''; NM = el.getContext('2d'); }
+  if (!NM) NM = document.createElement('canvas').getContext('2d'); const nc = NM.canvas; if (nc.width !== mw || nc.height !== mh) { nc.width = mw; nc.height = mh; el.k = ''; }
   const ov = !CR && plainDark();
-  if (el.sc !== SC || el.style.display === 'none') { el.sc = SC; el.style.width = (mw * D * SC) + 'px'; el.style.height = (mh * D * SC) + 'px'; el.style.display = 'block'; }
   /* down in the crypt the layer is near-black, where a plain overlay looks the same as a multiply and costs the compositor far less */
   { const bl = CR || ov ? 'normal' : 'multiply'; if (el.bl !== bl) { el.bl = bl; el.style.mixBlendMode = bl; el.k = ''; } }
-  el.style.transform = `translate(${((ox - cam.x) * SC).toFixed(2)}px,${((oy - cam.y) * SC).toFixed(2)}px)`;
   if (!NHOLE) NHOLE = snap(64, 64, y => { const gr = y.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.35, 'rgba(0,0,0,.8)'); gr.addColorStop(0.7, 'rgba(0,0,0,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); y.fillStyle = gr; y.fillRect(0, 0, 64, 64); });
   if (!NWARM) NWARM = snap(64, 64, y => { const gr = y.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,150,60,.5)'); gr.addColorStop(0.5, 'rgba(255,130,50,.2)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); y.fillStyle = gr; y.fillRect(0, 0, 64, 64); });
   let sf = 0; if (LZ.on && !CR) for (const [q, w] of LZ.w) if (q && q.soft) sf += w; const L = smt((n - 0.15) / 0.5), x0 = cam.x - 400, x1 = cam.x + VW + 400, y0 = cam.y - 400, y1 = cam.y + VH + 500, lit = []; NL = L;
@@ -8014,7 +8018,7 @@ function drawNight() {
   /* on a phone the light of the region is multiplied into this layer and its own one stays away: every full-screen layer that blends costs a phone's graphics chip a whole pass, and by night there were two */
   const mul = LZ.on && !LZ.hi && !CR ? 1 : 0; NMUL = mul; lzEl(); KGL.nt = { f: fno, a: ca, c: LUM([cr, cg, cb]) / 255, L, lit };
   const key = ox + ',' + oy + ',' + (ca * 300 | 0) + ',' + lit.length + ',' + mul;
-  if (el.k === key && (fno & 1)) return;
+  if (el.k === key && (fno & 1)) { layIn(el, nc, D, ox, oy); return; }
   el.k = key; if (ov && (!NOV || NOV.canvas.width !== mw || NOV.canvas.height !== mh)) { const c = document.createElement('canvas'); c.width = mw; c.height = mh; NOV = c.getContext('2d', { willReadFrequently: true }); } const x = ov ? NOV : NM;
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.globalAlpha = 1; x.fillStyle = `rgba(${cr | 0},${cg | 0},${cb | 0},${ca.toFixed(3)})`; x.fillRect(0, 0, mw, mh);
   if (lit.length) { x.setTransform(1 / D, 0, 0, 1 / D, -ox / D, -oy / D);
@@ -8026,6 +8030,7 @@ function drawNight() {
   if (mul) {
     x.globalCompositeOperation = 'multiply'; x.imageSmoothingEnabled = true; x.drawImage(LZ.el, (LZ.ox - ox) / D, (LZ.oy - oy) / D, LZ.el.width * LZ.at[0] / D, LZ.el.height * LZ.at[0] / D); }
   if (ov) { const I = x.getImageData(0, 0, mw, mh); shadeOf(I.data, I.data); NM.putImageData(I, 0, 0); }
+  layIn(el, nc, D, ox, oy);
 }
 // flame glows and fireflies, on the fx layer above the night (screen px)
 function drawNightFx(c) {
@@ -8068,16 +8073,16 @@ function lzNight(a, c) { if (!LZ.on) return a; const lm = LMIN + (PIXIE.deep - L
 function lzPic(n) { let e = LZ.im[n]; if (e) return e.d ? e : null; e = LZ.im[n] = { d: null, w: 0, h: 0 }; const im = new Image();
   im.onload = () => { try { const w = e.w = Math.min(512, im.naturalWidth), h = e.h = Math.min(512, im.naturalHeight), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h); const q = x.getImageData(0, 0, w, h).data, d = new Uint8Array(w * h); for (let i = 0; i < d.length; i++) d[i] = q[i * 4 + 1]; e.d = d; LZ.k = ''; } catch (er) {} };
   blobImg(im, 'world/' + n); return null; }
-function lzCv(blend) { const c = document.createElement('canvas'); c.style.cssText = 'pointer-events:none;display:none;transform-origin:0 0;will-change:transform;mix-blend-mode:' + blend; $('vig').before(c); return c; }
-function lzPut(c, on, D, mw, mh, tf) { if (!c) return; if (!on) { if (c.style.display !== 'none') c.style.display = 'none'; return; }
-  const k = D + ',' + mw + ',' + mh + ',' + SC; if (c.k !== k || c.style.display === 'none') { c.k = k; c.style.width = (mw * D * SC) + 'px'; c.style.height = (mh * D * SC) + 'px'; c.style.display = 'block'; } c.style.transform = tf; }
+function lzCv(blend) { const c = document.createElement('canvas'); c.style.cssText = 'pointer-events:none;display:none;will-change:transform;mix-blend-mode:' + blend; $('vig').before(c); return c; }
+/* c: the light as worked out, one point a cell. What is seen is a sheet of its own, c.s (layIn) */
+function lzPut(c, on, blend) { if (!c) return; const s = c.s; if (!on) { if (s && s.style.display !== 'none') s.style.display = 'none'; return; } layIn(s || (c.s = lzCv(blend)), c, LZ.at[0], LZ.ox, LZ.oy); }
 // S.w: how much each region's own (light, mist; null: a region without any) counts just now. Walking over a border it changes within a second and a half, after a teleport at once. 0: nothing to show
 function zMix(S, z) { const far = !(Math.abs(P.x - S.px) + Math.abs(P.z - S.pz) < 40), W = S.w; S.px = P.x; S.pz = P.z; if (!z && !S.on) return 0;
   if (far) W.clear(); else if (!W.size) W.set(null, 1);
   let rest = 0; for (const [q, v] of W) if (q !== z) { const u = v - camDt / 1.5; if (u > 0.004) { W.set(q, u); rest += u; } else W.delete(q); } W.set(z, 1 - Math.min(1, rest));
   if (!z && W.size === 1) { W.clear(); return S.on = 0; } return S.on = 1; }
 // where the darkening layer lies; on a phone at night it is not shown but multiplied into the night's (drawNight, which has the last word every frame)
-const lzEl = () => { if (LZ.on) { lzPut(LZ.hi ? LZ.el : LZ.ov, !NMUL, ...LZ.at); lzPut(LZ.hi ? LZ.ov : LZ.el, 0); } };
+const lzEl = () => { if (LZ.on) { lzPut(LZ.hi ? LZ.el : LZ.ov, !NMUL, LZ.hi ? 'multiply' : 'normal'); lzPut(LZ.hi ? LZ.ov : LZ.el, 0); } };
 /* A phone gets no layer that multiplies (mix-blend-mode). On some (a Galaxy Ultra, Dec 2026) the browser laid the factor over the ground as it is, and the evening was a white screen with names in it; and such a layer makes the
    graphics chip copy the whole screen at its full density every frame. The same darkness is laid as a plain one: how much of the ground is left is the least of the three factors, and what the other two leave more of (the blue of
    the night, the warmth of a lamp) is put back as if the ground were as light as grounds are (SHD, 0..1) */
@@ -8095,9 +8100,9 @@ function lzWarm() { const r = LZ.on && !LZ.hi && LZ.wr; if (!r) return; const D 
   g.save(); g.setTransform(K, 0, 0, K, FG.x, FG.y); g.imageSmoothingEnabled = true; for (const [c, o] of [[LZ.wm, 'multiply'], [LZ.wd, 'color-dodge']]) { g.globalCompositeOperation = o; g.drawImage(c, u0, v0, u1 - u0, v1 - v0, LZ.ox + u0 * D, LZ.oy + v0 * D, (u1 - u0) * D, (v1 - v0) * D); } g.restore(); }
 function drawLight() {
   const was = LZ.on, W = LZ.w; if (!zMix(LZ, WORLD ? lzOf(ZN) : null)) { if (was) { lzPut(LZ.el, 0); lzPut(LZ.eb, 0); lzPut(LZ.ov, 0); } return; }
-  const hi = UI.pc && !lowFx(), D = hi ? 12 : 18, ox = Math.floor(cam.x / D) * D - 2 * D, oy = Math.floor(cam.y / D) * D - 2 * D, mw = Math.ceil(VW / D) + 5, mh = Math.ceil(VH / D) + 5, n = mw * mh, tf = `translate(${((ox - cam.x) * SC).toFixed(2)}px,${((oy - cam.y) * SC).toFixed(2)}px)`;
-  if (!LZ.el) { LZ.el = lzCv('multiply'); LZ.x = LZ.el.getContext('2d'); } if (hi && !LZ.eb) { LZ.eb = lzCv('color-dodge'); LZ.xb = LZ.eb.getContext('2d'); }
-  const key = ox + ',' + oy + ',' + mw + ',' + mh + ',' + hi; LZ.hi = hi; LZ.at = [D, mw, mh, tf]; if (LZ.k === key && fno % (hi ? 2 : 3)) { lzPut(LZ.eb, hi && LZ.br, D, mw, mh, tf); return; } LZ.k = key;
+  const hi = UI.pc && !lowFx(), D = hi ? 12 : 18, ox = Math.floor(cam.x / D) * D - 2 * D, oy = Math.floor(cam.y / D) * D - 2 * D, mw = Math.ceil(VW / D) + 5, mh = Math.ceil(VH / D) + 5, n = mw * mh;
+  if (!LZ.el) { LZ.el = document.createElement('canvas'); LZ.x = LZ.el.getContext('2d'); } if (hi && !LZ.eb) { LZ.eb = document.createElement('canvas'); LZ.xb = LZ.eb.getContext('2d'); }
+  const key = ox + ',' + oy + ',' + mw + ',' + mh + ',' + hi; LZ.hi = hi; LZ.at = [D, mw, mh]; if (LZ.k === key && fno % (hi ? 2 : 3)) { lzPut(LZ.eb, hi && LZ.br, 'color-dodge'); return; } LZ.k = key;
   if (!LZ.f || LZ.f.length !== n * 3) { LZ.f = new Float32Array(n * 3); LZ.m = new Float32Array(n); LZ.y = new Float32Array(n); LZ.c = new Float32Array(n); } const f = LZ.f, M = LZ.m, DY = LZ.y, C = LZ.c; f.fill(0); M.fill(0); DY.fill(0); C.fill(0);   /* DY: how light the cell is at noon, C: how much of a pixie's or an open fire's light falls on it: by night neither may make the ground lighter than noon (a fire: a quarter more) */
   if (!LZ.F) { LZ.F = new Float32Array(258); for (let i = 0; i < 256; i++) { const q = Math.sqrt(i / 255) * 2.3; LZ.F[i] = smt((2.3 - q) / 2) / (1 + 2.25 * q * q); } }
   // the ground tone of every region that has a say; by night the field's own light and dark draws back, for the night layer already darkens
@@ -8153,8 +8158,8 @@ function drawLight() {
     if (mx > 1.01) br = 1; for (let c = 0; c < 3; c++) { const v = f[o + c] * k; if (v > 1) { a[i + c] = 255; b[i + c] = 255 - 255 / v; } else { a[i + c] = v * 255; b[i + c] = 0; } } }
   else for (let i = 0, o = 0; o < f.length; i += 4, o += 3) { const k = 255 / Math.max(1, f[o], f[o + 1], f[o + 2]); a[i] = f[o] * k; a[i + 1] = f[o + 1] * k; a[i + 2] = f[o + 2] * k; }
   LZ.wr = E && lzWarmMap(E, f, a, mw, mh, cap);
-  LZ.x.putImageData(LZ.d, 0, 0); if (!hi) { if (!LZ.ov) { LZ.ov = lzCv('normal'); LZ.xo = LZ.ov.getContext('2d'); } if (LZ.ov.width !== mw || LZ.ov.height !== mh || !LZ.dd) { LZ.ov.width = mw; LZ.ov.height = mh; LZ.dd = LZ.xo.createImageData(mw, mh); } shadeOf(a, LZ.dd.data); LZ.xo.putImageData(LZ.dd, 0, 0); } if (hi && br) LZ.xb.putImageData(LZ.db, 0, 0); LZ.br = br;
-  LZ.ox = ox; LZ.oy = oy; lzPut(LZ.eb, hi && br, D, mw, mh, tf);
+  LZ.x.putImageData(LZ.d, 0, 0); if (!hi) { if (!LZ.ov) { LZ.ov = document.createElement('canvas'); LZ.xo = LZ.ov.getContext('2d'); } if (LZ.ov.width !== mw || LZ.ov.height !== mh || !LZ.dd) { LZ.ov.width = mw; LZ.ov.height = mh; LZ.dd = LZ.xo.createImageData(mw, mh); } shadeOf(a, LZ.dd.data); LZ.xo.putImageData(LZ.dd, 0, 0); } if (hi && br) LZ.xb.putImageData(LZ.db, 0, 0); LZ.br = br;
+  LZ.ox = ox; LZ.oy = oy; lzPut(LZ.eb, hi && br, 'color-dodge');
 }
 // ================= 빛나는 픽시요정 =================
 // A pixie the size of a hand goes with whoever let her out and lights the night (numbers: PIXIE, by the items). One sees a small living light that draws a streak behind it (pxTrail), and close up who is in it. Her body is one small picture (fx/pixie.webp, tools/pixie/make.py: nine headings, four
@@ -8569,7 +8574,7 @@ const guHid = () => !!COVER || $('load').style.display !== 'none' || ONL && !(LI
 const guFight = () => !!(P.target && !P.target.dead && P.engage) || P.anim === 'atk' || P.anim === 'skill';
 function guSet(off) { GUI.off = off ? 1 : 0; try { localStorage.setItem('draen-tipoff', String(GUI.off)); } catch (e) {} if (window.GU && off) GU.clear(); }
 function guTick(dt) { if (window.GU) return GU.tick(dt); if (GUI.st || GUI.off || !WORLD || !S.ch || S.lv >= GUI.LV || guHid()) return; GUI.st = 1; const e = document.createElement('script'); e.src = AV('guide.js'); e.onload = () => { if (window.GU_MAKE) GU_MAKE(guA()); }; document.head.append(e); }
-const guA = () => ({ P, S, IT, MT, PPM, SP, CP, sx, sy, have, esc, fmt, josa2, snap, AV, UI, mobs, npcs, need, tpFields, tpFee, canWear, wearLv, potN, NOATK, nearDrop, findPath, clearLine, log, bagItems, zoneAt: wZone, fighting: guFight, hidden: guHid, covered: (x, z, h) => { const X = sx(x), Y = sy(z) - (h || 0) * CP * PPM; return under1(query(X - 1, X + 1, Y - 1, Y + 1, z, 1), X, Y); }, setOff: guSet, scr: toScr, LAST: GUI.LV,
+const guA = () => ({ P, S, IT, MT, PPM, SP, CP, sx, sy, have, esc, fmt, josa2, snap, AV, UI, mobs, npcs, need, tpFields, tpFee, canWear, wearLv, potN, NOATK, nearDrop, pathJob, clearLine, log, bagItems, zoneAt: wZone, fighting: guFight, hidden: guHid, covered: (x, z, h) => { const X = sx(x), Y = sy(z) - (h || 0) * CP * PPM; return under1(query(X - 1, X + 1, Y - 1, Y + 1, z, 1), X, Y); }, setOff: guSet, scr: toScr, LAST: GUI.LV,
   get ST() { return ST; }, get WT() { return WT; }, get WM() { return WM; }, get cam() { return cam; }, get WORLD() { return WORLD; }, get CID() { return CID; }, get ZN() { return ZN; }, get clock() { return clock; }, get VW() { return VW; }, get VH() { return VH; }, get NL() { return NL; }, get off() { return GUI.off; } });
 function zoneTick() { duelTick(); let zn; if (!WORLD || inOld(P.x, P.z, 0)) { const [x, z] = T2(P.x, P.z); zn = ZONES.find(o => o.t(x, z)); }
   else { const Q = wZone(P.x, P.z); if (!Q) return; zn = Q.zo || (Q.zo = { n: Q.n || '험한 산', sub: Q.k === 1 ? '안전 지역 · 마을' : Q.k === 2 ? '안전 지역 · 성' : Q.k === 4 ? `던전 · Lv.${Q.lv}~${Q.hi || Q.lv + 4}` : Q.k === 3 ? '길 없는 산' : `사냥터 · Lv.${Q.lv}~${Q.hi || Q.lv + 4}`, safe: Q.k === 1 || Q.k === 2 ? 1 : 0, mu: Q.k === 1 || Q.k === 2 ? 'town' : Q.k === 4 ? 'dungeon' : Q.lv >= 31 ? 'danger' : 'field', gr: 'grass', w: 0.6, b: 0.4, light: Q.light, fog: Q.fog, dun: Q.k === 4 ? 1 : 0, lv: Q.k === 0 ? Q.lv : 0, hi: Q.hi }); }
@@ -8599,7 +8604,10 @@ function navInit() { const c = 0.5, x0 = GM.Xmin, z0 = GM.Zmin, W = Math.ceil(GM
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) b[j * W + i] = blocked(x0 + (i + 0.5) * c, z0 + (j + 0.5) * c, 0.34) ? 1 : 0;
   NAV = { c, x0, z0, W, H, b, g: new Float32Array(W * H), fr: new Int32Array(W * H), st: new Uint32Array(W * H), cl: new Uint32Array(W * H), stamp: 0, hp: new Int32Array(W * H), hf: new Float32Array(W * H) }; }
 const clearLine = (ax, az, bx, bz) => { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.2); for (let k = 1; k <= n; k++) { const t = k / n; if (blocked(ax + (bx - ax) * t, az + (bz - az) * t, P.r)) return false; } return true; };
-function findPath(ax, az, tx, tz) { if (!GRID || !GM) return null; let N; if (WORLD) { const r = wPath(ax, az, tx, tz); N = r[0]; tx = r[1]; tz = r[2]; } else { if (!NAV) navInit(); N = NAV; } const { c, W, H, b } = N;
+function findPath(ax, az, tx, tz) { const go = pathJob(ax, az, tx, tz); return go && go(Infinity); }
+/* the same search in parts: pathJob(...)(until) goes on until performance.now() is past `until`, and gives undefined while it is not done, then the way or null. Whoever takes more than one call for it brings a grid of their own (own: {}),
+   for the common one is written over by the next search */
+function pathJob(ax, az, tx, tz, own) { if (!GRID || !GM) return null; let N; if (WORLD) { const r = wPath(ax, az, tx, tz, own); N = r[0]; tx = r[1]; tz = r[2]; } else { if (!NAV) navInit(); N = NAV; } const { c, W, H, b } = N;
   const ok = WORLD ? (i, j) => { if (i < 0 || j < 0 || i >= W || j >= H) return false; const q = j * W + i; return (b[q] || (b[q] = 1 + cellBD(N.x0 + (i + 0.5) * 0.5, N.z0 + (j + 0.5) * 0.5))) === 1; } : (i, j) => i >= 0 && j >= 0 && i < W && j < H && !b[j * W + i];
   const near = (i, j) => { if (ok(i, j)) return j * W + i; for (let r = 1; r < 10; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) if (Math.max(Math.abs(di), Math.abs(dj)) === r && ok(i + di, j + dj)) return (j + dj) * W + i + di; return -1; };
   let s0 = near(Math.floor((ax - N.x0) / c), Math.floor((az - N.z0) / c)), alt = 0; const t0 = near(Math.floor((tx - N.x0) / c), Math.floor((tz - N.z0) / c)); if (s0 < 0 || t0 < 0) return null;
@@ -8613,12 +8621,15 @@ function findPath(ax, az, tx, tz) { if (!GRID || !GM) return null; let N; if (WO
   const more = () => { if (alt > 2 || it > 300) return false; const si = Math.floor((ax - N.x0) / c), sj = Math.floor((az - N.z0) / c); let b0 = -1, bd = 1e9;
     for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) { if (!ok(si + di, sj + dj)) continue; const q = (sj + dj) * W + si + di; if (N.cl[q] === st) continue; const x = N.x0 + (si + di + 0.5) * c, z = N.z0 + (sj + dj + 0.5) * c, d = Math.hypot(x - ax, z - az); if (d < bd && clearLine(ax, az, x, z)) { bd = d; b0 = q; } }
     if (b0 < 0) return false; alt++; s0 = b0; N.st[s0] = st; N.g[s0] = 0; N.fr[s0] = -1; push(s0, hh(s0)); return true; };
-  while ((n || more()) && it++ < 160000) { const cur = pop(); if (N.cl[cur] === st) continue; N.cl[cur] = st; if (cur === t0) { found = true; break; } const ci = cur % W, cj = (cur / W) | 0, gc0 = N.g[cur];
+  let pts = null, ax2 = ax, az2 = az, k = 0, j = 0; const out = [];
+  return until => { if (!pts) {
+  while ((n || more()) && it++ < 160000) { if (!(it & 63) && performance.now() > until) return undefined; const cur = pop(); if (N.cl[cur] === st) continue; N.cl[cur] = st; if (cur === t0) { found = true; break; } const ci = cur % W, cj = (cur / W) | 0, gc0 = N.g[cur];
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const ni = ci + di, nj = cj + dj; if (!ok(ni, nj)) continue; if (di && dj && (!ok(ci + di, cj) || !ok(ci, cj + dj))) continue;
       const nx = nj * W + ni, ng = gc0 + (di && dj ? 1.4142 : 1); if (N.cl[nx] === st) continue; if (N.st[nx] !== st || ng < N.g[nx]) { N.st[nx] = st; N.g[nx] = ng; N.fr[nx] = cur; push(nx, ng + hh(nx)); } } }
-  if (!found) return null; const pts = []; for (let k = t0; k >= 0; k = N.fr[k]) pts.push([N.x0 + (k % W + 0.5) * c, N.z0 + (((k / W) | 0) + 0.5) * c]); pts.reverse();
+  if (!found) return null; pts = []; for (let k = t0; k >= 0; k = N.fr[k]) pts.push([N.x0 + (k % W + 0.5) * c, N.z0 + (((k / W) | 0) + 0.5) * c]); pts.reverse();
   if (!blocked(tx, tz, P.r)) pts[pts.length - 1] = [tx, tz];
-  const out = []; let ax2 = ax, az2 = az, k = 0; if (alt) { out.push(pts[0]); [ax2, az2] = pts[0]; } while (k < pts.length - 1) { let j = k + 1; while (j + 1 < pts.length && clearLine(ax2, az2, pts[j + 1][0], pts[j + 1][1])) j++; out.push(pts[j]); [ax2, az2] = pts[j]; k = j; } if (!out.length) out.push(pts[pts.length - 1]); return out; }
+  if (alt) { out.push(pts[0]); [ax2, az2] = pts[0]; } }
+  while (k < pts.length - 1) { if (j <= k) j = k + 1; while (j + 1 < pts.length && clearLine(ax2, az2, pts[j + 1][0], pts[j + 1][1])) { j++; if (performance.now() > until) return undefined; } out.push(pts[j]); [ax2, az2] = pts[j]; k = j; } if (!out.length) out.push(pts[pts.length - 1]); return out; }; }
 // the hero walks only along its 8 directions, so a leg of a route is really walked as a diagonal and a straight run: legs8 picks, for
 // each leg, the order of the two that is clear the whole way (or halves the leg), and puts the corner in the route. Without it the hero
 // would leave the checked line, run into what stands beside it and wriggle along it
@@ -9961,7 +9972,7 @@ function gpuAgain() { fxAgain(); if (g.isContextLost && g.isContextLost()) retur
   for (const b of WBLK.values()) { b.mask = {}; if (b.mini) { b.mini.close(); b.mini = null; } for (const o of b.gws || []) { shut(o.im); o.im = null; o.n = -1; } for (const o of b.sls || []) { shut(o.mk); o.mk = null; } if (b.st !== 1) continue; const k2 = b.bi + '_' + b.bj, I = WORLD.blocks[k2], had = b.wt; if (b.fl) flGet(b, blkF(k2), I[2]).then(gpuGround); if (had) Promise.resolve(wtGet(b, k2)).then(() => { for (const w of had) { shut(w.im); shut(w.sh); } gpuGround(); }); }
   for (const k in LEAFC) delete LEAFC[k]; for (const k in DIC) delete DIC[k]; for (const k in GMOTE) delete GMOTE[k]; for (const k in FLT) delete FLT[k]; HMC = HMX = null; FXT.c = {}; if (FX2.col) { FX2.col = null; try { fx2Make(); } catch (e) {} } for (const T of [KNI, GRI, RGI, NTI, N2I]) T.t = {};
   KCH.a = null; if (KCI.ok) { KCI.im = null; KCI.ok = 0; KCI.dk = null; KGL.bk = 0; } for (const k in PXB) PXB[k] = null; BLZ.t = []; BLZ.hz = null; DDT.mk = null; DDT.cv = null; GFX.glow = null; SEA = null; SAIL.c = null; HLC.cv = null; NMX = NHO = FMC = WTMP = SLC = KTC = WNL = WNT = QKT = null; for (const k in QSL) QSL[k].t = null;
-  BGLOW = BOOMT = DROPSP = SHARDSP = ICETX = SNOWTX = NHOT = NGLOW = NHOLE = NWIDE = NWARM = FLY = MOTE = WISP = MIST = CLOUD = CPAT = null; if (CEL) CEL.width = CEL.height = 0; LZ.k = ''; MM.ok = 0; MM.job = null; MM.arr = -1; MM.t = -9; OLDM = null; WM.F = null; for (const k in GSTG) GSTG[k].bgk = null;  for (const k in WKD) WKD[k].gl = null;
+  BGLOW = BOOMT = DROPSP = SHARDSP = ICETX = SNOWTX = NHOT = NGLOW = NHOLE = NWIDE = NWARM = FLY = MOTE = WISP = MIST = CLOUD = CPAT = NM = null; if (CEL) CEL.width = CEL.height = 0; LZ.k = ''; MM.ok = 0; MM.job = null; MM.arr = -1; MM.t = -9; OLDM = null; WM.F = null; for (const k in GSTG) GSTG[k].bgk = null;  for (const k in WKD) WKD[k].gl = null;
   for (const k in SHEETS) { const s = SHEETS[k]; if (!s.own) { delete SHEETS[k]; if (s.L) livDrop(s); } } for (const o of others) { o.so = null; o.sh = null; if (o.live) livSheet(o); } if (CHL && CHL[LK]) heroComp();   /* everybody near is dressed again, not only oneself */
   if (document.documentElement.classList.contains('dg')) for (const c of document.querySelectorAll('button.rb > canvas')) c.width = c.height = 1; dispatchEvent(new Event('resize')); for (const k in SKIMG) delete SKIMG[k]; QHV.length = 0; MM.k = 0; paintButtons(); ARR++; }
 let gpuGT = 0; function gpuGround() { clearTimeout(gpuGT); gpuGT = setTimeout(() => { gkTake(); chAll(); MM.job = null; MM.ok = 0; MM.t = -9; ARR++; }, 60); }   /* the blocks' own pictures are in again: the ground and the small map are painted from them */
@@ -10127,6 +10138,18 @@ function gYard(S2) { const Y = YARD; if (!Y.im) { Y.im = new Image(); Y.im.onerr
   const gs = S2.el.closest('.gs'), a = gs.getBoundingClientRect(), b = S2.el.getBoundingClientRect(), k = [gs.id, a.width, a.height, b.left, b.top, b.width].join(); if (!Y.el) { Y.el = document.createElement('div'); Y.el.className = 'gyard'; Y.el.innerHTML = '<i></i><i></i><i></i>'; }
   if (Y.k !== k) { Y.k = k; if (Y.el.parentNode !== gs) gs.insertBefore(Y.el, gs.firstChild); const mk = gs.id === 'gMake' /* the name stands over the head there: lower, and not so tall */, cx = b.left + b.width / 2 - a.left, h = Math.max(a.height * (mk ? 1.12 : 1), Math.max(cx, a.width - cx) * 2 / Y.r), w = h * Y.r, t = mk ? 0 : (a.height - h) * Y.fy; Y.el.style.cssText = `left:${cx - w / 2}px;top:${t}px;width:${w}px;height:${h}px;background-image:url(${Y.im.src})`; Y.at = [t + h * Y.fy + a.top - b.top, h * (mk ? 0.43 : Y.h)]; }
   return Y.at; }
+/* the shadow where the feet meet the stone of the photographed yard. Its fires burn behind and to the right, so it falls forward and to the left. Made from the picture itself, once for each way it faces: where a column of the figure ends near
+   the ground there is a sole; dark and close under it (1), and of the leg above a soft shape laid on the floor (2). One point of it is 1 / GFQ of the figure's height */
+const GFQ = 120;
+function gFeet(S2, I, ord, m, fX, fY) { const key = S2.keys.join() + '|' + S2.dir + '|' + I.map(i => gOk(i) ? 1 : 0).join(''), M = S2.ft || (S2.ft = { k: '', c: null }); if (M.k === key) return M.c; M.k = key;
+  const q = GFQ / m.hh, w = GFQ * 1.3 | 0, h = GFQ * 0.72 | 0, x0 = m.ax - w / q / 2, y0 = m.ay - GFQ * 0.45 / q, mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, a = mk(), b = mk(), A = a.getContext('2d', { willReadFrequently: true }), B = b.getContext('2d');
+  A.imageSmoothingQuality = 'high'; for (const i of ord) if (gOk(I[i])) { const sx0 = Math.max(0, x0), sy0 = Math.max(0, y0), sw = Math.min(m.w, x0 + w / q) - sx0, sh = Math.min(m.h, y0 + h / q) - sy0; A.drawImage(I[i], fX + sx0, fY + sy0, sw, sh, (sx0 - x0) * q, (sy0 - y0) * q, sw * q, sh * q); }
+  const d = A.getImageData(0, 0, w, h).data, L = []; let low = 0; for (let i = 0; i < w; i++) { let j = h - 1; while (j >= 0 && d[(j * w + i) * 4 + 3] < 110) j--; L.push(j); if (j > low) low = j; }
+  A.globalCompositeOperation = 'source-in'; A.fillStyle = '#000'; A.fillRect(0, 0, w, h);
+  const sole = [], ok = i => L[i] >= low - GFQ * 0.17; for (let i = 0; i < w; i++) if (ok(i)) { let e = i; while (e + 1 < w && ok(e + 1) && Math.abs(L[e + 1] - L[e]) < GFQ * 0.05) e++; if (e - i > 3) sole.push([i, e]); i = e; }
+  for (const [i0, i1] of sole) { let yb = 0; for (let i = i0; i <= i1; i++) yb = Math.max(yb, L[i]); const H = GFQ * 0.3; for (let k = 0; k < H; k++) { B.globalAlpha = 0.5 * Math.pow(1 - k / H, 1.3); B.drawImage(a, i0, Math.max(0, yb - k), i1 - i0 + 1, 1, i0 - k * 0.62, yb - 1.5 + k * 0.3, i1 - i0 + 1, 1.6); } }   /* 2 */
+  const g = B.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(0,0,0,.34)'); g.addColorStop(1, 'rgba(0,0,0,0)'); B.globalAlpha = 1; B.fillStyle = g; for (const [i0, i1] of sole) for (let i = i0; i <= i1; i++) { B.save(); B.translate(i - 0.9, L[i] + 0.2); B.scale(GFQ * 0.038, GFQ * 0.016); B.beginPath(); B.arc(0, 0, 1, 0, 7); B.fill(); B.restore(); }   /* 1 */
+  return M.c = { c: b, x: x0, y: y0, w: w / q, h: h / q }; }
 function gStageDraw(S2, now, dt) { const cv = S2.cv, el = S2.el, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(el.clientWidth * dpr), H = Math.round(el.clientHeight * dpr);
   if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const x = cv.getContext('2d'), t = now / 1000, cx = W / 2, yd = gYard(S2), fy = yd ? yd[0] * dpr : H * 0.83, rx = Math.min(W * 0.36, H * 0.44), ry = rx * 0.27; x.clearRect(0, 0, W, H); if (yd === 0) return;
@@ -10180,8 +10203,9 @@ function gStageDraw(S2, now, dt) { const cv = S2.cv, el = S2.el, dpr = Math.min(
     x.save(); x.globalAlpha = fade; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     g = x.createRadialGradient(cx, fy - ch * 0.5, 0, cx, fy - ch * 0.5, ch * 0.75); g.addColorStop(0, tc((yd ? 0 : 0.14) + go * 0.4)); g.addColorStop(1, tc(0)); x.fillStyle = g; x.fillRect(0, 0, W, H);
     if (go && 'filter' in x) x.filter = `brightness(${1 + go * 2.2})`;
-    g = x.createRadialGradient(cx, fy, 0, cx, fy, ch * 0.3); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.save(); x.translate(cx, fy); x.scale(1, 0.3); x.translate(-cx, -fy); x.fillStyle = g; x.beginPath(); x.arc(cx, fy, ch * 0.3, 0, 7); x.fill(); x.restore();
+    g = x.createRadialGradient(cx, fy, 0, cx, fy, ch * 0.3); g.addColorStop(0, `rgba(0,0,0,${yd ? 0.3 : 0.6})`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.save(); x.translate(cx, fy); x.scale(1, 0.3); x.translate(-cx, -fy); x.fillStyle = g; x.beginPath(); x.arc(cx, fy, ch * 0.3, 0, 7); x.fill(); x.restore();
     const X = cx - m.ax * s, Y = fy - m.ay * s + (1 - fade) * 10 * dpr, ord = gHDOrd(S2.keys, m.mu, S2.dir, f);
+    if (yd) { const q = gFeet(S2, I, ord, m, fX, fY); x.drawImage(q.c, X + q.x * s, Y + q.y * s, q.w * s, q.h * s); }
     // a faint reflection on the polished stone, then the figure
     x.save(); x.globalAlpha = fade * 0.13; x.translate(0, fy * 2 + ch * 0.02); x.scale(1, -1); if (!yd) ord.forEach(i => { const im = I[i]; if (gOk(im)) x.drawImage(im, fX, fY + m.h * 0.45, m.w, m.h * 0.55, X, fy - m.ay * s + m.h * 0.45 * s, m.w * s, m.h * 0.55 * s); }); x.restore();
     ord.forEach(i => { const im = I[i]; if (gOk(im)) x.drawImage(im, fX, fY, m.w, m.h, X, Y, m.w * s, m.h * s); }); x.restore(); } }
