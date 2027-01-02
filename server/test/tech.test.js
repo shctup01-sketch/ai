@@ -16,7 +16,7 @@ const tell = k => F => F.go(() => F.m.tc && F.m.tc.k === k && F.m.tc.s === 'tell
 test('the hook: shown for a second, then whoever is still in the line is before the boss, held half a second, and free', () => {
   const F = pair(10, 0); assert.ok(tell('hook')(F)); const e = F.last(q => q.k === 'hook'); assert.equal(e.s, 'tell'); assert.equal(e.l, H.t * 1000); assert.equal(e.w, H.w); assert.ok(Math.abs(e.a - Math.atan2(F.at(F.p)[0], F.at(F.p)[1])) < 0.01, 'it points at the one far off, not at the knight');
   const t0 = F.t(); assert.ok(F.go(() => F.m.tc.s === 'pull', 3)); assert.ok(Math.abs(F.t() - t0 - H.t - LATE) < 0.11); const [x, z] = F.at(F.p); assert.ok(Math.abs(D(x, z) - H.to) < 0.3, 'before the boss: ' + D(x, z)); assert.ok(Math.abs(F.p.pullT - F.t() - H.fly - H.free) < 0.01);
-  const g = F.last(q => q.s === 'pull'); assert.deepEqual([g.q, g.x, g.z], [F.p.id, F.p.x, F.p.z]); assert.equal(g.f, 350); assert.equal(F.out.filter(h => h.p === F.p).length, 0, 'being dragged does not hurt');
+  const g = F.last(q => q.s === 'pull'); assert.deepEqual([g.q, g.x, g.z], [F.p.id, F.p.x, F.p.z]); assert.equal(g.f, 350); assert.ok(g.g > 0 && g.g === F.p.drG, 'when it was dragged'); assert.equal(F.out.filter(h => h.p === F.p).length, 0, 'being dragged does not hurt');
 });
 test('stepping out of the line is enough, also with 0.2 s of delay; then the hook is stuck and the boss stands still, struck by nobody\'s leave', () => {
   const F = pair(10, 0); tell('hook')(F); F.run(0.4, () => { F.busy(); }); let i = 0; F.run(0.9, () => { F.busy(); F.put(F.p, 10, Math.min(1.8, ++i * PACE * 0.1)); }); assert.equal(F.m.tc.s, 'open'); assert.equal(F.p.pullT, undefined); const at = [F.m.x, F.m.z], t0 = F.last(q => q.s === 'open').at, n = F.out.length;

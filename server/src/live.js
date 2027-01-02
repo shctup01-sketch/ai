@@ -189,7 +189,7 @@ class Live {
     this.all.add(p);
     p.helloT = setTimeout(() => { if (!p.id) ws.close(4001, 'hello timeout'); }, (c.HELLO_TIMEOUT_S || 10) * 1000);
     ws.on('pong', () => { p.alive = true; });
-    ws.on('message', (data, bin) => this.onMsg(p, data, bin));
+    ws.on('message', (data, bin) => { try { this.onMsg(p, data, bin); } catch (e) { this.odd(p, e); } });
     ws.on('close', () => this.leave(p));
     ws.on('error', () => {});
   }
@@ -198,6 +198,8 @@ class Live {
   send(p, o) { if (p.ws.readyState === 1) this.sendText(p, encode(o)); }
   sendText(p, s) { const ws = p.ws; if (ws.readyState !== 1) return; if (ws.bufferedAmount > (1 << 20)) { ws.terminate(); return; } ws.send(s); this.stats.out += s.length; }
   err(p, c) { this.send(p, { t: 'err', c }); }
+  // a word that could not be worked through is answered like one that could not be read; at most one a minute is written down
+  odd(p, e) { const now = Date.now() / 1000; this.stats.odd = (this.stats.odd || 0) + 1; if (now - (this.oddT || 0) > 60) { this.oddT = now; console.error('live:', e && e.stack || e); } this.err(p, 'bad_msg'); }
 
   onMsg(p, data, bin) {
     const now = Date.now() / 1000; p.last = now; this.stats.msgs++;
@@ -305,7 +307,7 @@ class Live {
     if (C) { const L = p.ccS || (p.ccS = []); if (L.length > 12) L.shift(); L.push({ C, n: C.n, until: now + C.w, mob: null, x: Number.isFinite(x) ? x : p.x / 100, z: Number.isFinite(z) ? z : p.z / 100 }); } }
   // a great spell begun (CAST): paid for at once (cgS: what was paid, and until when it can still be on its way). Let go (cast), it is not paid for again.
   // Dragged off before that (castBreak: by a boss, by a knight's chain; the same way for whatever may stun a person one day), it is given back, here and on the page, once: cgS is gone with it
-  castBegin(p, id, now, g) { if (now < (p.dragT || 0) || g != null && g < (p.drG || 0) && now * 1000 - p.drG < 5000) { this.send(p, { t: 'cb', k: SKNET.indexOf(id) }); return false; } const was = (p.cdS || {})[id], S = this.castTake(p, id, now); p.cgS = { id, S, was, to: now + CAST[id] / 0.7 + 1 }; return true; }
+  castBegin(p, id, now, g) { if (now < (p.dragT || 0) || Number.isFinite(g) && g < (p.drG || 0) && now * 1000 - p.drG < 5000) { this.send(p, { t: 'cb', k: SKNET.indexOf(id) }); return false; } const was = (p.cdS || {})[id], S = this.castTake(p, id, now); p.cgS = { id, S, was, to: now + CAST[id] / 0.7 + 1 }; return true; }
   castBreak(p, now) { const c = p.cgS; if (!c) return false; p.cgS = null; now = now || Date.now() / 1000; if (now >= c.to) return false; if (c.S) { mpFill(p, now); p.mpB += c.S.mp; if (c.was === undefined) delete p.cdS[c.id]; else p.cdS[c.id] = c.was; } this.send(p, { t: 'cb', k: SKNET.indexOf(c.id) }); return true; }
   // how long this hit may stun, slow and root (w: which of the three it asks for): the most that a live allowance of a cast skill gives - each one it
   // draws on loses a use - or else the weapon's own chance effect, no oftener than three times its chance. Anything else: nothing.

@@ -173,3 +173,11 @@ test('words faster than the server takes them are dropped; a phone that says a s
   const shut = [], L = Object.assign(Object.create(Live.prototype), { stats: { msgs: 0 }, cnt: { msgs: 0 } }), now = Date.now() / 1000; let t = now; const p = { id: 0, bucket: { take: () => false }, drops: 0, dropT: 0, last: 0, ws: { close: c => shut.push(c) } }; const real = Date.now; Date.now = () => t * 1000;
   try { for (let k = 0; k < 30; k++) { for (let i = 0; i < 60; i++) L.onMsg(p, '{}', false); t += 40; } assert.deepEqual(shut, [], 'thirty times sixty, each well after the last'); for (let i = 0; i < 260; i++) L.onMsg(p, '{}', false); assert.equal(shut[0], 4008); } finally { Date.now = real; }
 });
+
+test('a word that cannot be worked through is answered as one that cannot be read, and everybody plays on', async () => {
+  const B = await boot(), ce = console.error, said = []; console.error = (...a) => said.push(a);
+  try { const a = await B.join(await B.acct('aaaa', 'draen', '가나'), 0, 0), b = await B.join(await B.acct('bbbb', 'draen', '다라'), 1000, 500), om = B.live.onMsg; await a.wait(m => m.t === 's' && m.a);
+    B.live.onMsg = function (p, d, x) { if (String(d).includes('"zz"')) throw new Error('zz'); return om.call(this, p, d, x); }; for (let i = 0; i < 3; i++) { a.send({ t: 'zz' }); assert.equal((await a.wait(m => m.t === 'err', 8000)).c, 'bad_msg'); }
+    a.send({ t: 'ping', c: 5 }); assert.equal((await a.wait(m => m.t === 'pong', 8000)).c, 5); b.send({ t: 'ping', c: 6 }); assert.equal((await b.wait(m => m.t === 'pong', 8000)).c, 6); assert.equal(said.length, 1); assert.equal(B.live.stats.odd, 3);
+  } finally { console.error = ce; B.stop(); }
+});
