@@ -73,14 +73,19 @@ html.dg .qs .ar, html.dg body.pc .qs .ar { right: 5%; top: 5%; bottom: auto; wid
 html.dg .rb.press { filter: brightness(1.35); }
 /* a skill's picture has the colour of its element, or of what it is for (tools/icons/skill_tone.py) */
 html.dg .ico.sk { filter: none; } html.dg .skc.lk .ico.sk { filter: grayscale(1) brightness(.42); }
-html.dg #bAuto canvas:not(.dgp), html.dg #hud .act #bLoot canvas:not(.dgp) { display: none; } html.dg #bAuto .dgp { filter: var(--tint); }
+html.dg #bAuto canvas:not(.dgp), html.dg #hud .act #bLoot canvas:not(.dgp) { display: none; } html.dg #bAuto .dgp { filter: grayscale(1) brightness(.42); }
+/* hunting by itself: cold and dark while off, a lit ember frame with a slow glow while on, and the word under it either way */
+html.dg #hud .act #bAuto.on .dgp { filter: grayscale(1) sepia(1) saturate(3.4) hue-rotate(-16deg) brightness(1.18); }
+html.dg #hud .act #bAuto.on::before { content: ''; position: absolute; inset: 3px; border-radius: 4px; pointer-events: none; box-shadow: 0 0 0 1px rgba(255,186,110,.9), 0 0 9px 3px rgba(255,120,40,.85), 0 0 22px 7px rgba(214,70,16,.55); animation: auGlow 2.4s ease-in-out infinite; } @keyframes auGlow { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+html.dg #hud .act #bAuto .lab { padding: 0; place-items: end center; bottom: -3px; z-index: 2; font-size: 11.5px; line-height: 15px; letter-spacing: 0; white-space: nowrap; color: #8d8178; text-shadow: 0 0 2px #000, 0 1px 2px #000; }
+html.dg #hud .act #bAuto .lab > span { padding: 0 6px; margin: 0; border-radius: 2px; background: rgba(9,7,6,.88); box-shadow: 0 0 0 1px rgba(92,80,70,.75); } html.dg #hud .act #bAuto .lab .l2 { display: inline; font: inherit; position: static; }
+html.dg #hud .act #bAuto.on .lab { color: #ffe2b0; } html.dg #hud .act #bAuto.on .lab > span { background: rgba(92,28,8,.94); box-shadow: 0 0 0 1px rgba(255,160,84,.95); }
 html.dg #hud .act #bLoot .dgp { left: 18%; top: 9%; width: 64%; height: 64%; }
 html.dg body.dnd [data-slot].dok { outline-color: rgba(255,150,90,.85); } html.dg body.dnd [data-slot].dov { outline-color: var(--acc); }
 
 html.dg body.pc #hud .act button.rb { width: 46px; height: 46px; margin: 0; pointer-events: auto; } html.dg body.pc #hud .act #bAtk, html.dg body.pc #hud .act #bAuto { width: 60px; height: 60px; }
 html.dg body.pc #qgrid { gap: 4px; order: 2; } html.dg body.pc #hud .act #bAuto { order: 3; }
 html.dg body.pc #hud .act button::after, html.dg body.pc #hud .act #qgrid button::after { left: 7%; top: 4%; min-width: 0; height: auto; padding: 0; z-index: 2; background: none; border: 0; box-shadow: none; font: 700 11px/12px var(--nf); color: var(--txt); text-shadow: 0 0 3px #000, 0 0 2px #000, 0 1px 2px #000, 0 0 2px #000; text-align: left; }
-html.dg body.pc #bAuto .lab { display: none; }
 html.dg body.pc #hud .act #qHp { position: absolute; left: 0; bottom: 14px; } html.dg body.pc #hud .act #bLoot { position: absolute; right: 0; bottom: 14px; display: block; }
 html.dg body.pc #bLoot:not(.on) .dgp { filter: grayscale(.75) brightness(.8); } html.dg #bLoot.on { background-image: url(dragon/sloton.webp?v=436); } html.dg body.pc #bLoot .lab { padding-top: 24px; font-size: 10px; color: var(--txt); } html.dg body.pc #bLoot:not(.on) .lab { opacity: .55; }
 html.dg #hud .act .qpg button { position: relative; background: none; box-shadow: none; border-radius: 0; color: var(--acc); text-shadow: 0 0 3px #000, 0 1px 2px #000; } html.dg #hud .act .qpg button::before { content: ''; position: absolute; } html.dg .qpg b { color: var(--txt); font: 700 11px/1 var(--nf); }
@@ -163,8 +168,7 @@ html.dg body:not(.pc) #qgrid { display: grid; position: absolute; right: 94px; b
 html.dg body:not(.pc) #hud .act #qgrid button.rb { position: relative; left: auto; right: auto; top: auto; bottom: auto; width: var(--q); height: var(--q); }
 html.dg body.noatk:not(.pc) #hud .act #qM { display: block; right: 8px; bottom: 8px; width: 80px; height: 80px; }
 html.dg body:not(.pc) .act .qs .cdt { font-size: 16px; } html.dg body:not(.pc) .qs .ar { width: max(16px, 14px / var(--s)); height: max(16px, 14px / var(--s)); }
-html.dg body:not(.pc) #bAuto .lab { padding: 0; place-items: end center; bottom: 4px; font-size: 11.5px; line-height: 14px; color: var(--dm); text-shadow: 0 0 3px #000, 0 0 2px #000, 0 1px 2px #000, 0 0 2px #000; } html.dg body #hud #bAuto.on .lab { color: var(--acc); } html.dg body:not(.pc) #bAuto .lab .l2 { display: inline; } html.dg #bAuto .lab .l2 br { display: none; } html.dg #bAuto .lab .l2::before { content: ' '; }
-html.dg body:not(.pc) #bAuto .lab > span { padding: 2px 9px 1px; margin-bottom: -1px; background: radial-gradient(closest-side, rgba(10,5,3,.86) 45%, rgba(10,5,3,.6) 72%, rgba(10,5,3,0)); }
+html.dg #bAuto .lab .l2::before { content: ' '; }
 html.dg body:not(.pc) .act .qpg { right: max(206px, 187px + 20px / var(--s)); bottom: 122px; width: auto; height: 26px; flex-direction: row; justify-content: flex-end; gap: 7px; } html.dg body:not(.pc) .qpg b { min-width: 10px; text-align: center; font-size: 12px; } html.dg body:not(.pc) #hud .act .qpg button { width: 26px; height: 26px; font-size: 12px; line-height: 26px; background: url(dragon/slot.webp?v=436) 0 0 / 100% 100%; }
 html.dg body:not(.pc) .act .qpg { gap: max(5px, 20.5px / var(--s) - 18px); } html.dg body:not(.pc) #hud .act .qpg button::before { bottom: -2px; left: 50%; width: max(34px, 40px / var(--s)); height: max(34px, 40px / var(--s)); transform: translateX(-50%); }
 html.dg .joy { background: radial-gradient(circle, rgba(16,10,8,.3) 48%, rgba(8,5,4,.5) 60%, transparent 66%); box-shadow: none; } html.dg .joy::after { content: ''; position: absolute; inset: 0; background: url(dragon/ring.webp?v=436) 0 0 / 100% 100%; opacity: .8; pointer-events: none; } html.dg .joy::before { display: none; } html.dg .joy .ar { display: none; }
