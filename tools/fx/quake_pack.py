@@ -48,6 +48,13 @@ def furrow(v, w=CW, h=CH, S=3):
     col = col * np.clip(sh, .58, 1.30)[..., None] * (1 + .055 * n2 + .05 * n3)[..., None] * (1 + .05 * lip[..., None]); crumb = (n3 > 1.9) * np.clip(blur(hole, 6 * S) * 2.6, 0, 1) * (d < .5); col = np.where((crumb > .2)[..., None], damp * (.9 + .25 * n2[..., None]), col)
     al = np.clip((d - .035) / .24 + .10 * n3 * (d > .03), 0, 1); al = np.maximum(al, np.clip(lip * .30, 0, .3)); al = np.maximum(al, (crumb > .2) * .85); e = np.clip(np.minimum(np.arange(H), np.arange(H)[::-1]) / (9. * S), 0, 1)[:, None]; al = al * e
     O = np.dstack([np.clip(col, 0, 1) * al[..., None], al]).reshape(h, S, w, S, 4).mean((1, 3)); O[..., :3] /= np.maximum(O[..., 3:], 1e-4); return Image.fromarray((np.clip(O, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA')
+HQ = None
+def hay(p):   # the meadow's own tone: dark between the tufts, the straw pale and not orange, as far apart as they lie in the ground beside it
+    global HQ
+    def lum(p): al = p[..., 3]; A = np.maximum(blur(al, .7), .05); return blur(p[..., :3].mean(2) * al, .7) / A
+    if HQ is None: HQ = np.quantile(np.concatenate([(lambda q: lum(q)[q[..., 3] > .9])(np.asarray(I(f'dr_{v}_6'), np.float64) / 255) for v in range(6)]), [0, .1, .5, .9, 1])
+    l = lum(p); l = np.interp(l * (HQ[2] / np.median(l[p[..., 3] > .9])) ** .6, HQ, np.array([13, 25, 47, 86, 132]) / 255); own = p[..., :3] / np.maximum(p[..., :3].mean(2, keepdims=True), .02)
+    hue = np.stack([np.interp(l, [.07, .2, .48], x) for x in ((1.34, 1.31, 1.275), (1.16, 1.12, 1.095), (.50, .57, .63))], 2); return np.clip(l[..., None] * (hue * .9 + own * .1), 0, 1)
 def slab(k, v, f, gain):   # as bright as the ground it was broken out of; its grain and its planes, which the small size takes from it, are brought out again
     p = np.asarray(I(f'{k}_{v}_{f}'), np.float64) / 255; c = p[..., :3]; al = p[..., 3:]; L = (c * al).mean(2) / np.maximum(al[..., 0], .05); u = (al[..., 0] > .9); o = 0
     for s, a in ((1.6, .7), (8, .5)) if k == 'so' else ((1.6, .12), (8, .45)): A = np.maximum(blur(al[..., 0], s), .05); o = o + a * (L - blur(L * al[..., 0], s) / A)
@@ -55,6 +62,7 @@ def slab(k, v, f, gain):   # as bright as the ground it was broken out of; its g
     if k == 'so': cold = np.clip((c[..., 2:] - c[..., :1]) * 30 + .6, 0, 1); c = c * (1 - cold) + c.mean(2, keepdims=True) * np.array([.80, .60, .44]) * cold   # the hole: earth, not slate
     if k == 'sa': o = o * .25; u = u & False
     c = np.clip(c * np.clip(1 + o / np.maximum(L, .08), .5, 1.7)[..., None] * gain, 0, .82) if k not in ('gr', 'dr') else np.clip(c * gain, 0, 1); c = np.where(u[..., None], np.maximum(c, np.array([.034, .025, .018])), c)
+    if k == 'dr': c = hay(p)
     return Image.fromarray((np.dstack([c, np.clip((p[..., 3] - .05) / .95, 0, 1)]) * 255 + .5).astype(np.uint8), 'RGBA')
 def mean(k, lo=0):   # of what is solid at rest; lo: of its brighter part only
     a = np.concatenate([np.asarray(I(f'{k}_{v}_6'), np.float64).reshape(-1, 4) for v in range(6)]); a = a[a[:, 3] > 230][:, :3]; l = a.mean(1); return a[l >= np.quantile(l, lo)].mean(0)
