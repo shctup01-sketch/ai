@@ -59,7 +59,7 @@ class Control {
     A.route('GET', 'own', 'viewer', O(() => Object.assign(this.own.list(), { old: this.align ? this.align.head() : null })));
     A.route('GET', 'own/old', 'viewer', O((a, b, u) => this.align ? this.align.rows(u.searchParams.get('kind')) : { err: 'off' }));   /* what was set before the values of the plan (align.js) */
     A.route('POST', 'own/old', own, O((a, b) => this.align ? this.align.back(b, a.id) : { err: 'off' }));
-    for (const k of ['drop', 'shop', 'item', 'iname', 'mob', 'mname', 'elem', 'regen', 'codex', 'craft', 'crit', 'mage', 'legend', 'lbook', 'aton', 'week']) A.route('GET', 'own/' + k, 'viewer', O(() => this.own.K[k].view()));
+    for (const k of ['drop', 'shop', 'item', 'iname', 'mob', 'mname', 'elem', 'regen', 'codex', 'craft', 'crit', 'mage', 'legend', 'lbook', 'aton', 'ruen', 'week']) A.route('GET', 'own/' + k, 'viewer', O(() => this.own.K[k].view()));
     A.route('GET', 'lbook', 'operator', () => this.lbook ? this.lbook.week(c => { const r = this.db.char(c); return r && r.nm; }) : { err: 'off' });
     A.route('GET', 'legend', 'operator', () => this.legend ? this.legend.week(c => { const r = this.db.char(c); return r && r.nm; }) : { err: 'off' });   /* the week's number and when they came: not for everyone who may look */
     A.route('GET', 'own/pics', 'viewer', () => pics.view(this.cfg));

@@ -23,7 +23,7 @@ const { Support, petCut } = require('./support');
 const { Duel } = require('./duel');
 const { Vital, facts, guard, sumOf, endsOf } = require('./vital');
 const E = require('./econ');
-const PX = require('./pixie');
+const PX = require('./pixie'), { worn: Worn } = require('./offer');
 const R = require('../shared/rules');
 
 const VERSION = 1;
@@ -158,7 +158,10 @@ class Live {
     const job = E.jobOf(row.ch, d.job), wi = w && E.IT[w.id] || null, sp = job === 'd' ? E.spOf(d) : 0;
     const pc = wi && Array.isArray(wi.prc) && PROC[wi.prc[1]] ? Object.assign({ c: +wi.prc[0] || 0 }, PROC[wi.prc[1]](+wi.prc[2] || 0)) : null;
     return { d, ed: guard(d), ws: wi && wi.sil ? 1 : 0, mg: wi && typeof w.mg === 'string' ? w.mg : '', px: PX.isOn(d), lv, skl, mor, sp, pc, cls: E.clsOf(row.ch), job, book: d.cb && d.cb.look > 0 ? 1 : 0, al: PVP.clampAl((d._sv || {}).al), cap: Math.round((60 + lv * 6 + en * 12 + (E.ITX.v ? E.ITX.v.dmg * 2 : 0)) * (mage ? 1.5 : 1) * (E.ITX.v ? 1 + E.ITX.v.sp / 10 : 1) * 4) }; }
-  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; p.ed = c.ed; p.wsS = c.ws; p.mgS = c.mg; if (p.lvS && c.lv > p.lvS && p.hm) p.hb = hpTop(c.lv) * 1.5;   /* a new level fills the HP */ p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.spS = c.sp; p.prS = c.pc; if (p.g) this.vt.load(p, c.d, facts(c.d, c.cls, c.job, c.lv)); if (!!p.px !== c.px) this.pxOf(p, c.d); if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } this.alSet(p, c.al); return c; }
+  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; p.ed = c.ed; p.wsS = c.ws; p.mgS = c.mg; if (p.lvS && c.lv > p.lvS && p.hm) p.hb = hpTop(c.lv) * 1.5;   /* a new level fills the HP */ p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.spS = c.sp; p.prS = c.pc; if (p.g) this.vt.load(p, c.d, facts(c.d, c.cls, c.job, c.lv)); if (!!p.px !== c.px) this.pxOf(p, c.d); if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } this.alSet(p, c.al); this.frOf(p, Worn(c.d)); return c; }
+  // the frame round a name, earned by a full page of the book (offer.js): what is saved, never what the page says
+  frOf(p, n) { if ((p.frS || '') === n) return; p.frS = n; if (p.ap) { if (n) p.ap.fr = n; else delete p.ap.fr; p.av++; } }
+  frSet(cid, n) { const p = this.pxP(cid); if (p) this.frOf(p, n); }
 
   // ---- 빛나는 픽시요정 (pixie.js). p.px = { l: life left (ms), t: when that was counted }, only while she is out and this character is connected.
   // Every operation and save counts what has passed (api.js); one who does neither is counted once a minute, at the end of her life, and on leaving
@@ -212,7 +215,7 @@ class Live {
     if (m.t === 'det') { p.det = this.detOf(this.db.char(p.cid), m.v); return; }
     if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo !== (p.morS || '')) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* a new shape: look at what the server saved, never at what the client says */
       if (a.su) { const was = a.su; if (suOk(p, a.su) !== a.su && now - (p.suT || 0) >= 2) { p.suT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); } a.su = suOk(p, was); if (!a.su) delete a.su; }   /* one just learned, or a level just gained: look again at what is saved, at most every 2 s */
-      a.mo = p.morS || ''; a.pk = p.pk | 0; if (p.lw) a.lw = p.lw; if (p.px) a.px = 1; if (p.af) a.af = p.af; p.ap = a; p.av++; return; }
+      a.mo = p.morS || ''; a.pk = p.pk | 0; if (p.lw) a.lw = p.lw; if (p.px) a.px = 1; if (p.frS) a.fr = p.frS; if (p.af) a.af = p.af; p.ap = a; p.av++; return; }
     if (m.t === 'vw') { const x = num(m.x, 1e6), z = num(m.z, 1e6); if (x != null && z != null) { p.vwx = Math.max(3000, x); p.vwz = Math.max(3000, z); } if (m.s !== undefined) p.sx = halfOf(num(m.s, 1e6)); return; }   /* cm, half extents; s: half of the screen alone */
     if (m.t === 'chat') return this.chat(p, m, now);
     if (m.t === 'h') return this.hits(p, m, now);
@@ -467,7 +470,7 @@ class Live {
       else { const h = this.terrain.start(); p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; } }
     if (this.terrain && this.terrain.lockLv && this.terrain.locked(p.x / 100, p.z / 100)) { const h = this.terrain.home(); p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; }   /* enters at a closed ground: the first town */
     if (m.hv === 1) this.vt.begin(p);
-    { p.morS = null; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); if (p.px) this.send(p, { t: 'px', on: 1, l: p.px.l }); }
+    { p.morS = null; p.frS = ''; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); if (p.px) this.send(p, { t: 'px', on: 1, l: p.px.l }); }
     p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++; if (this.rec) this.rec.sessStart(p.cid, row.srv, p.ip);
     this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0, rq: 1 }); if (this.ownPub) this.send(p, Object.assign({ t: 'own' }, this.ownPub())); if (this.flagsOf) for (const f of this.flagsOf(row.srv)) this.send(p, f); if (this.downAt) this.downSay(p); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
     this.party.back(p);

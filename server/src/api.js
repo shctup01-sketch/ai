@@ -27,7 +27,7 @@ const { Bucket } = require('./ratelimit');
 const { Atone } = require('./atone');
 const E = require('./econ'), Master = require('./master'), { Ops } = require('./ops'), { Weekly } = require('./weekly'), { Where } = require('./where'), { Exchange } = require('./exchange'), { Guild } = require('./guild'), { Stall } = require('./stall'), { Trade } = require('./trade'), { CharDel } = require('./chardel');
 const { Legend } = require('./legend'), { Lbook } = require('./lbook');
-const READ_OPS = new Set(['atlook', 'dxls', 'gls', 'gme', 'vdls', 'trls', 'trpost', 'trunpost', 'trask', 'tracc', 'trno', 'trset', 'trlock']);   // ops that change nothing in the save
+const READ_OPS = new Set(['atlook', 'ofsee', 'dxls', 'gls', 'gme', 'vdls', 'trls', 'trpost', 'trunpost', 'trask', 'tracc', 'trno', 'trset', 'trlock']);   // ops that change nothing in the save
 // the fields only the server may raise; sent back to the client after an op or a clamped save
 const GUARDED = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'kills', 'job', 'mor', 'tpm'];
 const gpart = d => { const o = {}; for (const k of GUARDED) o[k] = d[k] === undefined ? null : d[k]; o.gs = (d._sv || {}).gs || 0; if (d.svn) o.svn = d.svn; return o; };   /* svn: which save of which page all of this came from: [the page's mark, the number it gave to that save] */
@@ -45,7 +45,7 @@ const STATS = { knight: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 },
 const MAX_BODY = 512 * 1024;   // one character save
 const { pwOk } = require('./db');
 
-const { Quaff } = require('./quaff'), PX = require('./pixie'); GUARDED.push('pixie');   /* 빛나는 픽시요정: how much life she has left */
+const { Offer, worn: Worn } = require('./offer'), { Quaff } = require('./quaff'), PX = require('./pixie'); GUARDED.push('pixie', 'of');   /* 빛나는 픽시요정: how much life she has left */
 // The last few answers of each character by the mark of the request. A phone on a bad line may lose the answer to something the server did: it asks again with the same mark and gets that answer,
 // so nothing is bought, enchanted or killed twice. { ask: mark } only asks whether it was done; if not, a late one with that mark does nothing any more
 const RQ = /^[0-9a-z-]{4,40}$/;
@@ -67,7 +67,7 @@ class Api {
     if (live && live.bossSt && !this.ops.bossStore) this.ops.bossStore = live.bossSt;   // boss kill times outlive a restart
     this.ops.legend = this.legend = new Legend({ db, set: own && own.K.legend ? () => own.K.legend.v : null, zoneAt: live && live.terrain ? (x, z) => live.terrain.zoneAt(x, z) : null, say: live ? (srv, id) => live.around(srv, 0, 0, Infinity, { t: 'lg', id }) : null }).run();   /* 전설급: a line for everyone in the realm */
     this.ops.lbook = this.lbook = new Lbook({ db, legend: this.legend, set: own && own.K.lbook ? () => own.K.lbook.v : null, zoneAt: this.legend.zoneAt }).run();
-    this.opAcc = new Map(); this.dx = new Exchange(db); this.guild = new Guild(db, { online: cid => !!(this.live && this.live.posOf && this.live.posOf(cid)) }); this.stall = new Stall(db); this.trade = new Trade(db, { online: cid => !(this.live && this.live.posOf) || !!this.live.posOf(cid) }); this.svc = [this.dx, this.guild, this.stall, this.trade, new Atone({ live: this.live, cfg })];   /* the item market is closed: things trade at stalls and hand to hand */
+    this.opAcc = new Map(); this.dx = new Exchange(db); this.guild = new Guild(db, { online: cid => !!(this.live && this.live.posOf && this.live.posOf(cid)) }); this.stall = new Stall(db); this.trade = new Trade(db, { online: cid => !(this.live && this.live.posOf) || !!this.live.posOf(cid) }); this.svc = [this.dx, this.guild, this.stall, this.trade, new Atone({ live: this.live, cfg }), new Offer({ world: () => live && live.terrain ? live.terrain.world : null, legend: () => own && own.K.legend ? own.K.legend.v.ids : [] })];   /* the item market is closed: things trade at stalls and hand to hand */
     /* a guild that is no more takes its flags down: looked at once what ended it is written (it left, or the last one of it went) */ const B = live && live.bossSt; this.flagGone = () => { if (B) for (const srv of B.realms()) for (const [ty, gid] of B.wins(srv)) if (!this.guild.q.g.get(gid)) { B.win(srv, ty, 0, B.won(srv, ty).t); live.around(srv, 0, 0, Infinity, this.flag(ty, 0)); } };
     this.guild.onGone = () => setImmediate(() => { try { this.flagGone(); } catch (e) { console.error('[flag]', e); } }); if (live) live.guildsGone = () => this.flagGone();
     { const L = Druid2.run(db); if (L.chars || L.guilds || L.stalls) console.log(`[druid2] ${L.gear} two-handers became staffs, ${L.chars} characters, ${L.guilds} storehouses, ${L.stalls} stalls touched, ${L.refund} 루엔 returned; the save file as it was: ${L.copy || 'not copied'}`); }   /* before the clearing below, which throws out what the game no longer knows */
@@ -248,7 +248,7 @@ class Api {
   // afterwards the live world hears how things stand now
   pxPast(cid, d) { const ms = this.live && this.live.pxTake ? this.live.pxTake(cid) : 0; return ms > 0 && PX.spend(d, ms); }
   // pots: the health potions before and after what the page saved (merge), told only once it is kept
-  pxNow(cid, d, pots) { if (this.live && this.live.pxSet) this.live.pxSet(cid, d); if (this.live && this.live.qf) { if (pots) this.live.qf.gone(cid, pots[0], pots[1]); this.live.qf.saved(cid, d); } if (this.live && this.live.vt) this.live.vt.saved(cid, d); }   /* and what its HP goes by (vital.js) */
+  pxNow(cid, d, pots) { if (this.live && this.live.pxSet) this.live.pxSet(cid, d); if (this.live && this.live.frSet) this.live.frSet(cid, Worn(d)); if (this.live && this.live.qf) { if (pots) this.live.qf.gone(cid, pots[0], pots[1]); this.live.qf.saved(cid, d); } if (this.live && this.live.vt) this.live.vt.saved(cid, d); }   /* and what its HP goes by (vital.js) */
 
   // a save from the client over the stored one: identity from the row, guarded fields clamped (or, if it is older than the
   // last op, taken from the stored copy outright)
