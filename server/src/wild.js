@@ -9,6 +9,7 @@ const { GD, ELEM } = require('./econ');
 const { bossAt } = require('./bosstime'), RG = require('./regen'), TC = require('./tech'), { REGION } = require('./region');
 const MT = GD.MT, MIX = GD.SPAWN_MIX || {}, BR = GD.BOSS_RULE || { on: 1, cave: 25, field: 40, mend: 0.1, of: {} };   // BR: on: whether bosses keep to their lairs at all (far 0: this one does not); how far from its lair a boss goes (metres; of: one boss's own), and what part of its health it gets back a second on the way home
 const CROWD_R = 40, CROWD_ACT = 30, MORE = { young: 'young', wolves: 'boar', grey: 'gspider' };   /* the first hunting grounds: one more of these at every hearth of their ground (ten people start there at once) */
+const HUT = 20;   // seconds a struck monster keeps coming from far away (60 m, not 24)
 const FGT = 10;   // seconds after the last blow, given or taken, before a monster may mend: nothing heals in the middle of a fight (bosses keep their own rule: raid)
 // Everything here goes by the small map, which is the same for everybody: monsters are there within X, Z (metres to either side) of a player, whatever they look at the game on. They come back only within that and
 // out of everybody's screen (SZ up and down, the same for all; to the sides each one's own half, p.sx: what the page says, SX when it says nothing or less, SXM at most), and those that nobody is within FX, FZ of go: a monster after AWAY seconds, an animal after AWAYA. PLACE: how far from its site one is born.
@@ -35,6 +36,7 @@ const MDB = GD.MDB || {}, DB_CD = GD.DB_CD || 12;
 // what a debuff makes a body look like, one bit each, as the client's AF. LKC: those only the attacker's client knows - the kind of a stun (frozen in ice) or of what holds it by the feet
 // (a trap, roots; neither: chains), and LKD, what it counts itself: fire, poison, bleeding
 const HOLD = [6, 10, 0.5], HOLDB = [1.5, 5, 4];   // see held
+function heldFor(m, now, L, H, ice) { const on = now < m.hdE; if (!(now < m.hdF)) m.hdU = 0; const s = on ? m.hdE : now, e = Math.min(now + L, s + H[ice && (on || !m.hdU) ? 1 : 0] - m.hdU); if (e - now < 0.05) return 0; if (e > s) { m.hdU += e - s; m.hdE = e; m.hdF = e + m.hdU * H[2]; } return e - now; }
 const LK = { stun: 1, slow: 2, root: 4, burn: 8, poison: 16, bleed: 32, ice: 64, trap: 128, curse: 256, vine: 512 }, LKD = [LK.burn, LK.poison, LK.bleed], LKC = LK.burn | LK.poison | LK.bleed | LK.ice | LK.trap | LK.vine;
 // 동물 (MT ani): run: seconds it runs after a blow, far: no farther than this from its place, calm: its pace when it strolls, turns: the ways it tries, off the one straight away from who struck it
 const ANI = { run: 5, far: 20, calm: 0.5, turns: [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3] };
@@ -184,7 +186,7 @@ class Wild {
   // HOLD[2] times as long. The seconds are forgotten once it has been loose that long, so a hunter alone loses nothing. A boss: HOLDB. Counted on the monster's own clock (tm), as the stun is: a server that beats late must not
   // give the old endless hold back. Without this three archers who took turns, or ten round a boss, were never once struck. A slow is no hold
   // returns how many of the L seconds asked for take
-  held(m, now, L, boss, ice) { now = m.tm || 0; const H = boss ? HOLDB : HOLD, on = now < m.hdE; if (!(now < m.hdF)) m.hdU = 0; const s = on ? m.hdE : now, e = Math.min(now + L, s + H[ice && (on || !m.hdU) ? 1 : 0] - m.hdU); if (e - now < 0.05) return 0; if (e > s) { m.hdU += e - s; m.hdE = e; m.hdF = e + m.hdU * H[2]; } return e - now; }
+  held(m, now, L, boss, ice) { return heldFor(m, m.tm || 0, L, boss ? HOLDB : HOLD, ice); }
   // ---- a player's hit (already bounded by the caller): takes HP, wakes the monster on them; at 0 the top damage dealer gets the kill
   // pet: the summon that struck (its owner gets the credit); it draws the monster unless the owner hit it in the last 3 s (pcAggro)
   // chill: frozen stiff (the archer's ice arrow) - moves and strikes at a fifth of its speed for that long. pull: [x, z] where a chain drags it to (the knight's chain)
@@ -204,7 +206,7 @@ class Wild {
     if (pull && !boss && Number.isFinite(pull[0]) && Number.isFinite(pull[1]) && Math.hypot(pull[0] - p.x / 100, pull[1] - p.z / 100) <= Math.hypot(m.x - p.x / 100, m.z - p.z / 100) + 0.5 && Math.hypot(pull[0] - m.x, pull[1] - m.z) <= 11.5 && !this.T.blocked(pull[0], pull[1], Math.min(m.r, 0.3)) && (!this.T.clearLine || this.T.clearLine(m.x, m.z, pull[0], pull[1], Math.min(m.r, 0.3))))   /* toward the puller, no farther than the chain, over open ground all the way */ { m.x = pull[0]; m.z = pull[1]; m.path = null; m.wt = null; if (!(m.tnU > now)) { m.st = 'chase'; m.tgt = p; } else if (m.st === 'wander') m.st = 'idle'; }
     if (m.T.ani) { m.st = 'flee'; m.tgt = null; m.path = null; m.wt = null; m.fwT = 0; m.flP = pet || p; m.flT = now + ANI.run; if (m.hp <= 0) this.kill(m); return; }
     if (pet) { if (m.st !== 'chase' || !m.tgt || m.tgt.dead || (!m.tgt.pet && now > m.pcT && !(m.psN > 2) && !(m.tnP === m.tgt && m.tnU > now))) { m.st = 'chase'; m.tgt = pet; m.path = null; } }
-    else { m.pcT = now + 3; if (m.tgt && m.tgt.pet) m.psN = (m.psN | 0) + 1; if (m.st !== 'chase' || !m.tgt || m.tgt.dead || m.tgt.pet) { m.st = 'chase'; m.tgt = p; m.path = null; } } m.prov = Math.max(m.prov || 0, now + 4);
+    else { m.pcT = now + 3; if (m.tgt && m.tgt.pet) m.psN = (m.psN | 0) + 1; if (m.st !== 'chase' || !m.tgt || m.tgt.dead || m.tgt.pet || !boss && m.tgt !== p && !m.by.has(m.tgt.cid) && m.tnP !== m.tgt) { m.st = 'chase'; m.tgt = p; m.path = null; } } if (!boss) m.hutT = now + HUT;   /* one that was only after somebody turns on the first who strikes it */ m.prov = Math.max(m.prov || 0, now + 4);
     if (m.hp <= 0) this.kill(m);
   }
   // the knight's taunt (live.js cast has judged the skill): every monster within r metres turns on them, whoever it was after, and nobody's summon draws it away for sec seconds.
@@ -334,7 +336,7 @@ class Wild {
       if (m.far) Q = this.keep(m, now, dt, Q, Q ? Math.hypot(Q.x / 100 - m.x, Q.z / 100 - m.z) : 0);
       const qx = Q ? Q.x / 100 : 0, qz = Q ? Q.z / 100 : 0, dP = Q ? Math.hypot(qx - m.x, qz - m.z) : 1e9; let rg_ = null;
       if (Q && m.st === 'chase' && dP < RING.D) { let L = this.hn.get(Q); if (!L) this.hn.set(Q, L = []); L.push(m); if (m.rgQ !== Q) { m.rgQ = Q; m.rgN = ++this.rgN; m.sa = null; } rg_ = this.ho.get(Q); if (rg_ && rg_.length > 1) this.ring(Q, rg_, now); else { m.sa = null; m.sm = 0; } } else if (m.rgQ) { m.rgQ = null; m.sa = null; m.sm = 0; }
-      if (!m.far && m.st === 'chase' && dP > (m.seek ? 60 : 24)) { m.seek = 0; m.tgt = null; if (this.low(m, m.x, m.z)) { m.st = 'home'; m.path = null; } /* led onto low ground it does not settle there: it goes back to its place */ else { m.st = 'idle'; m.home = [m.x, m.z]; m.wait = 1 + this.R() * 2; } }
+      if (!m.far && m.st === 'chase' && dP > (m.seek || now < (m.hutT || 0) ? 60 : 24)) {   /* hutT: struck a moment ago it comes however far off the one who struck it stands (owner, 2 Jan 2027) */ m.seek = 0; m.tgt = null; if (this.low(m, m.x, m.z)) { m.st = 'home'; m.path = null; } /* led onto low ground it does not settle there: it goes back to its place */ else { m.st = 'idle'; m.home = [m.x, m.z]; m.wait = 1 + this.R() * 2; } }
       if (m.raid && TC.step(this, m, now, Q, out)) continue;   /* one of the two things some bosses do beside it (tech.js) */
       // the attack: wind up, land on its hit frame (the sheet's timing), then recover
       if (m.a === A.atk) { const at = (m.av && Tt.avt && Tt.avt[m.av]) || Tt.at || [450, 900];
@@ -367,7 +369,7 @@ class Wild {
       if (m.chill > 0) sp *= 0.2; else if (m.slow > 0) sp *= 0.5; if (m.root > 0) sp = 0;
       // held up by a rock or a wall on the way to its target (or home): a path round it, followed until the target is in sight again
       const go = sp && (m.st === 'chase' || m.st === 'home'), tx = m.st === 'chase' ? qx : m.home[0], tz = m.st === 'chase' ? qz : m.home[1];
-      if (go && !m.path && now > m.losT) { m.losT = now + 0.5 + this.R() * 0.3; if (this.pf > 0 && Math.hypot(tx - m.x, tz - m.z) > 1.2 && !T.clearLine(m.x, m.z, tx, tz)) { this.pf--; const g = m.far && Q ? this.spot(m, Q) : null, np = g ? T.findPath(m.x, m.z, g[0], g[1]) : T.findPath(m.x, m.z, tx, tz); if (np && np.length) { m.path = np; m.pathT = now + 2; } } }
+      if (go && !m.path && now > m.losT) { const fa = Math.hypot(tx - m.x, tz - m.z), lg = m.st === 'chase' && fa > 24; m.losT = now + (!lg ? 0.5 : this.pf > 2 ? 1.2 : 0.1) + this.R() * 0.3; if (this.pf > (lg ? 2 : 0) && fa > 1.2 && !T.clearLine(m.x, m.z, tx, tz)) { this.pf -= lg ? 3 : 1;   /* a long way is a dear one: no more than one of them a tick, and by itself */ const g = m.far && Q ? this.spot(m, Q) : null, np = g ? T.findPath(m.x, m.z, g[0], g[1]) : T.findPath(m.x, m.z, tx, tz); if (np && np.length) { m.path = np; m.pathT = now + 2; m.npN = 0; } else if (lg && (m.npN = (m.npN | 0) + 1) > 4) m.hutT = m.seek = m.npN = 0;   /* no way there, asked five times */ } }
       if (go && m.path) { if (!m.path.length || (now > m.pathT && T.clearLine(m.x, m.z, tx, tz))) m.path = null; else { const w = m.path[0], dx = w[0] - m.x, dz = w[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.4) m.path.shift(); else { vx = dx / d; vz = dz / d; lim = d; } } } else if (!go) m.path = null;
       /* a monster walks straight at where it is going; only its facing is one of 8 (walking along the 8 directions alone made it tack left-right toward
          anything at an in-between angle). The facing is held (the client's face8): it changes only when the way is more than 0.5 rad off it */
@@ -393,4 +395,4 @@ class Wild {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = g.get(i * 65536 + j); if (c) for (const m of c) if (!m.gone && Math.abs(m.x - px) < SF.FX && Math.abs(m.z - pz) < SF.FZ) L.push(m); } return L; }
 }
 const halfOf = s => Math.max(SF.SX, Math.min(SF.SXM, s / 100 || 0));   /* half a screen's width: cm as the page says it → metres that count */
-module.exports = { halfOf, Wild, SF, FILL, sfH, sfRich, A, AV, mrEv, dbChance, LK };
+module.exports = { halfOf, heldFor, HOLD, Wild, SF, FILL, sfH, sfRich, A, AV, mrEv, dbChance, LK };

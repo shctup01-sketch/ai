@@ -368,7 +368,7 @@ test('weekly share: chance = target / last week kills, first week uses the table
   assert.ok(Math.abs(W.p('s', line, T, t, 2) - 2 / 300000) < 1e-12);                              // with x2 the target is 2: one out is not yet the target
   W.got('s', line, T, t); assert.ok(Math.abs(W.p('s', line, T, t, 2) - 1 / 300000) < 1e-12); assert.ok(Math.abs(W.p('s', line, T, t) - 0.5 / 300000) < 1e-12);
   assert.equal(W.p('other', line, T, t), line[1]);                                                // another server keeps its own count
-  const bl = E.GD.DROP.w34[2].find(r => r[5] === 'B'), T28 = E.MT.w34; t -= 7 * 86400e3; for (let i = 0; i < 300000; i++) W.count('s', T28, 34, t); t += 7 * 86400e3;
+  const bl = ['bk_mage_s3', 1 / 60000, 0, 0, 1, 'B'], T28 = E.MT.w34; t -= 7 * 86400e3; for (let i = 0; i < 300000; i++) W.count('s', T28, 34, t); t += 7 * 86400e3;
   assert.ok(Math.abs(W.p('s', bl, T28, t) - 2 / 300000) < 1e-12);                                 // books: 2 a week
 });
 

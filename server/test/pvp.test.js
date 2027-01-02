@@ -130,3 +130,30 @@ test('hunting mends 성향', () => {
   const ops = new Ops({ where: null }), d = { lv: 30, exp: 0, ch: 'knight_m', bag: [], eq: {}, _sv: { al: -50 } };
   assert.equal(PVP.afterHunt(d._sv.al, { lv: 30 }, ops.pvp), -20); assert.equal(PVP.afterHunt(0, { lv: 60, boss: 1 }, ops.pvp), 600);
 });
+
+// ---- the knight's chain on a person (live.js chained)
+function chain(W, p, q, now) { p.tkS = { s2: now + 4 }; W.live.pvpHit(p, { L: [[q.id, 30, 'atk', 1]] }, now); return last(q, 'bd'); }
+test('the chain drags a person to just before the knight and binds them three seconds; those who stand by are told', () => {
+  const W = world(), a = W.add('가', 30), b = W.add('나', 30), c = W.add('다', 30); W.live.R = () => 0.99; a.x = FIELD[0]; a.z = b.z = FIELD[1]; b.x = a.x + 800; const x0 = b.x, d = () => Math.hypot(a.x - b.x, a.z - b.z) / 100;
+  const o = chain(W, a, b, 100); assert.ok(o, 'dragged'); assert.deepEqual([o.k, o.q, o.x0, o.x, o.z], [a.id, b.id, x0, b.x, b.z]); assert.ok(Math.abs(d() - 1.75) < 0.21, String(d())); assert.equal(o.r, 3000); assert.ok(last(a, 'bd') && last(c, 'bd')); assert.ok(b.got.findIndex(m => m.t === 'bd') < b.got.findIndex(m => m.t === 'ph'), 'he hears of the chain before he hears of the blow: else a hunter reads his scroll and is pulled back out of the town');
+  b.bucket = new Bucket(99, 99, 0); const real = Date.now, mv = (t, x) => { Date.now = () => t * 1000; try { W.live.onMsg(b, JSON.stringify({ t: 'mv', x, z: b.z, d: 0, a: 1, f: 0, h: 470, hm: 500 }), false); } finally { Date.now = real; } }, at = b.x;
+  mv(100 + o.f / 1000 + 2.9, at + 100); assert.equal(b.x, at, 'bound'); mv(100 + o.f / 1000 + 3.1, at + 100); assert.equal(b.x, at + 100, 'and loose again');
+});
+test('no cast, a dodge, a fall, or too far: nobody is dragged', () => {
+  const W = world(), a = W.add('가', 30), b = W.add('나', 30); W.live.R = () => 0.99; a.x = FIELD[0]; a.z = b.z = FIELD[1]; b.x = a.x + 800; const at = b.x;
+  W.live.pvpHit(a, { L: [[b.id, 30, 'atk', 1]] }, 100); assert.ok(!last(b, 'bd'), 'no cast'); assert.equal(last(b, 'ph').v, 30);
+  b.def.ev = 60; W.live.R = () => 0; assert.ok(!chain(W, a, b, 101), 'dodged'); assert.equal(a.tkS.s2, 0, 'and the cast is spent'); b.def.ev = 0; W.live.R = () => 0.99;
+  b.x = a.x + 1300; assert.ok(!chain(W, a, b, 102), 'too far'); b.x = at; b.hpE = 5; assert.ok(!chain(W, a, b, 103), 'fallen'); assert.equal(b.x, at);
+});
+test('two knights hold one person no longer than they could a monster, and then it is free for a while', () => {
+  const W = world(), a = W.add('가', 30), b = W.add('나', 30); W.live.R = () => 0.99; a.x = FIELD[0]; a.z = b.z = FIELD[1]; b.x = a.x + 400; let held = 0, end = 0;
+  for (let t = 0; t < 9; t += 1.5) { b.hpE = 500; const o = chain(W, a, b, 100 + t); if (o.r > 0) { const s = (o.f + o.r) / 1000; held += Math.max(0, 100 + t + s - Math.max(end, 100 + t)); end = Math.max(end, 100 + t + s); } b.got.length = 0; }
+  assert.ok(held > 3.2 && held <= 6.01, String(held)); assert.ok(b.pullT <= 109.8, 'the last of them only pulled');
+});
+test('the chain does not drag through what stands between, nor into a town', () => {
+  const W = world(), a = W.add('가', 30), b = W.add('나', 30); W.live.R = () => 0.99; a.x = FIELD[0]; a.z = b.z = FIELD[1]; b.x = a.x + 800; const wall = b.x / 100 - 3; W.live.inTown = (x) => x < wall; const o = (W.live.pvpNo = () => null, chain(W, a, b, 100)); assert.ok(o.x / 100 >= wall && o.x / 100 < wall + 0.21, String(o.x / 100 - wall));
+});
+test('a blow of a sword with a spell on it says that it landed, and only then', () => {
+  const W = world(), a = W.add('가', 30), b = W.add('나', 30); W.live.R = () => 0.99; W.live.pvpHit(a, { L: [[b.id, 40, 'atk', 2]] }, 100); assert.equal(last(a, 'pa').w, 1);
+  W.live.pvpHit(a, { L: [[b.id, 40, 'atk']] }, 101); assert.ok(!('w' in last(a, 'pa'))); b.def.ev = 60; W.live.R = () => 0; W.live.pvpHit(a, { L: [[b.id, 40, 'atk', 2]] }, 102); assert.ok(!('w' in last(a, 'pa')), 'dodged');
+});

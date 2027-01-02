@@ -562,6 +562,12 @@ test('wild: a hurt monster keeps its wounds while the fight is on, whoever it wa
   run(8); assert.equal(m.hp, 600, 'no mending within ten seconds of a blow'); W.hurt(q, m, 1); run(9); assert.equal(m.hp, 599, 'a second hunter\'s blow starts the ten seconds over');
   run(20); assert.ok(m.hp > 599 || m.st === 'idle' || m.st === 'wander', 'left alone it may mend');
 });
+test('wild: a struck monster comes for whoever struck it, from however far, and leaves one who never touched it', () => {
+  let now = Date.UTC(2026, 11, 21, 3); const T = ter(); T.blocked = () => false; T.clearLine = () => true; const W = new Wild(T, { now: () => now, R: () => 0.5 }), p = { cid: 'a', x: -9504, z: 5544, def: {} }, q = { cid: 'b', x: -9504, z: 5544, def: {} }, run = s => { for (let i = 0; i < s * 10; i++) { now += 100; W.tick(0.1, [p, q]); } }, off = (m, o) => Math.hypot(o.x / 100 - m.x, o.z / 100 - m.z);
+  p.fillT = q.fillT = now / 1000 + 3; W.tick(0.1, [p, q]); const m = W.near(p).find(x => !x.raid && !x.T.ani && !x.T.rng); m.max = m.hp = 5000; q.x = Math.round(m.x * 100) + 300; q.z = Math.round(m.z * 100); m.st = 'chase'; m.tgt = q; p.x = Math.round(m.x * 100) - 3600; p.z = Math.round(m.z * 100);
+  W.hurt(p, m, 10); assert.equal(m.tgt, p, 'it turns on the one who struck it'); const d0 = off(m, p); assert.ok(d0 > 30); run(6); assert.equal(m.st, 'chase'); assert.ok(off(m, p) < d0 - 6, 'it has come nearer: ' + off(m, p)); const hp = m.hp; W.hurt(q, m, 5); assert.equal(m.tgt, p, 'and stays on the first'); run(14); assert.ok(off(m, p) < 4, 'it is there: ' + off(m, p)); assert.equal(m.hp, hp - 5, 'nothing came back');
+  p.x -= 3200; run(3); assert.equal(m.st, 'chase', 'a moment ago it was struck or struck back'); W.hurt(p, m, 1); run(1); assert.equal(m.st, 'chase'); p.x -= 6500; run(1); assert.notEqual(m.st, 'chase', 'over 60 m it gives up');
+});
 test('wild: a boss does not become whole when the one it is after falls and the others fight on; left alone, it does', () => {
   let now = Date.UTC(2026, 11, 21, 3); const W = new Wild(ter(), { now: () => now, salt: 's', R: seeded(3) }), s = W.fixed.find(f => f.type === 'boss_goblin'), ps = Array.from({ length: 12 }, (_, i) => ({ cid: 'c' + i, x: Math.round(s.x * 100) + 2650, z: Math.round(s.z * 100), def: {} }));
   for (let i = 0; i < 5; i++) { now += 1000; W.tick(1, ps); } for (const p of ps) p.x -= 2650; const m = s.mob; assert.ok(m && m.raid);

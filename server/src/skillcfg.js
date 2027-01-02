@@ -23,7 +23,9 @@ const GBAND = [[11, 24], [21, 34], [31, 42], [51, 61], [62, 70]], GBOSS = [[1, 1
 const DEF0 = [['bk_knight_s2', 'w23'], ['bk_archer_a_reaper', 'w30'], ['bk_mage_m_haste', 'w28'], ['bk_archer_n_wild', 'h_golem']];   /* until the control room's list is read (lbook.js N0) */
 const HOLD = new Set(GD.HOLD || []);   /* books kept back for now (index.html hold): neither given, sold nor dropped, and not named in the control room */
 const WAIT = new Set(['archer:n_quake']);   /* a book that stands in no table and gets no automatic place either: it drops only where the owner puts it by hand */ const WEEK0 = 2, PMAX = 100000000, CLSN = { knight: '기사', archer: '레인저 · 드루이드', mage: '마법사' }, JOBN = { r: '레인저', d: '드루이드' };
-const svOf = (src, lv, pr) => src === 'drop' ? SVMAX : src === 'shop' ? Math.min(SVMAX, Math.floor(pr * 0.2)) : lv < 30 ? BK.BKSV[lv] || 1000 : SVMAX;
+/* the books of the field: their own chance instead of that of their grade (weekly.js K), and what the merchant gives for one */
+const FIELD = new Map(), FIELDSV = 3000; for (const k in DROP) for (const r of DROP[k][2] || []) if (r && r[5] === 'K') FIELD.set(r[0], r[1]);
+const svOf = (src, lv, pr, bk) => src === 'drop' ? (FIELD.has(bk) ? FIELDSV : SVMAX) : src === 'shop' ? Math.min(SVMAX, Math.floor(pr * 0.2)) : lv < 30 ? BK.BKSV[lv] || 1000 : SVMAX;
 
 // every skill, with what the game shipped with (the first values)
 const ALL = [], BY = Object.create(null), BYBK = Object.create(null);   /* no inherited names: a key such as __proto__ is simply not a skill */
@@ -33,7 +35,7 @@ for (const c of Object.keys(SKD)) for (const s of SKD[c]) { const it = s.bk && I
 // where each book has a place in the drop tables: monsters (weekly: a weekly-share line) and bosses
 const PLACE = Object.create(null);
 const put = (bk, t, boss, wk) => { if (BYBK[bk]) (PLACE[bk] = PLACE[bk] || []).push({ t, boss, wk }); };
-for (const k in DROP) for (const r of DROP[k][2] || []) if (r && /^bk_/.test(r[0])) put(r[0], k, MT[k] && MT[k].boss ? 1 : 0, r[5] === 'B' ? 1 : 0);
+for (const k in DROP) for (const r of DROP[k][2] || []) if (r && /^bk_/.test(r[0])) put(r[0], k, MT[k] && MT[k].boss ? 1 : 0, r[5] === 'B' || r[5] === 'K' ? 1 : 0);
 for (const k in BOSSDROP) for (const r of BOSSDROP[k] || []) if (r && /^bk_/.test(r[0])) put(r[0], k, 1, 0);
 
 class SkillCfg {
@@ -50,14 +52,14 @@ class SkillCfg {
   setApart(L) { if (!this.apart(L)) return false; this.apply(); return true; }
   // for the shop prices set by the owner (ownshop.js): one skill, what its book is bought back for now, and at first
   of(key) { return BY[key] || null; }
-  svAt(key) { const o = BY[key], v = this.v[key]; return svOf(this.srcOf(v), o.lv, v.price); }
-  svOf0(key) { const o = BY[key]; return svOf(this.srcOf(o.def), o.lv, o.def.price); }
+  svAt(key) { const o = BY[key], v = this.v[key]; return svOf(this.srcOf(v), o.lv, v.price, o.bk); }
+  svOf0(key) { const o = BY[key]; return svOf(this.srcOf(o.def), o.lv, o.def.price, o.bk); }
   cur(o) { if (o.bk && HOLD.has(o.bk)) return { grade: o.def.grade, base: 0, shop: 0, price: 0 }; if (o.bk && this.far.has(o.bk)) return { grade: 4, base: 0, shop: 0, price: 0 }; const c = this.m[o.key]; return c ? { grade: c.grade, base: c.base, shop: c.shop, price: c.price } : Object.assign({}, o.def); }
   srcOf(v) { return v.base ? 'base' : v.shop ? 'shop' : 'drop'; }
   // the settings into the game's own tables (what the shop sells, what levelling teaches), and the automatic drop places
   apply() { this.v = Object.create(null);
     for (const o of ALL) { const v = this.cur(o), src = this.srcOf(v); this.v[o.key] = v; o.s.src = src; const it = o.bk && IT[o.bk];
-      if (it) { it.pr = src === 'shop' ? v.price : 0; it.sv = svOf(src, o.lv, v.price); }
+      if (it) { it.pr = src === 'shop' ? v.price : 0; it.sv = svOf(src, o.lv, v.price, o.bk); }
     } this.autos(); }
   // the automatic places, by the monsters' levels as they are now
   autos() { this.auto = Object.create(null); for (const t in MT) { const L = this.autoOf(t, MT[t].lv); if (L.length) this.auto[t] = L; } }
@@ -65,10 +67,10 @@ class SkillCfg {
   autoAt(t, lv) { const T = MT[t]; return !(T.boss ? BOSSDROP[t] || DROP[t] : DROP[t] || DROP[T.drop]) ? [] : ALL.filter(o => { if (!o.bk || PLACE[o.bk] || HOLD.has(o.bk) || WAIT.has(o.key) || this.far.has(o.bk)) return false; const v = this.v[o.key], b = (T.boss ? GBOSS : GBAND)[v.grade]; return this.srcOf(v) === 'drop' && lv >= b[0] && lv <= b[1]; }); }
   booksAt(t, lv) { return this.autoAt(t, lv).map(o => o.n); }
   // ---- used by the drop rolls
-  // the chance of a book line of a drop table (0: this book does not drop any more)
-  chance(bk, boss) { const o = BYBK[bk]; if (!o) return -1; const v = this.v[o.key]; if (v.base || HOLD.has(bk) || this.far.has(bk)) return 0; const g = GRADES[v.grade]; return boss ? g.boss : g.mob; }
+  // the chance of a book line of a drop table (0: this book does not drop any more). A book of the field has its own; given another grade it comes by so much more or less often
+  chance(bk, boss) { const o = BYBK[bk]; if (!o) return -1; const v = this.v[o.key]; if (v.base || HOLD.has(bk) || this.far.has(bk)) return 0; const g = GRADES[v.grade]; return boss ? g.boss : FIELD.has(bk) ? FIELD.get(bk) * g.mob / GRADES[o.def.grade].mob : g.mob; }
   // how the weekly goal of a weekly-share book line scales with its grade
-  weekMul(bk) { const o = BYBK[bk]; return o ? GRADES[this.v[o.key].grade].week / WEEK0 : 1; }
+  weekMul(bk) { const o = BYBK[bk]; return o && !FIELD.has(bk) ? GRADES[this.v[o.key].grade].week / WEEK0 : 1; }
   // a book from the automatic places of this monster, or null (one roll; mul: the control room's multiplier)
   // T: the monster's own table, when it was born before its level was changed
   roll(type, R, mul, T) { const L = T && MT[type] && T.lv !== MT[type].lv ? this.autoOf(type, T.lv) : this.auto[type]; if (!L) return null; let x = R() / (mul > 0 ? mul : 1); for (const [bk, p] of L) { if (x < p) return bk; x -= p; } return null; }
@@ -79,7 +81,7 @@ class SkillCfg {
   // (owndrop.js, E.OWN): 0 takes a monster away, a number keeps it or adds it (such a line has no weekly share). Monsters of one name are one entry.
   // A boss with skills of its own (TECH) that stands in no world yet is not named (world: ownall.js)
   places(o, v) { const src = this.srcOf(v); if (src === 'base' || !o.bk) return []; const far = this.far.get(o.bk), P = far ? [] : PLACE[o.bk] || [], L = new Map(), w = this.world ? this.world() : null, by = new Map();
-    if (P.length) for (const p of P) L.set(p.t, { boss: p.boss, wk: p.wk }); else if (src === 'drop') for (const t in this.auto) if (this.auto[t].some(a => a[0] === o.bk)) L.set(t, { boss: MT[t].boss ? 1 : 0, wk: 0, auto: 1 });
+    if (P.length) for (const p of P) L.set(p.t, { boss: p.boss, wk: p.wk, ...(!p.boss && FIELD.has(o.bk) ? { one: Math.round(1 / this.chance(o.bk, 0)) } : {}) }); else if (src === 'drop') for (const t in this.auto) if (this.auto[t].some(a => a[0] === o.bk)) L.set(t, { boss: MT[t].boss ? 1 : 0, wk: 0, auto: 1 });
     if (far) L.set(far, { boss: 0, wk: 0, lb: 1 });
     for (const [t, O] of E.OWN) if (O.M.has(o.bk)) { if (O.M.get(o.bk) > 0) L.set(t, { boss: MT[t].boss ? 1 : 0, wk: 0, own: 1 }); else L.delete(t); }
     for (const [t, p] of L) { if (w && (GD.TECH || {})[t] && !(w.bosses || []).some(b => b[0] === t)) continue; const n = (MT[t] || {}).name || t, k = n + p.boss, was = by.get(k); if (!was) by.set(k, { n, ...p }); else if (p.wk) was.wk = 1; }
