@@ -48,6 +48,10 @@ Self-made (`tools/fx/hole.py`, numpy only): light rays bent round the mass (Schw
 ## 기사 스킬 (rpg/fx/knight.webp)
 Self-made. The tower shield, iron plates, horned helm, war banner and blood are modelled and rendered with Cycles (`tools/fx/knight.py`); the sword light, dust (a small ray-marched cloud), fire (our own gas simulation, the one in `ball.py`) and wings of light are computed (`tools/fx/knight_pack.py`, which also packs them). Used by 배쉬, 실드 쇼브, 워 크라이, 타운트, 디펜스, 아이언 월, 실드 워드, 차지, 버서커, 블러드 러시, 언일딩 윌. Looks only; the older drawings stand in until the file has arrived.
 
+## 기사 평타 (rpg/fx/slash*.webp)
+All self-made, numpy only. The path of the blade is measured from the sheets (`tools/fx/slash_blade.json`: hilt and point for every picture of the blow) and the surface it sweeps is painted for eight ways (`slash2.py`, then `slash_pack2.py 2`). `slash_m|f.webp`: a hair of light at the folds, hardly any shade. `slash_map_m|f.webp`: how far the picture behind is moved (red across, green down, blue where). The game copies the small box round the blade out of the screen, bends it by the map (`klnPut`) and lays it back before the body is drawn. Dust and blades of grass run into the gap as it shuts. What stands in front of the one who strikes is cut out of both (`kslFront`, `kslCut`): a wall hides the path as it hides the body. The pictures of a knight nobody has seen strike for 90 s are let go. When the pictures of the blow or their times change, the path has to be measured and painted again; the tail must end inside the blow.
+`slash3.py` (iron out of the fire, cooling to dark scale) is not in the game; it is kept for a later sword.
+
 ## 마법사 보조 스킬 (rpg/fx/grace.webp)
 Self-made. The lotus of light, violet crystals and great clock are modelled and rendered with Cycles (`tools/fx/grace.py`); the shell of force, shaft of light, rift and bands of wind are computed (`tools/fx/grace_pack.py`). Used by 마나 실드, 힐, 그레이터 힐, 매스 힐, 블링크, 헤이스트, 아케인 포커스, 타임 스톱 and the scrolls of blessing and holy armour. Looks only.
 

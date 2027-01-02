@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), { page } = require('./page');
 const H = fs.readFileSync(path.join(__dirname, '../../rpg/index.html'), 'utf8'), i0 = H.indexOf('function gpuAgain()'), F = H.slice(i0, H.indexOf('function gpuSoon()', i0));
 test('every kept picture that is painted at run time is on the list', () => {
-  const names = new Set(), free = new Set(['TC', 'HITV', 'AFV', 'MM', 'CSW', 'GH', 'NHV', 'E', 'M', 'S', 'QHV', 'PGA', 'NHO', 'IMG']);   /* painted from nothing each time, or kept by the processor */
+  const names = new Set(), free = new Set(['TC', 'HITV', 'AFV', 'MM', 'CSW', 'GH', 'NHV', 'E', 'M', 'S', 'QHV', 'PGA', 'NHO', 'IMG', 'KLN']);   /* painted from nothing each time, or kept by the processor */
   for (const re of [/\b([A-Z][A-Z0-9]{1,5})(?:\.\w+|\[[^\]]*\])? = (?:[A-Z]\w*(?:\.\w+)? = )?(?:document\.createElement\('canvas'\)|snap\()/g, /\bconst ([A-Z][A-Z0-9]{1,5}) = document\.createElement\('canvas'\)/g, /return ([A-Z][A-Z0-9]{2,6}) = (?:cv|c|\{ cv)\b/g]) for (const m of H.matchAll(re)) names.add(m[1]);
   assert.ok(names.size > 15, [...names].join()); const miss = [...names].filter(n => !free.has(n) && !new RegExp('\\b' + n + '\\b').test(F)); assert.deepStrictEqual(miss, []); assert.ok(/document\.addEventListener\('contextrestored', gpuSoon, true\)/.test(H)); });
 test('it runs in the world and before it, and leaves nothing of the old pictures', () => {
