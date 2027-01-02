@@ -339,7 +339,8 @@ def main():
         if q: PR[n]['poly'] = [[round(u - x16, 2), round(v - z16, 2)] for u, v in hull(q)]
         PR[n]['foot'] = [[[round(u - x16, 2), round(v - z16, 2)] for u, v in s2] for p in r for s2 in p.get('qs') or [p['q']] if s2]   # where it meets the ground, piece by piece: a doorway is its two feet (tools/mapcheck)
         if r[0].get('g') in glows: glow(n, r, glows[r[0]['g']], x16, z16)
-        if near: PR[n]['lt'] = lit[r[0]['n']]['lt'] if lit else lt; PR[n].update({'smk': C['연기']} if C.get('연기') and r[0]['n'].split('_')[0] not in FL.get('갈래', {}) else {}); done += 1; bowls.append((n, x, z, X, Y, a, r[0]['n'].split('_')[0]))
+        if near and lit and (lit[r[0]['n']].get('불꽃', 1) == 0 or r[0]['n'].split('_')[0] in C.get('빛만', [])): PR[n]['lt'] = lit[r[0]['n']]['lt']; done += 1      # "불꽃": 0: its flame is in the picture (a candle) or it has none (a tank that glows): light alone, no flame and no smoke. "빛만": the same for a kind of fire whose small flames stand under "촛불"
+        elif near: PR[n]['lt'] = lit[r[0]['n']]['lt'] if lit else lt; PR[n].update({'smk': C['연기']} if C.get('연기') and r[0]['n'].split('_')[0] not in FL.get('갈래', {}) else {}); done += 1; bowls.append((n, x, z, X, Y, a, r[0]['n'].split('_')[0]))
     if FL:                                   # the flames: frames of a sheet the game already has, with a soft shine round them made of the flame itself, blurred
         sh = Image.open(os.path.join(sys.argv[sys.argv.index('--art') + 1] if '--art' in sys.argv else os.path.join(W, '..'), FL['그림'])).convert('RGBA'); fx, fy, fw, fh, col, cnt = FL['칸']
 
@@ -367,7 +368,7 @@ def main():
         for i, (n, x, z, X, Y, a, k) in enumerate(bowls):
             F2, tw, th, pad, both = size_[k if k in size_ else '']; cols = np.nonzero((a[..., 3] > 128)[:max(1, a.shape[0] // F2.get('윗동', 3))].any(0))[0]; cx = X + (cols.min() + cols.max() + 1) / 2 if len(cols) else X + a.shape[1] / 2; top = Y + np.nonzero((a[..., 3] > 128).any(1))[0].min()
             burn(n, both[i % 2], round(cx - tw / 2) - pad, round(top + F2.get('깊이', 0.16) * K - th * F2.get('밑', 0.98)) - pad, cx / K, z + 0.1, ms + (i * 5) % 13 - 6, (i * 5) % cnt)
-        CA = C.get('촛불'); tw, th = [max(2, round(v * K)) for v in CA['크기']] if CA else (2, 2); cn = 0
+        CA = C.get('촛불'); tw, th = [max(2, round(v * K)) for v in CA['크기']] if CA else (2, 2); cn = 0; made_ = {}
         if CA: tiny, pad = frames(tw, th, CA.get('빛 번짐', 0.08) * K, CA.get('빛 번짐 세기', 0.5))
         for r, a, X, Y in RP:                 # the candles that are to burn, by the piece's picture and the point their wick is at
             tips = CA and CA['자리'].get(r[0]['f'])
@@ -377,8 +378,8 @@ def main():
                 f = np.zeros((h, w, 4))
                 for i, t in enumerate(tips): q = tiny[(m * (1 + i % 2) + i * 5) % cnt]; u, v = int(round(t[0] - x0)), int(round(t[1] - y0)); s = f[v:v + q.shape[0], u:u + q.shape[1]]; s[:] = q + s * (1 - q[..., 3:])
                 fs.append(f)
-            bx, by = r[0]['at']; n = r[0]['prop']; cn += 1
-            burn(n, keep(f'c{cn}', fs), round(bx + x0 - tw / 2) - pad, round(by + y0 - th) - pad + 1, r[0]['x'], r[0]['z'] + 0.05, ms + 7 * cn, cn * 3)
+            bx, by = r[0]['at']; n = r[0]['prop']; cn += 1; made_[r[0]['f']] = made_.get(r[0]['f']) or keep(f'c{cn}', fs)      # the same piece twice: the same pictures
+            burn(n, made_[r[0]['f']], round(bx + x0 - tw / 2) - pad, round(by + y0 - th) - pad + 1, r[0]['x'], r[0]['z'] + 0.05, ms + 7 * cn, cn * 3)
             if CA.get('불빛'): PR[n]['lt'] = CA['불빛']
     SAME = {n: e['of'] for n, e in PR.items() if e.get('dg') == ID and 'of' in e and not n.startswith(f'{ID}_flame_')}
     # ---- pages: the floor and the low sheet each on their own, the rest on shelves

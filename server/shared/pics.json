@@ -475,5 +475,7 @@
 "x_gorgon_queen":["gorgon_queen"],
 "x_hound_magma":["hound_magma"],
 "x_hound_three":["hound_three"],
-"x_bone_tyrant":["bone_tyrant"]
+"x_bone_tyrant":["bone_tyrant"],
+"c_acolyte":["candle_servant"],
+"c_guard":["priest_guard"]
 }}

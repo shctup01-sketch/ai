@@ -9,6 +9,9 @@ function page({ search = '' } = {}) {
     navigator: { userAgent: 'x', maxTouchPoints: 0, hardwareConcurrency: 4 }, location: { href: 'http://x/' + search, search, hash: '', hostname: 'x', protocol: 'http:', host: 'x', pathname: '/', origin: 'http://x' }, screen: { width: 1360, height: 900 }, history: any, crypto: globalThis.crypto };
   for (const k of ['localStorage', 'sessionStorage']) { const M = new Map(); X[k] = !search ? { getItem: () => null, setItem: no, removeItem: no } : { getItem: i => M.has(i) ? M.get(i) : null, setItem: (i, v) => M.set(i, String(v)), removeItem: i => M.delete(i) }; } for (const k of ['Image', 'Audio', 'Worker', 'AudioContext', 'OffscreenCanvas', 'Path2D', 'DOMMatrix', 'MutationObserver', 'ResizeObserver', 'IntersectionObserver', 'WebSocket', 'ImageData']) X[k] = any; X.window = X.self = X;
   vm.createContext(X); for (const f of ['audio.js', 'element.js']) vm.runInContext(fs.readFileSync(RPG + f, 'utf8'), X); vm.runInContext(js.slice(0, end) + 'window.__ev = s => eval(s);\n' + js.slice(end), X, { filename: 'index.js' });
-  return { X, ev: X.__ev, file: f => fs.readFileSync(RPG + f, 'utf8') };
+  const file = f => fs.readFileSync(RPG + f, 'utf8');
+  /* the land with every region that is open, as the game lays it when it starts: the kinds of a region are known only after that */
+  const land = () => { const R = require('../src/region'), w = JSON.parse(file('world/world.json')), pr = JSON.parse(file('world/props.json')); X.REGION = R.REGION; X.__w = w; X.__p = pr; for (const k of R.REGION.open(w)) { X.__r = [k, JSON.parse(file(`world/${k}.json`))]; X.__ev('REGS.push(window.__r)'); R.REGION.lay(w, k, X.__r[1], pr); } X.__ev('wInit(window.__w, window.__p)'); };
+  return { X, ev: X.__ev, file, land };
 }
 module.exports = { page };

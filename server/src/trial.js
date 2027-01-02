@@ -94,7 +94,7 @@ class Trial {
       this.run("UPDATE audit SET target = '(탈퇴한 계정)' WHERE target = ? AND action LIKE 'account.%'", id);
       this.run('DELETE FROM accounts WHERE id = ?', id); this.run("INSERT INTO trial_meta (k, v) VALUES ('left', 1) ON CONFLICT (k) DO UPDATE SET v = v + 1");
     });
-    this.left++; if (this.live) for (const c of L) this.live.lastPos.delete(c.cid); return { ok: 1, chars: L.length };
+    this.left++; if (this.live) for (const c of L) this.live.lastPos.delete(c.cid); if (this.live && this.live.guildsGone) this.live.guildsGone(); return { ok: 1, chars: L.length };
   }
 }
 module.exports = { Trial, DEF };

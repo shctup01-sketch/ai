@@ -69,10 +69,10 @@ class Ops {
 
   // ---- picking up: drop ids this character was given. 루엔 into the purse, items into the bag (if there is room)
   // ---- a boss's spoils, the old way: they fall on the ground once (rolled when the first of those who fought brings their ticket, without anyone's bought boosts), where everyone near sees them.
-  // For PRIO the one who hurt it most, and their guild, may pick them up; after that anyone standing by them may. They lie for DROP_LIFE. All of it is counted here
+  // For PRIO the guild whose members hurt it most together (or the one without a guild who did) may pick them up; after that anyone standing by them may. They lie for DROP_LIFE. All of it is counted here
   raidDrops(ctx, tk, m, T, d, wk, x, z, now) { const key = ctx.srv + ':' + tk.kid; for (const [k, v] of this.raidLoot) if (now - v.t > ROLLED) this.raidLoot.delete(k);   /* that a kill's spoils were rolled is remembered longer than any ticket for it lives (10 min): a ticket brought after the spoils have gone finds them gone, never a second set */ for (const [k, v] of this.ground) if (now - v.t > DROP_LIFE) this.ground.delete(k);
     let G = this.raidLoot.get(key);
-    if (!G) { const R = this.R, [LT, jack] = E.loot(m, d, 1, R, wk), [gold, jg] = E.goldRoll(m, T, jack, 1, R), gid = ctx.gidOf ? ctx.gidOf(tk.top) || 0 : 0; G = { t: now, L: [] }; this.raidLoot.set(key, G);
+    if (!G) { const R = this.R, [LT, jack] = E.loot(m, d, 1, R, wk), [gold, jg] = E.goldRoll(m, T, jack, 1, R), gid = tk.g != null ? tk.g : ctx.gidOf ? ctx.gidOf(tk.top) || 0 : 0; G = { t: now, L: [] }; this.raidLoot.set(key, G);
       const put = (id, n, e, j) => { const di = ++this.did; this.ground.set(di, { id, n, e, x, z, t: now, srv: ctx.srv, top: tk.top, gid, ty: m.type }); G.L.push({ d: di, id, n, e, j, g: 1 }); };
       if (gold + jg > 0) put('gold', gold + jg, 0, jg ? (jack >= 20 ? 2 : 1) : 0); for (const [id, n, e] of LT) put(id, n, e, 0);
       { const lg = this.legend && this.legend.boss(ctx.srv, m.type, now); if (lg) { put(lg.id, 1, { en: 0 }, 0); this.ground.get(this.did).lg = lg.n; } const lb = this.lbook && this.lbook.boss(ctx.srv, m.type, now); if (lb) { put(lb.id, 1, null, 0); const o = this.ground.get(this.did); o.lg = lb.n; o.lb = 1; } }

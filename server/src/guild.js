@@ -85,7 +85,7 @@ class Guild {
     const x = this.mine(ctx.cid); if (!x) return { err: 'no_guild' }; const { g } = x, lord = g.own === ctx.cid, back = [];
     for (const o of g.wh.slice()) { if (this.bound(g, o) || (!lord && o.by !== ctx.cid)) continue; if (!this.fits(d, o)) continue; this.toBag(d, o); g.wh.splice(g.wh.indexOf(o), 1); back.push(o.id); }
     for (const o of g.wh.slice()) { if (!this.bound(g, o) || (!lord && o.by !== ctx.cid)) continue; if (o.by === ctx.cid) { this.toBag(d, o); back.push(o.id); } else this.giveBack(o); g.wh.splice(g.wh.indexOf(o), 1); }
-    if (lord) { this.q.outAll.run(g.gid); this.q.appDelG.run(g.gid); this.q.del.run(g.gid); } else { this.q.out.run(ctx.cid); this.saveG(g); }
+    if (lord) { this.q.outAll.run(g.gid); this.q.appDelG.run(g.gid); this.q.del.run(g.gid); if (this.onGone) this.onGone(); } else { this.q.out.run(ctx.cid); this.saveG(g); }
     d._sv = d._sv && typeof d._sv === 'object' ? d._sv : {}; d._sv.gout = this.now();   /* a day before asking another guild */
     return { r: { gd: null, back, gone: lord ? 1 : 0 } };
   }

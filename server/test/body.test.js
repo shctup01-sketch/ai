@@ -2,7 +2,7 @@
 // 몸집: 무기마다 작은 몸집과 큰 몸집에게 주는 타격이 다를 수 있다. 화면과 서버가 한 표를 본다
 const test = require('node:test'), assert = require('node:assert'), { page } = require('./page');
 const E = require('../src/econ'), { Db } = require('../src/db'), { ownAll } = require('../src/ownall'), { OwnItem, B, might, kitOf } = require('../src/ownitem'), { OwnElem } = require('../src/ownmob'), { MT, IT, GD } = E;
-const Q = page(), { ev } = Q; ev(`Object.assign(MT, ${JSON.stringify(JSON.parse(Q.file('world/world.json')).mt)}); ELEM.lay(MT); 0`);
+const Q = page(), { ev } = Q; Q.land();
 const clear = () => { new OwnItem().apply(new Map()); new OwnElem().apply(new Map()); }, boot = db => ownAll({ db: db || new Db(':memory:'), audit() { } });
 /* what a plain blow of this sword comes to on this body: [least, most], nothing else added */
 const roll = (id, m) => JSON.parse(ev(`(() => { const r = Math.random, k = ['ws', 'wl', 'dmg', 'crit', 'ud', 'back', 'fire'], was = k.map(x => ST[x]), o = []; Object.assign(ST, { ws: IT.${id}.ws, wl: IT.${id}.wl, dmg: 0, crit: 0, ud: 0, back: 0, fire: 0 });

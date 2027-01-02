@@ -405,8 +405,8 @@ test('a hero 10 levels above a monster never gets its enchant scroll; the weekly
 });
 
 test('루엔 scales with the monster level band, cap included', () => {
-  const avg = (type, n) => { const R = seeded(15), T = E.MT[type]; let s = 0, mx = 0; for (let i = 0; i < n; i++) { const [g, j] = E.goldRoll({ type }, T, 0, 1, R); s += g; mx = Math.max(mx, g + j); assert.ok(g === 0 || g >= 20); } return [s / n, mx]; };
-  const one = (lo, hi) => Object.keys(E.MT).find(k => { const T = E.MT[k]; return T.gc === 2 && !T.gd && T.lv > lo && T.lv <= hi && !T.tank && !T.boss; }), k15 = one(10, 20), k25 = one(20, 30), k35 = one(30, 40);
+  const avg = (type, n) => { const R = seeded(15), T = Object.assign({}, E.MT[type], { gd: 0 }) /* the band alone: some kinds have a purse of their own */; let s = 0, mx = 0; for (let i = 0; i < n; i++) { const [g, j] = E.goldRoll({ type }, T, 0, 1, R); s += g; mx = Math.max(mx, g + j); assert.ok(g === 0 || g >= 20); } return [s / n, mx]; };
+  const one = (lo, hi) => Object.keys(E.MT).find(k => { const T = E.MT[k]; return T.gc === 2 && T.lv > lo && T.lv <= hi && !T.tank && !T.boss; }), k15 = one(10, 20), k25 = one(20, 30), k35 = one(30, 40);
   assert.ok(k15 && k25 && k35, [k15, k25, k35].join());
   const [a15] = avg(k15, 60000), [a25, m25] = avg(k25, 60000), [a35, m35] = avg(k35, 60000);
   assert.ok(Math.abs(a25 / a15 - 1.4) < 0.08, 'x1.4: ' + a25 / a15); assert.ok(Math.abs(a35 / a15 - 1.8) < 0.1, 'x1.8: ' + a35 / a15); assert.ok(m25 <= 560 && m35 <= 720);

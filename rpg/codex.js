@@ -7,7 +7,7 @@ const { ELEM, elIcon, skEl, mobMag, nt, ntm, SHOP_USE, skTx, skSpk, AV, MT, DROP
 const CX = window.CX = { tab: 'story', sel: { story: 0, item: null, mob: null, boss: null, skill: null, craft: null }, cat: { item: 'all', mob: 'all', skill: null, craft: 'all' }, q: '' };
 const OLD = { mill: '풍차 들판', hills: '언덕 목초지', coast: '해안 모래밭', young: '바람결 초원', grey: '초원 안쪽', wolves: '초원 남쪽 끝' };
 const FLOOR = { boss: '바람결 초원 · 잿빛 송곳니의 굴', boss_goblin: '고블린 동굴 2층', boss_kobold: '코볼트 심층 굴 3층', boss_crypt: '망자의 지하 묘실 3층', boss_tower: '물안개 탑 10층',
-  boss_glacier: '빙하 동굴 2층', boss_heart: '용의 심장 동굴 3층', boss_jailer: '성채 지하 감옥 3층', draen: '흑룡의 둥지 2층' };
+  boss_glacier: '빙하 동굴 2층', boss_heart: '용의 심장 동굴 3층', boss_jailer: '성채 지하 감옥 3층', draen: '흑룡의 둥지 2층', boss_mantipus: '하르벤 지하 묘실 5층' };
 const BLORE = {
   boss: '바람결 초원 동쪽 바위 굴의 주인. 보통 늑대의 두 배가 넘는 덩치에 잿빛 갈기를 세운 늙은 우두머리로, 초원의 짐승들이 마을까지 내려오는 것은 이 녀석이 무리를 몰아 대기 때문이다.',
   boss_goblin: '고블린 동굴 가장 깊은 곳에서 훔친 곡식과 장신구를 깔고 앉은 대장. 머리에 쓴 투구는 어느 순찰병에게서 빼앗은 것이라 한다. 졸개들이 쓰러지면 곧장 몽둥이를 들고 뛰어든다.',
@@ -17,7 +17,8 @@ const BLORE = {
   boss_glacier: '빙하 동굴의 얼음 왕좌를 차지한 트롤 족장. 한 번 휘두른 뼈 몽둥이에 얼음벽이 갈라진다. 북방 산맥의 트롤과 설인 무리는 모두 그의 영역에서 산다.',
   boss_heart: '화산 깊은 곳, 용의 심장 동굴을 지키는 붉은 용. 흑룡 드라엔이 남긴 불씨를 품고 있다는 소문이 있어, 용암 동굴의 비룡들조차 그 곁을 피해 다닌다.',
   boss_jailer: '드라엔 성채 지하 감옥의 열쇠를 쥔 간수장. 성채가 무너진 뒤에도 감옥을 떠나지 않고, 지금도 옛 죄수들의 혼을 쇠사슬로 묶어 두고 있다.',
-  draen: '드라엔 대륙의 이름이 된 흑룡. 오래전 성채를 불태우고 둥지를 틀었으며, 비늘 틈으로 새어 나오는 불빛만으로도 주변 땅을 재로 만든다. 물기·앞발 할퀴기·꼬리 휩쓸기·불뿜기·포효를 섞어 쓰는, 이 땅에서 가장 강한 존재.' };
+  draen: '드라엔 대륙의 이름이 된 흑룡. 오래전 성채를 불태우고 둥지를 틀었으며, 비늘 틈으로 새어 나오는 불빛만으로도 주변 땅을 재로 만든다. 물기·앞발 할퀴기·꼬리 휩쓸기·불뿜기·포효를 섞어 쓰는, 이 땅에서 가장 강한 존재.',
+  boss_mantipus: '산 자와 죽은 자를 가리지 않고 베던 도살자. 사제들은 그를 죽이지 못해, 성소 끝의 방에 사슬로 가두었다. 근위병은 지금도 그 문을 지키지만, 봉인은 이미 끊어졌다.' };
 /* what is told of a monster, and of the animals that live beside them ([where, what]): these are in the world for company and fight nobody (T.ani) */
 const MLORE = {
   h_thief: '빈집을 턴다. 솥뚜껑이든 문고리든 손에 잡히는 대로 들고 나온다.',
@@ -58,7 +59,12 @@ const MLORE = {
   x_stitched: '여러 주검을 이어 붙여 만든 거인. 누가 꿰맸는지는 알려지지 않았고, 저도 제 이름을 모른다.',
   w27: '묘실에 함께 묻힌 병사의 뼈. 살아서 받은 명령을 아직도 지키며, 회랑을 줄지어 돈다.',
   w28: '이름을 잃은 망자의 혼. 벽을 등지고 서 있다가 불빛이 약해지면 소리 없이 다가온다.',
-  w30: '회랑 끝에서 활을 당기는 해골. 시위는 오래전에 삭았는데도 화살은 빗나가지 않는다.' };
+  w30: '회랑 끝에서 활을 당기는 해골. 시위는 오래전에 삭았는데도 화살은 빗나가지 않는다.',
+  x_plague_mutant: '역병 실험실의 수조에서 기어 나온 것. 한때 사람이었던 흔적은 손가락 몇 개뿐이다.',
+  x_plague_maw: '역병으로 부풀어 오른 아귀. 닥치는 대로 삼키며, 쓰러질 때 삼킨 것을 모두 쏟아 낸다.',
+  x_plague_alch: '병을 고치러 내려왔다가 병에 홀린 연금술사. 지금도 유리병을 섞으며 다음 약을 시험할 몸을 찾는다.',
+  c_acolyte: '성소에서 촛불을 지키던 시종. 사제가 무너진 뒤 기도문을 거꾸로 외우게 되었고, 그 말끝마다 불꽃이 검게 흔들린다.',
+  c_guard: '도살자를 가둔 문을 지키는 근위병. 봉인이 끊어진 것을 모르는 채, 다가오는 모두를 막아선다.' };
 const ALORE = {
   rat: ['헛간과 건초 더미, 부서진 수레 곁', '곡식 자루를 쏠아 먹는 작은 쥐.'],
   hare: ['트인 풀밭과 밭 가장자리', '귀를 세우고 풀을 뜯다가 작은 소리에도 달아난다.'],
@@ -243,7 +249,7 @@ const lvTag = T => `<em class="cx-lv">Lv${T.lv}</em>`;
 function mobCard(k, on) { const T = MT[k], z = zonesOf(k)[0]; return `<button class="cx-card${on ? ' on' : ''}" data-a="cxs_${k}" data-n="${esc(T.name)}">${mimg(k, 'cx-th', 'port')}<span><b>${esc(T.name)}</b><i>${lvTag(T)}${T.ani ? '<em class="cx-an">동물</em>' : ''}${T.ani && ALORE[k] ? esc(ALORE[k][0]) : z ? esc(z.n) : ''}</i></span></button>`; }
 const rsp = re => { const s = Math.round(re * 3.3 + 6); return s >= 120 ? `약 ${Math.round(s / 60)}분` : `약 ${s}초`; };   /* how long it really takes on the average: the table's number x 3 x (0.8 ~ 1.4), and 6 seconds lying there */
 function statsHtml(k) { const T = MT[k], rd = G.raidOf ? G.raidOf(k) : null, dk = rd ? rd.dm : 1, lo = (T.dmg[0] + T.dmg[2]) * dk, hi = (T.dmg[0] * T.dmg[1] + T.dmg[2]) * dk, g = goldOf(k);   /* rd: a boss is a fight for many (the server game's numbers) */
-  return `<div class="cx-stats">${[['레벨', T.lv], ['HP', fmt(rd ? rd.hp : T.hp)]].concat(rd ? [['권장 인원', rd.n + '명 이상'], ['HP 회복', '초당 ' + fmt(rd.rg)]] : []).concat([['방어 (AC)', T.ac], ['마법 저항', Math.round(mobMag({ type: k }).mr)], ['공격', `${lo}~${hi}`], ['경험치', T.exp ? fmt(Math.round(T.exp * (T.tank || 1))) : '없음'], ['성향', T.ani ? '달아남' : T.aggro ? '선공' : '비선공'], ['루엔', g ? `${g.a}~${g.b}` : '없음'], [BOSS_HR[k] ? '출몰' : '재등장', BOSS_HR[k] ? `하루 ${BOSS_HR[k].length}번 · ${BOSS_HR[k].map(h => h + '시').join(' · ')} 무렵` : T.ani ? '약 3~5분' : rsp(T.re)]]).concat(MDB[k] ? [['디버프 마법', MDB[k].map(d => `${DBF[d].n} (${DBF[d].d} · ${DBF[d].dur}초)`).join(' · ')]] : []).map(([a, b]) => `<span><small>${a}</small><b>${b}</b></span>`).join('')}</div>${rd ? `<p class="cx-raid">혼자서는 잡을 수 없는 우두머리입니다. 한 사람이 입힐 수 있는 피해에는 한도가 있고(초당 ${rd.c}), 우두머리는 싸우는 내내 그보다 빠르게 회복합니다. ${rd.min}명보다 적게 덤비면 분노해 더 세게 치고, 넣는 피해보다 빠르게 회복해 절대 쓰러지지 않으며, 8초마다 둘레를 휩쓸고, ${rd.enr / 60}분 안에 쓰러뜨리지 못하면 광폭화합니다. 제자리에서 너무 멀어지면 돌아가며 체력을 되찾고, 우두머리가 닿을 수 없는 자리에서는 공격이 통하지 않습니다. 제 몫을 한 사람은 모두 경험치를 받습니다. 전리품과 루엔은 쓰러진 자리 바닥에 떨어지며, 가장 큰 피해를 준 사람과 그 혈맹이 30초 동안 먼저 주울 수 있고 그 뒤로는 누구나 주울 수 있습니다. 5분이 지나면 사라집니다.</p>` : ''}`; }
+  return `<div class="cx-stats">${[['레벨', T.lv], ['HP', fmt(rd ? rd.hp : T.hp)]].concat(rd ? [['권장 인원', rd.n + '명 이상'], ['HP 회복', '초당 ' + fmt(rd.rg)]] : []).concat([['방어 (AC)', T.ac], ['마법 저항', Math.round(mobMag({ type: k }).mr)], ['공격', `${lo}~${hi}`], ['경험치', T.exp ? fmt(Math.round(T.exp * (T.tank || 1))) : '없음'], ['성향', T.ani ? '달아남' : T.aggro ? '선공' : '비선공'], ['루엔', g ? `${g.a}~${g.b}` : '없음'], [BOSS_HR[k] ? '출몰' : '재등장', BOSS_HR[k] ? `하루 ${BOSS_HR[k].length}번 · ${BOSS_HR[k].map(h => h + '시').join(' · ')} 무렵` : T.ani ? '약 3~5분' : rsp(T.re)]]).concat(MDB[k] ? [['디버프 마법', MDB[k].map(d => `${DBF[d].n} (${DBF[d].d} · ${DBF[d].dur}초)`).join(' · ')]] : []).map(([a, b]) => `<span><small>${a}</small><b>${b}</b></span>`).join('')}</div>${rd ? `<p class="cx-raid">혼자서는 잡을 수 없는 우두머리입니다. 한 사람이 입힐 수 있는 피해에는 한도가 있고(초당 ${rd.c}), 우두머리는 싸우는 내내 그보다 빠르게 회복합니다. ${rd.min}명보다 적게 덤비면 분노해 더 세게 치고, 넣는 피해보다 빠르게 회복해 절대 쓰러지지 않으며, 8초마다 둘레를 휩쓸고, ${rd.enr / 60}분 안에 쓰러뜨리지 못하면 광폭화합니다. 제자리에서 너무 멀어지면 돌아가며 체력을 되찾고, 우두머리가 닿을 수 없는 자리에서는 공격이 통하지 않습니다. 제 몫을 한 사람은 모두 경험치를 받습니다. 전리품과 루엔은 쓰러진 자리 바닥에 떨어지며, 혈맹원의 피해를 더해 가장 많이 준 혈맹이 30초 동안 먼저 주울 수 있고(혈맹이 없는 사람은 혼자 준 피해로 견줍니다) 그 뒤로는 누구나 주울 수 있습니다. 5분이 지나면 사라집니다.</p>` : ''}`; }
 /* 속성: what this monster is, what beats it and what it bears well. EWHY: why, where it is not plain to see */
 const EWHY = { h_barnacle: '돌처럼 굳은 껍질 덩어리라 땅 속성입니다.', x_ratman: '바람 부는 언덕을 누비는 발 빠른 척후라 바람 속성입니다.' }, eN = () => ELEM.N || {};
 function elHtml(k) { const T = MT[k], d = T.elt | 0, N = eN(), up = d ? ELEM.BEATS.indexOf(d) : 0, dn = d ? ELEM.BEATS[d] : 0, L = []; const chip = (i, t) => `<span>${elIcon(i)}${t}</span>`;
@@ -372,7 +378,7 @@ const ptRule = () => { const r = Object.assign({ max: 8, range: 40, expBonus: 0.
   <p class="hint">· 최대 ${r.max}명이 함께합니다. 왼쪽 위 「파티」를 누르거나 다른 모험가를 눌러 초대합니다. 채팅창에 <b>/초대 이름</b>을 적어도 됩니다. 초대한 사람이 파티장이 되고, 파티장만 초대하고 내보낼 수 있습니다.</p>
   <p class="hint">· 쓰러뜨린 몬스터에게서 ${r.range}m 안에 살아 있는 파티원끼리 경험치를 나눕니다. ${r.expPower === 0 ? '모두 똑같이 나눕니다.' : '레벨이 높을수록 더 많이 받습니다.'}${b > 0 ? ` 나누는 사람이 한 명 늘 때마다 전체 경험치가 ${b}%씩 더해집니다.` : ''}</p>
   <p class="hint">· 자동 분배: 루엔은 똑같이 나누고, 아이템은 무작위로 한 명에게 갑니다. 잡은 사람이 갖기: 가장 큰 피해를 준 사람이 모두 가집니다. 파티를 맺을 때 고르며, 맺은 뒤에는 바꿀 수 없습니다.</p>
-  <p class="hint">· 우두머리는 파티와 상관없습니다. 저마다 입힌 피해로 경험치를 받고, 전리품은 가장 큰 피해를 준 사람과 그 혈맹이 먼저 줍습니다.</p>
+  <p class="hint">· 우두머리는 파티와 상관없습니다. 저마다 입힌 피해로 경험치를 받고, 전리품은 혈맹원의 피해를 더해 가장 많이 준 혈맹이 먼저 줍습니다. 혈맹이 없는 사람은 혼자 준 피해로 견줍니다.</p>
   <p class="hint">· 같은 파티원은 서로 공격할 수 없습니다. 파티원끼리만 보는 말은 <b>/파티 할 말</b>로 보냅니다. 파티장이 떠나면 먼저 들어온 사람이 파티장이 되고, 접속이 끊겨도 ${Math.round(r.graceSec / 60)}분 안에 돌아오면 자리가 남아 있습니다.</p>`; };
 // 모험가끼리의 싸움과 성향 (서버 게임에서만; 규칙과 수치는 서버가 판정한다: server/src/pvp.js). 첫 장 끝에 싣는다
 const PVRULE = () => `<h5>모험가끼리의 싸움과 성향</h5>
