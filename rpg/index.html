@@ -324,7 +324,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 #bLoot .lab { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11.5px; font-weight: 800; pointer-events: none; padding-top: 30px; font-family: "Nanum Myeongjo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: #f0e2bc; }
 #bAuto .lab { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11.5px; line-height: 1.15; text-align: center; font-weight: 800; pointer-events: none; padding-top: 24px; font-family: "Nanum Myeongjo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: var(--dim); }
 #bAuto.on { box-shadow: 0 0 0 2px #000, 0 0 0 3px #c8573a, 0 0 0 5px #15120f, 0 0 16px 3px rgba(220,70,30,.55), 0 4px 10px rgba(0,0,0,.7); }
-#bAuto.on .lab { color: #f0b08a; }
+#bAuto.on .lab { color: #f0b08a; } @keyframes auGlow { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 .sk-lab { position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%); font-size: 10.5px; font-weight: 700; white-space: nowrap; pointer-events: none; }
 /* ---------- exp bar ---------- */
 .exp { left: 0; right: 0; bottom: 0; height: 4px; background: #050404; border-top: 1px solid rgba(160,132,82,.35); }
