@@ -20,7 +20,7 @@ class Offer {
   pages() { const w = this.world(), { baseOf } = require('./owndrop'), lg = new Set(this.legend()), M = new Map(); if (!w) return [];
     for (const z of w.zones || []) { if (!Array.isArray(z.m) || z.lk) continue; const q = M.get(z.n) || { n: z.n, lv: z.lv, s: new Set() }; q.lv = Math.min(q.lv, z.lv); M.set(z.n, q);
       for (const t of new Set(z.m)) { if (!E.MT[t]) continue; const O = E.OWN.get(t); for (const r of (O ? O.L : baseOf(t)).concat(O ? O.X : (GD.XDROP || {})[t] || [])) { if (!r || !(r[1] > 0)) continue; const k = String(r[0]); for (const id of k[0] === '@' ? POOL[k.slice(1)] || [] : [k]) if (fits(id) && !lg.has(id)) q.s.add(id); } } }
-    const at = id => (IT[id].k === 'mat' ? 1 : 0); return [...M.values()].filter(q => q.s.size).sort((a, b) => a.lv - b.lv || a.n.localeCompare(b.n, 'ko')).map(q => [q.n, q.lv, [...q.s].sort((a, b) => at(a) - at(b) || int(IT[a].sv) - int(IT[b].sv) || (a < b ? -1 : 1))]); }
+    const at = id => (IT[id].k === 'mat' ? 1 : 0); return [...M.values()].filter(q => q.s.size).sort((a, b) => a.lv - b.lv).map(q => [q.n, q.lv, [...q.s].sort((a, b) => at(a) - at(b) || int(IT[a].sv) - int(IT[b].sv) || (a < b ? -1 : 1))]); }
   // pages that have become full are written down
   sync(s, P) { const had = new Set(s.i), now = []; for (const [n, , L] of P) if (!s.p.includes(n) && L.every(id => had.has(id))) { s.p.push(n); now.push(n); } return now; }
   op_ofsee(d) { const s = state(d), P = this.pages(); this.sync(s, P); return { r: { c: RUEN.of, P: P.map(([n, lv, L]) => [n, lv, L, s.p.includes(n) ? 1 : 0]), i: s.i, w: worn(d) } }; }
